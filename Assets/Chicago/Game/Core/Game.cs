@@ -54,6 +54,7 @@ namespace Chicago
 
         void Awake()
         {
+            float began = Time.realtimeSinceStartup;
             Application.targetFrameRate = -1;
             QualitySettings.vSyncCount = 1;
             Time.fixedDeltaTime = MapMath.Step;
@@ -95,6 +96,7 @@ namespace Chicago
             Options.Apply(sounds, sky);
             Physics2D.SyncTransforms();
             ToTitle();
+            Meter.AwakeMs = (Time.realtimeSinceStartup - began) * 1000f;
         }
 
         /// <summary>Danny's own sedan and the Owl customer's are the detailed ones.</summary>
@@ -370,6 +372,7 @@ namespace Chicago
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
+            Meter.Step.Begin();
             bool playing = Mode == Modes.Playing;
             if (playing) PassTime(dt);
             Vector2 aim = View.ScreenToMap(Controls.Mouse);
@@ -381,11 +384,14 @@ namespace Chicago
             }
             else Controls.Used();
             Life.View = View.View;
+            Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
+            Meter.Life.End();
             foreach (var c in Parked) c.Tick(dt);
             Rooms.Tick(dt);
             gunfire.Tick(dt);
             Rooms.Follow(Player.Pos, Player.OnFoot && Mode != Modes.Title && Mode != Modes.Opening);
+            Meter.Step.End();
         }
 
         // ------------------------------------------------------------------ pictures
@@ -405,13 +411,16 @@ namespace Chicago
         void LateUpdate()
         {
             float dt = Time.deltaTime;
+            Meter.Late.Begin();
             Between = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             Look(dt);
             var room = Rooms.Current;
             sky.Indoors = room?.Data.room;
             sky.Update(View, dt);
             light.Begin(View.View);
+            Meter.Draw.Begin();
             Life.Draw(city, View, light);
+            Meter.Draw.End();
             if (Mode != Modes.Title && Mode != Modes.Opening) Player.Danny.Draw(city, View, light);
             else Player.Danny.Show(false);
             foreach (var c in Parked) c.Draw(View, light, lamps, glare, sky.Lamps, Weather.Rain, c.Driven);
@@ -435,6 +444,7 @@ namespace Chicago
             sounds.Listen(ear);
             scape.Update(ear, room, !Player.OnFoot, Clock, Weather, dt);
             carAudio.Update(Player.Car, Life.Cars(), dt);
+            Meter.Late.End();
         }
 
         void Look(float dt)

@@ -208,5 +208,11 @@ namespace Chicago
             bool braking = Braking;
             foreach (var t in Type.taillights) lamps.Add(At(t, p, a), Vector2.one * (braking ? 22f : 14f), 0, new Color(1, .15f, .1f, (braking ? 1f : .55f) * k));
         }
+
+        public void Destroy()
+        {
+            UnityEngine.Object.Destroy(Root);
+            UnityEngine.Object.Destroy(view.gameObject);
+        }
     }
 }

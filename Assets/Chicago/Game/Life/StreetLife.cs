@@ -18,6 +18,7 @@ namespace Chicago
             public TrafficData Spec;
             public Vector2 Start;
             public float StartHeading, Panic;
+            public bool Extra;
             public bool Runs(float minute) => Spec.hours == null || (minute >= Spec.hours[0] && minute < Spec.hours[1]);
         }
 
@@ -33,6 +34,8 @@ namespace Chicago
         public event Action<Vector2> Delivered;
 
         readonly DistrictData data;
+        readonly Transform parent;
+        readonly Dictionary<string, VehicleData> vehicles;
         readonly List<Car> parked;
         readonly Person danny;
         readonly List<Delivery> deliveries = new();
@@ -45,6 +48,8 @@ namespace Chicago
         public StreetLife(DistrictData data, Transform parent, Dictionary<string, VehicleData> vehicles, List<Car> parked, Person danny)
         {
             this.data = data;
+            this.parent = parent;
+            this.vehicles = vehicles;
             this.parked = parked;
             this.danny = danny;
             Crowd = new Crowd(data, parent);
@@ -117,10 +122,38 @@ namespace Chicago
             foreach (var d in deliveries) yield return d.Car;
         }
 
+        public int PeopleNear { get { int n = 0; foreach (var p in Everyone()) if (p.Body.Active) n++; return n; } }
+        public int CarsNear { get { int n = 0; foreach (var c in Cars()) if (c.Active) n++; return n; } }
+        public int Background => 0;
+
+        /// <summary>More traffic than the ward has, spread over its loops (development only).</summary>
+        void StressTraffic()
+        {
+            Traffic.RemoveAll(m => { if (!m.Extra) return false; m.Car.Destroy(); return true; });
+            string[] types = { "sedan", "coupe", "taxi", "sedan", "bakery_van", "coupe" };
+            int more = Stress.Cars - Traffic.Count, loops = data.drive_loops.Length;
+            for (int i = 0; i < more; i++)
+            {
+                var route = data.drive_loops[i % loops];
+                float Side(int k) => (route[(k + 1) % route.Length] - route[k]).magnitude;
+                float total = 0;
+                for (int k = 0; k < route.Length; k++) total += Side(k);
+                float left = total * ((i / loops + .5f) / Mathf.CeilToInt(more / (float)loops));
+                int seg = 0;
+                while (left > Side(seg) && seg < route.Length - 1) left -= Side(seg++);
+                Vector2 a = route[seg], b = route[(seg + 1) % route.Length];
+                var spec = new TrafficData { type = types[i % types.Length], paint = i, loop = i % loops, segment = seg, at = left / Side(seg) };
+                var m = new Motor { Extra = true, Spec = spec, Start = Vector2.Lerp(a, b, spec.at), StartHeading = MapMath.Angle(b - a), Driver = new TrafficDriver(route, seg) };
+                m.Car = new Car(parent, vehicles[spec.type], spec.paint, m.Start, m.StartHeading, "traffic") { Driven = true };
+                Traffic.Add(m);
+            }
+        }
+
         /// <summary>A night begins (or a game is loaded): everyone in their place for the hour.</summary>
         public void Reset(float minute)
         {
             Crowd.Release();
+            if (Stress.Cars > 0 || Traffic.Exists(m => m.Extra)) StressTraffic();
             foreach (var p in Walkers) p.Reset();
             foreach (var p in Locals) { p.Reset(); p.Body.Active = p.OutAt(minute); }
             foreach (var d in deliveries) d.Car.Active = d.Out(minute);
@@ -140,7 +173,7 @@ namespace Chicago
 
         void Count(GameClock clock, float rain)
         {
-            float activity = clock.Activity;
+            float activity = Stress.Cars > 0 ? 1f : clock.Activity;
             int want = Mathf.Clamp(Mathf.RoundToInt(Walkers.Count * activity), 1, Walkers.Count), have = 0;
             foreach (var p in Walkers) if (p.Body.Active) have++;
             foreach (var p in Walkers)

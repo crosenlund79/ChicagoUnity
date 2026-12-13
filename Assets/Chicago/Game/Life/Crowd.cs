@@ -23,8 +23,11 @@ namespace Chicago
 
         float R(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
 
+        Rect Area(Rect view) => Stress.Ward > 0 ? data.bounds : Map.Grow(view, Near);
+
         public int Wanted(Rect view, float minute, float rain)
         {
+            if (Stress.People + Stress.Ward > 0) return Stress.People + Stress.Ward;
             Rect area = Map.Grow(view, Near);
             float n = 0;
             foreach (var c in data.crowd_chunks)
@@ -37,7 +40,7 @@ namespace Chicago
             bool jumped = last == null || (last.Value - view.center).magnitude > 1300f;
             if (jumped) Release();
             last = view.center;
-            Rect far = Map.Grow(view, Gone), sight = Map.Grow(view, Hide);
+            Rect far = Stress.Ward > 0 ? data.bounds : Map.Grow(view, Gone), sight = Map.Grow(view, Hide);
             foreach (var p in People.ToArray())
                 if (!sight.Contains(p.Body.Pos) && (!far.Contains(p.Body.Pos) || !p.Body.Active)) Release(p);
             int want = Wanted(view, minute, rain);
@@ -47,14 +50,14 @@ namespace Chicago
                     if (People.Count <= want) break;
                     if (!sight.Contains(p.Body.Pos) && p.Companion == null) Release(p);
                 }
-            int budget = jumped ? 999 : PerStep;
-            for (int tries = 0; People.Count < want && budget > 0 && tries < (jumped ? 200 : 40); tries++)
+            int budget = jumped ? 9999 : PerStep;
+            for (int tries = 0; People.Count < want && budget > 0 && tries < (jumped ? 200 + (Stress.People + Stress.Ward) * 10 : 40); tries++)
                 budget -= Mathf.Max(1, Spawn(view, minute, rain, jumped, danny));
         }
 
         int Spawn(Rect view, float minute, float rain, bool anywhere, Vector2 danny)
         {
-            Rect area = Map.Grow(view, Near), sight = Map.Grow(view, Hide);
+            Rect area = Area(view), sight = Map.Grow(view, Hide);
             ChunkData chunk = null;
             float total = 0;
             foreach (var c in data.crowd_chunks)
