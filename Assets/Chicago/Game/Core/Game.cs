@@ -1,0 +1,469 @@
+using System.Collections.Generic;
+using System.Linq;
+using Chicago.Simulation;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Chicago
+{
+    /// <summary>
+    /// The one object in the scene. It builds the ward from its data, runs the parts in a fixed order
+    /// (rules 60 times a second, pictures every frame) and starts, saves and loads a night.
+    /// </summary>
+    public class Game : MonoBehaviour, Menus.IHost
+    {
+        public enum Modes { Title, Opening, Playing, Paused }
+
+        /// <summary>How far the picture is between the last two steps of the simulation, 0 to 1.</summary>
+        public static float Between { get; private set; }
+
+        public Modes Mode { get; private set; }
+        public Options Options { get; private set; }
+        public Player Player { get; private set; }
+        public Rooms Rooms { get; private set; }
+        public Talk Talk { get; private set; }
+        public StreetLife Life { get; private set; }
+        public Rackets Rackets { get; private set; }
+        public CityCamera View { get; private set; }
+        public List<Car> Parked { get; } = new();
+        public GameClock Clock { get; } = new();
+        public Weather Weather { get; } = new();
+        public GameInput Controls { get; } = new();
+        /// <summary>Something else holds the controls (the smoke run).</summary>
+        public bool Scripted;
+
+        DistrictData data;
+        CityView city;
+        LightField light;
+        SkyView sky;
+        Blood blood;
+        Gunfire gunfire;
+        Sounds sounds;
+        public Sounds Sounds => sounds;
+        Soundscape scape;
+        CarAudio carAudio;
+        Signposts signs;
+        Hud hud;
+        Menus menus;
+        Opening opening;
+        DynamicQuads lamps, glare;
+        readonly List<(float due, bool near)> thunder = new();
+        readonly List<(float due, Person who)> carriedOff = new();
+        readonly HashSet<string> away = new();
+        float titleTime;
+
+        void Awake()
+        {
+            Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 1;
+            Time.fixedDeltaTime = MapMath.Step;
+            Time.maximumDeltaTime = .1f;
+            Physics2D.simulationMode = SimulationMode2D.Script;   // bodies are moved by Motion alone
+            Art.Load();
+            data = CityFiles.Load<DistrictData>("riverside");
+            var vehicles = CityFiles.Load<Dictionary<string, VehicleData>>("vehicles");
+            city = new CityView(data, transform);
+            Physics2D.SyncTransforms();
+            View = new CityCamera(Camera.main, data.bounds);
+            light = new LightField();
+            sky = new SkyView(city, Clock, Weather, transform);
+            sounds = new Sounds(transform, this);
+            blood = new Blood(transform);
+            gunfire = new Gunfire(transform, sounds);
+            Rooms = new Rooms(city, transform);
+            scape = new Soundscape(sounds, data, Rooms.Get("copper_owl").Data.building_rect);
+            carAudio = new CarAudio(sounds);
+
+            var actors = new GameObject("Actors").transform;
+            actors.SetParent(transform, false);
+            var danny = new Person(actors, "danny", "characters/danny", Appearances.Pick("characters/danny", "danny", 1), 1932);
+            foreach (var c in data.cars) Parked.Add(new Car(actors, vehicles[c.type], c.paint, c.pos, c.rot, c.owner, DetailedSedan(c)));
+            Player = new Player(danny, city, gunfire) { Cars = () => Parked, Interact = Interact };
+            Life = new StreetLife(data, actors, vehicles, Parked, danny);
+            lamps = new DynamicQuads(actors, "Car lamps", Art.World("fx/glow", Lit.Unlit, additive: true), Z.Order(Z.RaisedGlow));
+            glare = new DynamicQuads(actors, "Wet glare", Art.World("fx/reflection", Lit.Unlit, additive: true), Z.Order(Z.Reflection, 2));
+
+            UiKit.Events(transform);
+            hud = new Hud(transform, data);
+            signs = new Signposts(Rooms, data, transform);
+            Talk = new Talk(hud, sounds, scape, Player, Clock) { Sleeps = Sleep };
+            menus = new Menus(transform, this);
+            opening = new Opening(sounds, hud, View, data, Rooms.Get("copper_owl").Outside(Rooms.Get("copper_owl").Data.doors[0], 0));
+            Wire();
+
+            Options = Options.Load();
+            Options.Apply(sounds, sky);
+            Physics2D.SyncTransforms();
+            ToTitle();
+        }
+
+        /// <summary>Danny's own sedan and the Owl customer's are the detailed ones.</summary>
+        static string DetailedSedan(ParkedData c) => c.owner == "danny" ? "cars/sedan_maroon" : c.owner == "a Copper Owl customer" ? "cars/sedan_black" : null;
+
+        void Wire()
+        {
+            sounds.Walled = p => Rooms.At(p) != Rooms.Current;
+            Player.Notice += hud.Notice;
+            Player.Entered += c => sounds.Play("vehicles/door", -4f);
+            Player.Left += c => sounds.Play("vehicles/door", -4f);
+            Player.GunDid += e => { if (e is GunEvent.Reload) sounds.Play("weapons/pistol_reload", -4f); };
+            Life.Said += hud.Say;
+            Life.Delivered += p => sounds.PlayAt("places/crate_down", p, -10f, 1f, 700f);
+            gunfire.Shot += (at, reach) => { Life.HearGunshot(at); View.Shake(3f); };
+            foreach (var c in Parked.Concat(Life.Cars()))
+            {
+                c.HitWall += impact => { carAudio.Knock(c, impact, false); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
+                c.HitCar += impact => { carAudio.Knock(c, impact, true); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
+                c.Struck += (p, impact) => { carAudio.Struck(p); View.Shake(Mathf.Min(impact * .03f, 8f)); };
+            }
+            foreach (var r in Rooms.All)
+                foreach (var p in r.People.Values)
+                    p.Fell += who => carriedOff.Add((Time.time + 4f, who));
+        }
+
+        // ------------------------------------------------------------------ a night begins
+
+        /// <summary>The front page, over the living street.</summary>
+        public void ToTitle()
+        {
+            Begin(Rackets.New(), GameClock.StartMinute + 70f, new string[0], new string[0]);
+            Player.Danny.Active = false;
+            Mode = Modes.Title;
+            titleTime = 0;
+            hud.Visible = false;
+            menus.ShowTitle();
+            Pause(false);
+        }
+
+        void Begin(Rackets rackets, float minute, IEnumerable<string> met, IEnumerable<string> gone)
+        {
+            Rackets = rackets;
+            Clock.Minute = minute;
+            Clock.Awake = 0;
+            Weather.BeginNight(rackets.Night, minute);
+            Weather.Snap();
+            Talk.Begin(rackets, met);
+            blood.Clear();
+            gunfire.Clear();
+            thunder.Clear();
+            Rooms.ResetPeople();
+            SetAway(gone);
+            if (Player.Car != null) Player.StepOut(data.spawn, data.spawn_facing);
+            for (int i = 0; i < Parked.Count; i++) Parked[i].Place(data.cars[i].pos, data.cars[i].rot);
+            Player.Danny.Revive();
+            Player.Danny.Active = true;
+            Player.Danny.Gun = new Gun(CityFiles.Load<GunRules>("pistol"));
+            Put(data.spawn, data.spawn_facing);
+            Life.View = View.View;
+            Life.Reset(minute);
+            Controls.Clear();
+            Player.LockFire();
+        }
+
+        /// <summary>A fresh night already under way, with Danny here (the smoke run).</summary>
+        public void Stage(Vector2 at, float minute, string weather)
+        {
+            Begin(Rackets.New(), minute, new string[0], new string[0]);
+            Weather.Force(weather);
+            menus.Close();
+            hud.Film(false);
+            hud.Visible = true;
+            Pause(false);
+            Mode = Modes.Playing;
+            Put(at, Mathf.PI * .5f);
+            Life.View = View.View;
+            Life.Reset(minute);
+        }
+
+        void SetAway(IEnumerable<string> gone)
+        {
+            away.Clear();
+            carriedOff.Clear();
+            foreach (var g in gone.ToArray()) away.Add(g);
+            foreach (var r in Rooms.All) foreach (var p in r.People) p.Value.Active = !away.Contains(p.Key);
+        }
+
+        void Put(Vector2 p, float facing)
+        {
+            Player.Danny.Place(p, facing);
+            Rooms.Follow(p, true, true);
+            View.Snap(p);
+        }
+
+        public void NewGame()
+        {
+            Begin(Rackets.New(), GameClock.StartMinute, new string[0], new string[0]);
+            menus.Close();
+            hud.Visible = true;
+            Pause(false);
+            Mode = opening.Start() ? Modes.Opening : Modes.Playing;
+            if (Mode == Modes.Playing) hud.ShowHelp(14f);
+        }
+
+        public void Load(SaveGame s)
+        {
+            Begin(s.Rackets, s.Minute, s.Met, s.Away);
+            Clock.Awake = s.Awake;
+            for (int i = 0; i < Mathf.Min(s.Cars.Count, Parked.Count); i++) Parked[i].Place(new Vector2(s.Cars[i].X, s.Cars[i].Y), s.Cars[i].Heading);
+            var danny = Player.Danny;
+            danny.Gun.Ammo = s.Ammo;
+            danny.Gun.Spare = s.Spare;
+            if (s.Hurt != null) foreach (var h in s.Hurt) danny.Condition.Damage[h.Key] = h.Value;
+            Put(new Vector2(s.X, s.Y), s.Facing);
+            Life.View = View.View;
+            Life.Reset(s.Minute);
+            if (s.Driving >= 0 && s.Driving < Parked.Count) Player.Enter(Parked[s.Driving]);
+            Rooms.Follow(Player.Pos, Player.OnFoot, true);
+            sounds.Hush();
+            hud.Film(false);
+            hud.Visible = true;
+            menus.Close();
+            Pause(false);
+            Mode = Modes.Playing;
+            hud.Notice($"{Clock.Weekday(Rackets.Night)} {Clock.Period.ToUpperInvariant()}, {Clock.Text}");
+        }
+
+        public bool Save(int slot)
+        {
+            var d = Player.Danny;
+            var s = new SaveGame
+            {
+                Rackets = Rackets, Minute = Clock.Minute, Awake = Clock.Awake, X = Player.Pos.x, Y = Player.Pos.y, Facing = d.Facing,
+                Ammo = d.Gun.Ammo, Spare = d.Gun.Spare, Hurt = new Dictionary<string, int>(d.Condition.Damage), Driving = Player.Car == null ? -1 : Parked.IndexOf(Player.Car),
+                Met = Talk.Met.ToList(), Away = away.Concat(carriedOff.Select(c => c.who.Id)).Distinct().ToList()
+            };
+            foreach (var c in Parked) s.Cars.Add(new SaveGame.CarState { X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading });
+            return s.Write(slot);
+        }
+
+        // ------------------------------------------------------------------ the menu's wishes
+
+        public void Resume()
+        {
+            menus.Close();
+            Pause(false);
+            Mode = Modes.Playing;
+        }
+
+        public void SkipOpening() => opening.Skip();
+
+        public void OpenPause()
+        {
+            Mode = Modes.Paused;
+            Pause(true);
+            menus.ShowPause();
+        }
+
+        void Pause(bool on)
+        {
+            Time.timeScale = on ? 0 : 1;
+            AudioListener.pause = on;
+            Controls.Clear();
+            Player.LockFire();
+        }
+
+        public void Quit()
+        {
+            Application.Quit();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#endif
+        }
+
+        public void OptionsChanged()
+        {
+            Options.Apply(sounds, sky);
+            Options.ApplyScreen();
+            Options.Save();
+        }
+
+        // ------------------------------------------------------------------ what E does
+
+        SpotData Spot()
+        {
+            var room = Rooms.Current;
+            var spot = room?.SpotAt(Player.Danny.Pos);
+            return spot != null && room.People.TryGetValue(spot.id, out var p) && (p.Down || !p.Active) ? null : spot;
+        }
+
+        bool Interact()
+        {
+            var spot = Spot();
+            if (spot != null) { Talk.With(spot.id, Rooms.Current); return true; }
+            var door = Rooms.DoorAt(Player.Danny.Pos);
+            if (door == null) return false;
+            var d = door.Value;
+            Vector2 to = d.Outside ? d.Room.InsideOf(d.Data, 16f) : d.Room.Outside(d.Data, 18f);
+            Player.Danny.Place(to, MapMath.Angle(d.Outside ? -d.Data.side : d.Data.side));
+            sounds.Play("places/door", -4f);
+            if (d.Outside && d.Room.Data.id is "barber_shop" or "grocery" or "hardware") sounds.Play("places/shop_bell", -6f);
+            return true;
+        }
+
+        string Prompt(out Vector2? ring, out Room atDoor)
+        {
+            ring = null;
+            atDoor = null;
+            if (Mode != Modes.Playing || Talk.Going || !Player.OnFoot || Player.Danny.Down) return "";
+            var spot = Spot();
+            if (spot != null) { ring = Rooms.Current.People.TryGetValue(spot.id, out var p) ? p.Pos : spot.pos; return "E   " + spot.prompt; }
+            var door = Rooms.DoorAt(Player.Danny.Pos);
+            if (door != null) { atDoor = door.Value.Outside ? door.Value.Room : null; return "E   " + door.Value.Prompt; }
+            var car = Player.EnterableCar();
+            if (car == null) return "";
+            return car.Owner == "danny" ? "E   Get in your car" : "E   Take the " + (car.Type.id is "coupe" or "sedan" ? car.Type.id : car.Type.id == "police" ? "police car" : "car");
+        }
+
+        // ------------------------------------------------------------------ time
+
+        void Sleep(string until, string words)
+        {
+            float wake = Conversations.WakeMinute(Clock.Minute, until), minutes = wake - Clock.Minute;
+            Rackets.Advance(minutes);
+            if (Clock.Advance(minutes)) TurnOver();
+            Clock.Awake = 0;
+            SetAway(until == "evening" ? new string[0] : away);
+            if (until == "evening") Rooms.ResetPeople();
+            blood.Clear();
+            Player.Danny.Condition.HealAll();
+            Weather.BeginNight(Rackets.Night, Clock.Minute);
+            Weather.Snap();
+            Life.Reset(Clock.Minute);
+            string news = until == "evening" ? "The street lamps are coming on." : "The city's been up for hours.";
+            hud.BlackCard($"{words}\n\n{Clock.Weekday(Rackets.Night)} {Clock.Period.ToUpperInvariant()}\n{Clock.Text}\n\n{news}", 4.5f);
+            Save(0);
+        }
+
+        void TurnOver()
+        {
+            Rackets.EndNight();
+            Clock.TurnOver();
+            Weather.BeginNight(Rackets.Night, Clock.Minute, true);
+        }
+
+        void PassTime(float dt)
+        {
+            float before = Clock.Minute;
+            Rackets.Advance(dt);
+            if (Clock.Advance(dt)) { TurnOver(); hud.Notice("Another night in the Riverside Ward."); Save(0); before = Clock.Minute; }
+            Weather.Advance(Clock.Minute);
+            foreach (var t in Weather.ThunderBetween(before, Clock.Minute))
+            {
+                sky.Lightning(t.Near);
+                thunder.Add((Time.time + (t.Near ? .5f : 2.4f), t.Near));
+            }
+            for (int i = thunder.Count - 1; i >= 0; i--)
+            {
+                if (Time.time < thunder[i].due) continue;
+                sounds.Play(thunder[i].near ? "weather/thunder_near" : "weather/thunder_far", Rooms.Current != null ? -14f : thunder[i].near ? -4f : -8f, 1f, Bus.Street);
+                thunder.RemoveAt(i);
+            }
+            for (int i = carriedOff.Count - 1; i >= 0; i--)
+            {
+                if (Time.time < carriedOff[i].due) continue;
+                carriedOff[i].who.Active = false;
+                away.Add(carriedOff[i].who.Id);
+                carriedOff.RemoveAt(i);
+            }
+        }
+
+        void FixedUpdate()
+        {
+            float dt = Time.fixedDeltaTime;
+            bool playing = Mode == Modes.Playing;
+            if (playing) PassTime(dt);
+            Vector2 aim = View.ScreenToMap(Controls.Mouse);
+            if (playing)
+            {
+                bool busy = Talk.Going || hud.Covered;
+                if (Talk.Going) Talk.Tick(Controls);
+                Player.Tick(Controls, aim, busy || Talk.Going, dt);
+            }
+            else Controls.Used();
+            Life.View = View.View;
+            Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
+            foreach (var c in Parked) c.Tick(dt);
+            Rooms.Tick(dt);
+            gunfire.Tick(dt);
+            Rooms.Follow(Player.Pos, Player.OnFoot && Mode != Modes.Title && Mode != Modes.Opening);
+        }
+
+        // ------------------------------------------------------------------ pictures
+
+        void Update()
+        {
+            if (!Scripted) Controls.Sample();
+            if (Mode == Modes.Opening && (Controls.Interact || GameInput.Pressed(Key.Escape))) { opening.Skip(); Controls.Clear(); }
+            else if (GameInput.Pressed(Key.Escape))
+            {
+                if (Mode == Modes.Playing) { if (Talk.Going) Talk.End(); else OpenPause(); }
+                else menus.Escape();
+            }
+            if (Mode == Modes.Playing && GameInput.Pressed(Key.F1)) hud.ToggleHelp();
+        }
+
+        void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            Between = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
+            Look(dt);
+            var room = Rooms.Current;
+            sky.Indoors = room?.Data.room;
+            sky.Update(View, dt);
+            light.Begin(View.View);
+            Life.Draw(city, View, light);
+            if (Mode != Modes.Title && Mode != Modes.Opening) Player.Danny.Draw(city, View, light);
+            else Player.Danny.Show(false);
+            foreach (var c in Parked) c.Draw(View, light, lamps, glare, sky.Lamps, Weather.Rain, c.Driven);
+            foreach (var c in Life.Cars()) c.Draw(View, light, lamps, glare, sky.Lamps, Weather.Rain, c.Driven);
+            lamps.Flush();
+            glare.Flush();
+            Rooms.Draw(city, View, light, Player.Danny, dt);
+            blood.Draw(light, dt);
+            gunfire.Draw(light, dt);
+            foreach (var l in city.Lights) light.Add(l.Pos, l.Radius, l.Color, l.Energy * (l.Night ? sky.Lamps : 1f));
+            if (Player.OnFoot && room == null && Mode == Modes.Playing) light.Add(Player.DrawnPos, 90f, new Color(.95f, .88f, .75f), .55f * sky.Lamps);
+
+            string prompt = Prompt(out var ring, out var atDoor);
+            signs.Update(View, light, Player.DrawnPos, room, atDoor, ring, dt);
+            light.Render(sky.Ambient, View.Camera.pixelWidth, View.Camera.pixelHeight);
+            if (Mode is Modes.Playing or Modes.Paused)
+                hud.Refresh(Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, dt);
+            Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot;
+
+            Vector2 ear = Mode is Modes.Title or Modes.Opening ? View.Eye : Player.DrawnPos;
+            sounds.Listen(ear);
+            scape.Update(ear, room, !Player.OnFoot, Clock, Weather, dt);
+            carAudio.Update(Player.Car, Life.Cars(), dt);
+        }
+
+        void Look(float dt)
+        {
+            switch (Mode)
+            {
+                case Modes.Title:
+                    titleTime += Time.unscaledDeltaTime;
+                    View.Film(Rooms.Get("copper_owl").Outside(Rooms.Get("copper_owl").Data.doors[0], 70f) + new Vector2(-190f + 120f * Mathf.Sin(titleTime * .035f), 20f), 1.05f);
+                    break;
+                case Modes.Opening:
+                    opening.Update(dt);
+                    if (opening.Running) break;
+                    Mode = Modes.Playing;
+                    Put(Player.Danny.Pos, Player.Danny.Facing);
+                    hud.ShowHelp(14f);
+                    break;
+                default:
+                    float? ratio = Player.Car == null ? null : Player.Car.Speed / Player.Car.Type.@params.max_speed;
+                    if (dt > 0) View.Track(Player.DrawnPos, Player.Velocity, ratio, dt);
+                    break;
+            }
+        }
+
+        void OnDestroy()
+        {
+            light?.Dispose();
+            Time.timeScale = 1;
+            AudioListener.pause = false;
+        }
+    }
+}

@@ -1,0 +1,469 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Chicago.Simulation;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
+
+namespace Chicago
+{
+    /// <summary>
+    /// Plays the real game by its own controls and writes down what happened: Chicago1932.exe -smoke folder [views].
+    /// It only exists when asked for on the command line.
+    /// </summary>
+    public class Smoke : MonoBehaviour
+    {
+        static string folder;
+        static bool viewsOnly;
+        Game game;
+        readonly List<string> report = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Begin()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-smoke");
+            if (i < 0 || i + 1 >= args.Length) return;
+            folder = args[i + 1];
+            viewsOnly = args.Contains("views");
+            Directory.CreateDirectory(folder);
+            new GameObject("Smoke").AddComponent<Smoke>();
+        }
+
+        IEnumerator Start()
+        {
+            game = FindAnyObjectByType<Game>();
+            game.Scripted = true;
+            Application.logMessageReceived += (text, trace, type) => { if (type is LogType.Error or LogType.Exception) Note("LOG " + text + "\n" + trace); };
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Shot("title");
+            SaveGame.Folder = Path.Combine(folder, "saves");
+            if (!viewsOnly) yield return Devices();
+            game.Scripted = true;
+            yield return Views();
+            if (!viewsOnly) yield return Play();
+            Note("DONE");
+            Application.Quit();
+        }
+
+        void Note(string s) { report.Add(s); File.WriteAllLines(Path.Combine(folder, "report.txt"), report); }
+        void Check(string what, bool ok, string detail = "") => Note($"{(ok ? "PASS" : "FAIL")} {what} {detail}");
+
+        IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
+            yield return null;
+            yield return null;
+        }
+
+        static IEnumerator Wait(float s) { yield return new WaitForSecondsRealtime(s); }
+
+        IEnumerator View(string name, float x, float y, float minute, string weather)
+        {
+            game.Stage(new Vector2(x, y), minute, weather);
+            yield return Wait(1.2f);
+            float t = Time.realtimeSinceStartup;
+            int frames = Time.frameCount;
+            yield return Wait(1.5f);
+            Note($"{name}: {(Time.frameCount - frames) / (Time.realtimeSinceStartup - t):0} fps, people {game.Life.Everyone().Count(p => p.Body.Active)}, traffic {game.Life.Traffic.Count(m => m.Car.Active)}, crowd {game.Life.Crowd.People.Count} of {game.Life.Crowd.Wanted(game.View.View, minute, game.Weather.Rain)}");
+            yield return Shot(name);
+        }
+
+        IEnumerator Views()
+        {
+            yield return View("owl_rain", 2320, 480, 1200, "rain");
+            yield return View("owl_clear", 2320, 480, 1260, "clear");
+            yield return View("crossing_fog", 1650, 600, 1260, "fog");
+            yield return View("owl_noon", 2320, 480, 2160, "clear");
+            yield return View("alley", 2200, 1040, 1260, "clear");
+            yield return View("calloway", 700, -180, 1260, "rain");
+            yield return View("owl_inside", 2291, 400, 1260, "clear");
+            yield return View("sal_inside", 1080, 410, 1260, "clear");
+            yield return View("home_inside", 2478, 400, 1260, "clear");
+        }
+
+        // ------------------------------------------------------------------ playing
+
+        GameInput Keys => game.Controls;
+        Player Danny => game.Player;
+        Vector2 DoorOf(string room, float inside) => game.Rooms.Get(room).InsideOf(game.Rooms.Get(room).Data.doors[0], inside);
+        Vector2 Front(string room, float outside) => game.Rooms.Get(room).Outside(game.Rooms.Get(room).Data.doors[0], outside);
+        void Look(Vector2 at) => Keys.Mouse = game.View.Camera.WorldToScreenPoint(Map.ToUnity(at, 0));
+        IEnumerator Press() { Keys.Interact = true; yield return Wait(.15f); }
+        IEnumerator Answer(int n) { Keys.Slot = n; yield return Wait(.15f); }
+        IEnumerator Go(Vector2 dir, float s, bool run = false) { Keys.Move = dir; Keys.Sprint = run; yield return Wait(s); Keys.Move = Vector2.zero; Keys.Sprint = false; yield return Wait(.2f); }
+
+        IEnumerator Play()
+        {
+            Handling();
+            yield return Streets();
+            yield return Beginning();
+            yield return OnFoot();
+            yield return Shooting();
+            yield return Driving();
+            yield return Trade();
+            yield return Saving();
+            yield return Speed();
+        }
+
+        /// <summary>One fixed drive in every type of car, written out to lay beside the original's.</summary>
+        void Handling()
+        {
+            var lines = new List<string>();
+            foreach (var type in CityFiles.Load<Dictionary<string, VehicleData>>("vehicles").Values)
+            {
+                var m = new CarModel(type.@params);
+                Vector2 at = Vector2.zero;
+                for (int i = 0; i < 720; i++)
+                {
+                    float t = i / 60f;
+                    float steer = t < 3 ? 0 : t < 5 ? 1 : t < 6 ? 0 : t < 7 ? -1 : t < 9.5f ? 0 : 1;
+                    m.Update(1f / 60f, steer, t < 6, t >= 7, t is >= 6 and < 7);
+                    at += m.Velocity / 60f;
+                    if (i % 30 == 29) lines.Add(FormattableString.Invariant($"{type.id},{i},{at.x:0.00},{at.y:0.00},{m.Heading:0.0000},{m.ForwardSpeed:0.00}"));
+                }
+            }
+            File.WriteAllLines(Path.Combine(folder, "handling.csv"), lines);
+        }
+
+        /// <summary>The traffic keeps to its lanes and nobody stands in a wall.</summary>
+        IEnumerator Streets()
+        {
+            game.Stage(new Vector2(1650, 600), 1260, "clear");
+            Danny.Danny.Active = false;
+            Time.timeScale = 5f;
+            var worst = new Dictionary<StreetLife.Motor, float>();
+            var still = new Dictionary<StreetLife.Motor, float>();
+            var travelled = new Dictionary<StreetLife.Motor, float>();
+            float end = Time.time + 150f, last = Time.time;
+            while (Time.time < end)
+            {
+                yield return null;
+                float dt = Time.time - last;
+                last = Time.time;
+                foreach (var m in game.Life.Traffic)
+                {
+                    if (!m.Car.Active) continue;
+                    float off = float.MaxValue;
+                    var r = m.Driver.Route;
+                    for (int i = 0; i < r.Length; i++) off = Mathf.Min(off, (MapMath.ClosestOnSegment(m.Car.Pos, r[i], r[(i + 1) % r.Length]) - m.Car.Pos).magnitude);
+                    worst[m] = Mathf.Max(worst.TryGetValue(m, out var w) ? w : 0, off);
+                    still[m] = (still.TryGetValue(m, out var s) ? s : 0) + (m.Car.Speed < 5f ? dt : 0);
+                    travelled[m] = (travelled.TryGetValue(m, out var t) ? t : 0) + m.Car.Speed * dt;
+                }
+            }
+            Time.timeScale = 1f;
+            Check("traffic keeps to its lanes", worst.Values.All(w => w < 60f), string.Join(" ", worst.Select(w => $"{w.Key.Spec.type}/{w.Key.Spec.loop}: {w.Value:0} px off, {travelled[w.Key]:0} px, still {still[w.Key]:0} s;")));
+            int moved = game.Life.Everyone().Count(p => p.Body.Active && p.Body.Speed > 8f);
+            Check("people walk", moved > 4, moved + " walking");
+        }
+
+        Keyboard keys;
+        Mouse mouse;
+
+        IEnumerator Type(float s, params Key[] held)
+        {
+            InputSystem.QueueStateEvent(keys, new KeyboardState(held));
+            yield return Wait(s);
+            InputSystem.QueueStateEvent(keys, new KeyboardState());
+            yield return Wait(.15f);
+        }
+
+        IEnumerator Click(Vector2 at)
+        {
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
+            yield return Wait(.15f);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at }.WithButton(MouseButton.Left));
+            yield return Wait(.1f);
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = at });
+            yield return Wait(.3f);
+        }
+
+        IEnumerator ClickOn(string words)
+        {
+            var b = FindObjectsByType<Button>(FindObjectsInactive.Exclude).FirstOrDefault(x => x.GetComponentInChildren<Text>()?.text == words);
+            if (b == null) { Check("button " + words, false, "not there"); yield break; }
+            var r = (RectTransform)b.transform;
+            yield return Click(r.TransformPoint(r.rect.center));
+        }
+
+        float Loudness()
+        {
+            var samples = new float[4096];
+            AudioListener.GetOutputData(samples, 0);
+            return Mathf.Sqrt(samples.Average(x => x * x));
+        }
+
+        /// <summary>From the menu into the street with a keyboard and a mouse, through the same events real ones send.</summary>
+        IEnumerator Devices()
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            keys = InputSystem.AddDevice<Keyboard>("Test keyboard");
+            mouse = InputSystem.AddDevice<Mouse>("Test mouse");
+            game.Scripted = false;
+            yield return ClickOn("New Game");
+            yield return Wait(4f);
+            Check("a click on New Game starts the opening", game.Mode == Game.Modes.Opening);
+            float spoken = 0;
+            for (int i = 0; i < 60; i++) { spoken = Mathf.Max(spoken, Loudness()); yield return Wait(.05f); }
+            Check("Danny is heard telling it", game.Sounds.Talking && spoken > .005f, $"level {spoken:0.0000}");
+            yield return Type(.1f, Key.E);
+            yield return Wait(2f);
+            Check("E skips it", game.Mode == Game.Modes.Playing);
+            Vector2 from = Danny.Pos;
+            yield return Type(.5f, Key.A);
+            Check("A walks left", Danny.Pos.x < from.x - 20f, $"{from} to {Danny.Pos}");
+            float heard = 0;
+            for (int i = 0; i < 30; i++) { heard = Mathf.Max(heard, Loudness()); yield return Wait(.05f); }
+            Check("the city is heard", heard > .0005f, $"level {heard:0.0000}");
+            var gun = Danny.Danny.Gun;
+            yield return Type(.1f, Key.Digit1);
+            yield return Wait(.3f);
+            int ammo = gun.Ammo;
+            yield return Click(new Vector2(Screen.width * .5f, Screen.height * .8f));
+            Check("1 and a click fire the gun", gun.Ammo == ammo - 1, $"{ammo} to {gun.Ammo}");
+            yield return Type(.1f, Key.Digit0);
+            yield return Type(.1f, Key.Escape);
+            Check("Esc opens the menu", game.Mode == Game.Modes.Paused);
+            yield return ClickOn("Options");
+            yield return Shot("options");
+            yield return ClickOn("Back");
+            yield return ClickOn("Save Game");
+            yield return Shot("save_page");
+            yield return ClickOn("Back");
+            yield return ClickOn("Resume");
+            Check("Resume goes on", game.Mode == Game.Modes.Playing && Time.timeScale == 1f);
+            Note($"     override: weapons/pistol_reload is {game.Sounds.Clip("weapons/pistol_reload").length:0.000} s");
+            game.ToTitle();
+            InputSystem.RemoveDevice(keys);
+            InputSystem.RemoveDevice(mouse);
+            yield return Wait(.5f);
+        }
+
+        IEnumerator Beginning()
+        {
+            game.NewGame();
+            yield return Wait(6f);
+            Check("the opening plays", game.Mode == Game.Modes.Opening);
+            yield return Shot("opening");
+            FindAnyObjectByType<Game>().SkipOpening();
+            yield return Wait(1.5f);
+            Check("then Danny is ours", game.Mode == Game.Modes.Playing && Danny.Danny.Active);
+            yield return Shot("new_game");
+        }
+
+        IEnumerator OnFoot()
+        {
+            game.Stage(new Vector2(2420, 560), 1260, "clear");
+            yield return Wait(.3f);
+            Vector2 from = Danny.Pos;
+            yield return Go(Vector2.right, 1f);
+            float walk = Danny.Pos.x - from.x;
+            from = Danny.Pos;
+            yield return Go(Vector2.right, 1f, true);
+            float run = Danny.Pos.x - from.x;
+            Check("walk and run", walk > 80 && walk < 135 && run > 150, $"{walk:0} and {run:0} px in a second");
+            yield return Go(Vector2.up * -1f, 3f);
+            var house = game.Rooms.Get("home").Data.building_rect;
+            Check("walls stop him", Danny.Pos.y > house.yMax, $"at {Danny.Pos}, wall at y {house.yMax}");
+            Look(Danny.Pos + new Vector2(-100, 0));
+            yield return Wait(.2f);
+            Check("he looks at the mouse", Mathf.Abs(MapMath.AngleDifference(Danny.Danny.Facing, Mathf.PI)) < .15f, $"facing {Danny.Danny.Facing:0.00}");
+        }
+
+        IEnumerator Shooting()
+        {
+            game.Stage(new Vector2(2100, 470), 1260, "clear");
+            yield return Wait(.5f);
+            var gun = Danny.Danny.Gun;
+            Look(Danny.Pos + new Vector2(100, 0));
+            Keys.FirePressed = true;
+            yield return Wait(.3f);
+            bool nothing = gun.Ammo == gun.Rules.magazine;
+            Keys.Slot = 1;
+            yield return Wait(.4f);
+            Check("1 draws the gun, and it fires only drawn", nothing && gun.IsDrawn);
+            var target = game.Life.Everyone().Where(p => p.Body.Active && !p.Body.Down).OrderBy(p => (p.Body.Pos - Danny.Pos).magnitude).First().Body;
+            for (int i = 0; i < 5 && !target.Down; i++)
+            {
+                Danny.Danny.Place(target.Pos + new Vector2(0, 60), -Mathf.PI * .5f);
+                Look(target.Pos);
+                yield return Wait(.1f);
+                Look(target.Pos);
+                Keys.FirePressed = true;
+                yield return null;
+                yield return null;
+                if (i == 1) yield return Shot("shooting");
+                yield return Wait(.35f);
+            }
+            Check("bullets hit people", target.Condition.Total > 0, $"damage {target.Condition.Total}, down {target.Down}, rounds left {gun.Ammo}");
+            int fleeing = game.Life.Everyone().Count(p => p.Body.Active && p.Brain.State == PedestrianBrain.States.Flee);
+            Check("people run from gunfire", fleeing > 0, fleeing + " running");
+            yield return Shot("after_shooting");
+            Danny.Danny.Place(new Vector2(2330, 452), -Mathf.PI * .5f);
+            var inside = game.Rooms.Get("copper_owl").People.Values.Sum(p => p.Condition.Total);
+            Look(Danny.Pos + new Vector2(0, -100));
+            Keys.FirePressed = true;
+            yield return Wait(.6f);
+            Check("walls stop bullets", game.Rooms.Get("copper_owl").People.Values.Sum(p => p.Condition.Total) == inside);
+            Keys.Reload = true;
+            yield return Wait(2f);
+            Check("reload", gun.Ammo == gun.Rules.magazine, $"{gun.Ammo} + {gun.Spare}");
+            Keys.Slot = 0;
+            yield return Wait(.2f);
+            Check("0 holsters", !gun.IsDrawn);
+        }
+
+        IEnumerator Driving()
+        {
+            var car = game.Parked.Find(c => c.Owner == "danny");
+            game.Stage(car.Pos + new Vector2(0, 32), 1260, "rain");
+            yield return Wait(.3f);
+            yield return Press();
+            Check("E gets in the car", Danny.Car == car);
+            // an empty road: this is about the car, not the traffic
+            foreach (var m in game.Life.Traffic) m.Car.Place(new Vector2(1200, 3000 + 200 * game.Life.Traffic.IndexOf(m)), 0);
+            car.Place(new Vector2(1700, 630), 0);
+            Keys.Move = new Vector2(0, -1);
+            string touched = "";
+            car.HitCar += v => touched += $" car {car.Pos}";
+            car.HitWall += v => touched += $" wall {car.Pos}";
+            car.Struck += (who, v) => touched += $" person {car.Pos}";
+            float t = 0, top = 0;
+            while (t < 3f) { t += Time.deltaTime; top = Mathf.Max(top, car.Speed); if (t > 1.5f && t - Time.deltaTime <= 1.5f) StartCoroutine(Shot("driving")); yield return null; }
+            float before = car.Speed;
+            Vector2 heading = MapMath.FromAngle(car.Heading);
+            Keys.Move = Vector2.left;
+            Keys.Handbrake = true;
+            float slip = 0;
+            for (t = 0; t < .8f; t += Time.deltaTime) { slip = Mathf.Max(slip, Mathf.Abs(car.Model.Slip)); yield return null; }
+            Keys.Handbrake = false;
+            Keys.Move = new Vector2(0, 1);
+            yield return Wait(2.5f);
+            Check("it drives and slides", top > 250f && slip > 20f, $"top {top * .168f:0} mph, before the handbrake {before * .168f:0}, slip {slip:0}, turned {Vector2.Angle(heading, MapMath.FromAngle(car.Heading)):0} degrees;{touched}");
+            // into the Copper Owl's front at speed
+            car.Place(new Vector2(2230, 700), -Mathf.PI * .5f);
+            Keys.Move = new Vector2(0, -1);
+            yield return Wait(2.2f);
+            Check("a house stops it", car.Pos.y > 439f + 20f, $"stopped at {car.Pos}, {car.Speed:0} px/s");
+            yield return Shot("crash");
+            Keys.Move = Vector2.zero;
+            // and another car
+            var other = game.Parked.Find(c => c.Owner == "a Copper Owl customer");
+            car.Place(other.Pos + new Vector2(-260, 0), 0);
+            Vector2 was = other.Pos;
+            Keys.Move = new Vector2(0, -1);
+            yield return Wait(2f);
+            Check("cars push cars", (other.Pos - was).magnitude > 3f, $"pushed {(other.Pos - was).magnitude:0} px");
+            Keys.Move = Vector2.zero;
+            yield return Wait(.3f);
+            car.Place(new Vector2(2450, 640), 0);
+            yield return Press();
+            yield return Wait(1f);
+            Check("E gets out again", Danny.OnFoot && Danny.Danny.Active, $"{(Danny.Pos - car.Pos).magnitude:0} px from the car");
+            yield return Shot("out_of_car");
+        }
+
+        /// <summary>Rye from Sal, sold over Augie's bar, and Rourke's share of it.</summary>
+        IEnumerator Trade()
+        {
+            game.Stage(Front("barber_shop", 12), 1230, "clear");
+            yield return Wait(.4f);
+            yield return Press();
+            Check("E goes into Sal's", game.Rooms.Current?.Data.id == "barber_shop");
+            var sal = game.Rooms.Get("barber_shop");
+            Danny.Danny.Place(sal.Data.spots[0].pos, 0);
+            yield return Wait(.4f);
+            yield return Press();
+            Check("Sal talks", game.Talk.Going);
+            yield return Shot("sal");
+            yield return Through("rye", "buy", "all", "six", "yes");
+            Check("rye bought", game.Rackets.Bottles > 0 && game.Rackets.Money < 1200, $"{game.Rackets.Bottles} bottles, {Rackets.Dollars(game.Rackets.Money)} left");
+            game.Talk.End();
+            Danny.Danny.Place(Front("copper_owl", 12), 0);
+            yield return Wait(.5f);
+            yield return Press();
+            yield return Wait(.5f);
+            Check("E goes into the Copper Owl", game.Rooms.Current?.Data.id == "copper_owl");
+            Danny.Danny.Place(game.Rooms.Current.Data.spots.First(s => s.id == "augie").pos, -Mathf.PI * .5f);
+            yield return Wait(.5f);
+            yield return Press();
+            yield return Wait(.5f);
+            yield return Shot("augie");
+            int money = game.Rackets.Money + game.Rackets.Held;
+            yield return Through("hello", "sell", "rye");
+            Check("rye sold to Augie", game.Rackets.Bottles == 0 && game.Rackets.Money + game.Rackets.Held > money, $"{Rackets.Dollars(game.Rackets.Money)}, {Rackets.Dollars(game.Rackets.Held)} of it Rourke's");
+            yield return Shot("sold");
+            game.Talk.End();
+            Danny.Danny.Place(DoorOf("copper_owl", 12), Mathf.PI * .5f);
+            yield return Wait(.5f);
+            yield return Press();
+            yield return Wait(.3f);
+            Check("E goes out again", game.Rooms.Current == null);
+        }
+
+        /// <summary>Follows the first answer whose name is wanted, page after page.</summary>
+        IEnumerator Through(params string[] wanted)
+        {
+            for (int i = 0; i < 6 && game.Talk.Going; i++)
+            {
+                var choices = game.Talk.Page.Choices;
+                Note($"     {game.Talk.Page.Speaker}: {game.Talk.Page.Text} [{string.Join(" | ", choices.Select(c => c.Id + ": " + c.Text))}]");
+                int n = choices.FindIndex(c => wanted.Any(w => c.Id.Contains(w)));
+                if (n < 0) yield break;
+                yield return Answer(n + 1);
+            }
+        }
+
+        /// <summary>The frame rate without the screen's limit, at the busiest places.</summary>
+        IEnumerator Speed()
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            foreach (var (name, at, minute, weather) in new[] { ("owl street, night, rain", new Vector2(2230, 600), 1260f, "rain"), ("crossing, noon", new Vector2(1650, 600), 720f, "clear"), ("crossing, fog", new Vector2(1650, 600), 1260f, "fog") })
+            {
+                game.Stage(at, minute, weather);
+                yield return Wait(1.5f);
+                var frames = new List<float>();
+                for (float t = 0; t < 4f; t += Time.unscaledDeltaTime) { yield return null; frames.Add(Time.unscaledDeltaTime * 1000f); }
+                frames.Sort();
+                Note($"SPEED {name}: {1000f / frames.Average():0} fps, median {frames[frames.Count / 2]:0.00} ms, 99% under {frames[(int)(frames.Count * .99f)]:0.00} ms, {Screen.width}x{Screen.height}");
+            }
+            Note($"MEMORY {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20} MB reserved, process {System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 >> 20} MB");
+        }
+
+        IEnumerator Saving()
+        {
+            game.Rackets.Money = 4321;
+            Danny.Danny.Place(new Vector2(2200, 700), 1f);
+            yield return Wait(.2f);
+            float minute = game.Clock.Minute;
+            bool written = game.Save(1);
+            game.Rackets.Money = 1;
+            Danny.Danny.Place(new Vector2(1900, 700), 0);
+            game.ToTitle();
+            yield return Wait(.5f);
+            game.Load(SaveGame.Latest());
+            yield return Wait(.3f);
+            Check("save and load", written && game.Rackets.Money == 4321 && (Danny.Pos - new Vector2(2200, 700)).magnitude < 2f && Mathf.Abs(game.Clock.Minute - minute) < 2f, $"{Rackets.Dollars(game.Rackets.Money)} at {Danny.Pos}, {game.Clock.Text}");
+            var bed = game.Rooms.Get("home").Data.spots.First(s => s.id == "bed");
+            Danny.Danny.Place(bed.pos, 0);
+            yield return Wait(.3f);
+            yield return Press();
+            yield return Through("sleep_evening");
+            yield return Wait(1.5f);
+            yield return Shot("asleep");
+            Check("sleeping brings the next night", game.Rackets.Night == 2, $"night {game.Rackets.Night}, {game.Clock.Text}");
+            game.OpenPause();
+            yield return Wait(.3f);
+            yield return Shot("pause");
+            Check("the menu stops the world", Time.timeScale == 0);
+            game.Resume();
+        }
+    }
+}

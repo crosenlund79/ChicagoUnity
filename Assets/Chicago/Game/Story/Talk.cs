@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using Chicago.Simulation;
+using UnityEngine;
+
+namespace Chicago
+{
+    /// <summary>A conversation as it is played: pages on the panel, recordings, answers, and what they do to Danny.</summary>
+    public class Talk
+    {
+        readonly Hud hud;
+        readonly Sounds sounds;
+        readonly Soundscape scape;
+        readonly Player player;
+        readonly GameClock clock;
+        readonly TalkContext context = new();
+        Conversations words;
+        Rackets rackets;
+        Room room;
+        string who;
+        int pending = -1;
+        Page page;
+
+        /// <summary>Who has introduced themselves already.</summary>
+        public readonly HashSet<string> Met = new();
+        /// <summary>Danny lies down: until when, and the words for it.</summary>
+        public System.Action<string, string> Sleeps;
+        public bool Going => page != null;
+        public Page Page => page;
+
+        public Talk(Hud hud, Sounds sounds, Soundscape scape, Player player, GameClock clock)
+        {
+            this.hud = hud;
+            this.sounds = sounds;
+            this.scape = scape;
+            this.player = player;
+            this.clock = clock;
+            hud.Answered += n => pending = n;
+        }
+
+        public void Begin(Rackets r, IEnumerable<string> met)
+        {
+            End();
+            rackets = r;
+            words = new Conversations(r);
+            Met.Clear();
+            foreach (var m in met) Met.Add(m);
+        }
+
+        public void With(string id, Room where)
+        {
+            who = id;
+            room = where;
+            pending = -1;
+            context.Clock = clock;
+            context.GunOut = player.GunOut;
+            context.FirstMeeting = Conversations.HasGreeting(id) && !Met.Contains(id);
+            context.Spare = player.Danny.Gun.Spare;
+            context.SetOver = clock.Hour is >= 4f and < 18f;
+            context.Interrupted = id == "bird" && scape.SongPlaying && !context.SetOver && !context.GunOut;
+            if (context.Interrupted)
+            {
+                scape.StopSong();
+                rackets.Memory.Remember("bird", "interrupted", rackets.Night);
+            }
+            if (!context.GunOut) Met.Add(id);
+            room?.Face(id, player.Danny.Pos);
+            Show(words.Open(id, context));
+        }
+
+        /// <summary>Takes the player's answer, from the number keys or the mouse.</summary>
+        public void Tick(GameInput input)
+        {
+            if (page == null) return;
+            int n = input.Slot > 0 ? input.Slot - 1 : pending;
+            if (input.Interact && page.Choices.Count == 1) n = 0;
+            pending = -1;
+            input.Used();
+            if (n < 0 || n >= page.Choices.Count) return;
+            int money = rackets.Money + rackets.Held, bottles = rackets.Bottles;
+            string answer = page.Choices[n].Id;
+            if (answer == "holster") Met.Add(who);
+            var next = words.Choose(who, answer, context);
+            context.FirstMeeting &= answer == "holster";
+            if (rackets.Money + rackets.Held != money) sounds.Play("places/register", -6f);
+            if (rackets.Bottles != bottles) sounds.Play("places/bottles", -4f);
+            Show(next);
+        }
+
+        void Show(Page next)
+        {
+            sounds.Hush();
+            if (next == null) { End(); return; }
+            if (next.Holster) player.Holster();
+            if (next.Rounds > 0)
+            {
+                player.Danny.Gun.AddSpare(next.Rounds);
+                context.Spare = player.Danny.Gun.Spare;
+                next.Rounds = 0;
+            }
+            if (next.Sleep != null) { End(); Sleeps?.Invoke(next.Sleep, next.Text); return; }
+            page = next;
+            hud.Talk(next);
+            if (next.Voice != null) sounds.Say(next.Voice);
+        }
+
+        public void End()
+        {
+            if (page != null) { room?.Face(who, null); player.LockFire(); }
+            page = null;
+            hud.Talk(null);
+            sounds.Hush();
+        }
+    }
+}

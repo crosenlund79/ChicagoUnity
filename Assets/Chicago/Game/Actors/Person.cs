@@ -1,0 +1,258 @@
+using System;
+using Chicago.Simulation;
+using UnityEngine;
+
+namespace Chicago
+{
+    /// <summary>
+    /// Anyone on two legs: where they are, how they are hurt, and their figure, drawn from the 3D-baked sheets
+    /// (16 directions, 10 degrees from overhead, 90 % size). What they want to do comes from outside.
+    /// </summary>
+    public class Person
+    {
+        public const float Radius = 9f, Size = .9f;
+        const float Texel = 91f / 128f * Size, Cycle = 96f;
+        static readonly ContactFilter2D Blocks = Motion.Filter(PhysicsLayers.WorldMask | PhysicsLayers.CarsMask);
+
+        public readonly string Id, Look, Appearance;
+        public readonly GameObject Root;
+        public readonly BodyCondition Condition = new();
+        public readonly System.Random Rng;
+        public Gun Gun;
+        public Vector2 Pos, Velocity, Move, AimPoint;
+        public float Facing, WalkSpeed = 108f, RunSpeed = 190f, Knocked, Alpha = 1f;
+        public bool Running, Down, Seated, Touched;
+        /// <summary>Hit by a round: where, and which way it flew.</summary>
+        public event Action<Person, Vector2, Vector2> ShotAt;
+        public event Action<Person> Fell;
+
+        readonly Rigidbody2D body;
+        readonly CircleCollider2D shape;
+        readonly Transform view;
+        readonly SpriteRenderer figure, shadow, crate;
+        readonly bool painted;
+        Vector2 previous;
+        float walked = -1f, flash;
+        int shown = int.MinValue;
+        string sheet = "";
+        bool active = true, solid = true, lifted;
+
+        public Person(Transform parent, string id, string look, string appearance, int seed, bool withCrate = false)
+        {
+            Id = id;
+            Look = look;
+            Appearance = appearance;
+            painted = string.IsNullOrEmpty(appearance);
+            Rng = new System.Random(seed);
+            Root = new GameObject(id) { layer = PhysicsLayers.People };
+            Root.transform.SetParent(parent, false);
+            body = Root.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Kinematic;
+            shape = Root.AddComponent<CircleCollider2D>();
+            shape.radius = Radius * Map.Unit;
+            Root.AddComponent<ActorLink>().Owner = this;
+            view = new GameObject(id + " (view)").transform;
+            view.SetParent(parent, false);
+            shadow = Art.MakeSprite(view, "Shadow", Art.Whole("soft_shadow", Art.SoftShadow), new Vector2(42, 28) * Size, Z.Order(Z.Actor + 1));
+            shadow.transform.localPosition = Map.ToUnity(CityView.ShadowDirection * 6f * Size, 0);
+            shadow.transform.localRotation = Map.Rotation(MapMath.Angle(CityView.ShadowDirection));
+            figure = Art.MakeSprite(view, "Figure", painted ? Art.Frame(look, 5, 1, 0) : Art.Frame("people/" + appearance, 10, 16, 0), Vector2.one * 44f, Z.Order(Z.Actor + 1, 2));
+            if (withCrate) crate = Art.MakeSprite(view, "Crate", Art.Whole("props/crate"), Vector2.one * 15f, Z.Order(Z.Actor + 1, 3));
+        }
+
+        public bool Active
+        {
+            get => active;
+            set
+            {
+                if (active == value) return;
+                active = value;
+                Velocity = Move = Vector2.zero;
+                view.gameObject.SetActive(value);
+                SetShape();
+            }
+        }
+
+        public bool Solid { set { solid = value; SetShape(); } }
+        void SetShape() => shape.enabled = active && solid && !Down;
+
+        public bool ShowCrate { set { if (crate != null) crate.enabled = value; } }
+        public Vector2 DrawnPos => Vector2.Lerp(previous, Pos, Game.Between);
+        public float Speed => Velocity.magnitude;
+
+        public void Place(Vector2 p, float facing)
+        {
+            Pos = previous = p;
+            Facing = facing;
+            AimPoint = p + MapMath.FromAngle(facing) * 50f;
+            Velocity = Move = Vector2.zero;
+            walked = -1;
+            Root.transform.position = Map.ToUnity(p, 0);
+            Physics2D.SyncTransforms();
+            body.position = Map.ToUnity(p);   // the Transform may never have left: Motion moves only the body
+        }
+
+        public void Tick(float dt)
+        {
+            previous = Pos;
+            if (!active || Down) return;
+            if (Knocked > 0)
+            {
+                Knocked -= dt;
+                Velocity = Vector2.zero;
+                return;
+            }
+            if ((AimPoint - Pos).sqrMagnitude > 4f) Facing = MapMath.Angle(AimPoint - Pos);
+            Vector2 target = Vector2.ClampMagnitude(Move * Condition.SpeedFactor, 1f) * (Running ? RunSpeed : WalkSpeed);
+            Velocity = Vector2.MoveTowards(Velocity, target, (target != Vector2.zero ? 900f : 1300f) * dt);
+            Touched = false;
+            if (solid && Velocity != Vector2.zero)
+            {
+                Motion.Separate(body, Blocks);
+                Velocity = Map.FromUnity(Motion.Slide(body, Map.ToUnity(Velocity), dt, Blocks, out Touched));
+                Pos = Map.FromUnity(body.position);
+            }
+            walked = Speed > 8f ? Mathf.Max(walked, 0) + (Pos - previous).magnitude : -1f;
+        }
+
+        /// <summary>A car has passed over or come to rest against them: step out of it.</summary>
+        public void Unstick()
+        {
+            if (!active || Down || !solid || Knocked > 0) return;
+            Motion.Separate(body, Blocks);
+            Pos = Map.FromUnity(body.position);
+        }
+
+        // ------------------------------------------------------------------ harm
+
+        public void HitByBullet(Vector2 at, Vector2 direction)
+        {
+            if (Down) return;
+            ShotAt?.Invoke(this, at, direction);
+            float side = Vector2.Dot(at - Pos, MapMath.FromAngle(Facing + Mathf.PI * .5f));
+            Condition.Shoot(BodyCondition.RegionFor(side, (float)Rng.NextDouble()), (float)Rng.NextDouble());
+            flash = 1f;
+            Blood.Instance?.Shot(at, direction);
+            if (Condition.IsFatal) Fall();
+        }
+
+        public void HitByCar(Vector2 velocity, float impact, Vector2 car)
+        {
+            if (Down) return;
+            Vector2 across = MapMath.Orthogonal(velocity).normalized;
+            float side = Vector2.Dot(across, Pos - car) >= 0 ? 1f : -1f;
+            bool right = Vector2.Dot(MapMath.FromAngle(Facing + Mathf.PI * .5f), car - Pos) > 0;
+            Condition.StruckByCar(impact, right);
+            Velocity = Move = Vector2.zero;
+            Vector2 thrown = across * (side * (22f + impact * .08f)) + velocity.normalized * Mathf.Min(impact * .14f, 46f);
+            Motion.Cast(body, Map.ToUnity(thrown), Motion.Filter(PhysicsLayers.WorldMask), out _, out _);
+            Pos = Map.FromUnity(body.position);
+            Facing = MapMath.Angle(-velocity);
+            flash = 1f;
+            if (impact >= 150f) Blood.Instance?.RunDown(Pos, velocity);
+            if (Condition.IsFatal) Fall();
+            else Knocked = impact < 150f ? 1.3f : 3.2f;
+        }
+
+        void Fall()
+        {
+            Down = true;
+            Velocity = Move = Vector2.zero;
+            SetShape();
+            Blood.Instance?.Pool(Pos, Facing);
+            Fell?.Invoke(this);
+        }
+
+        public void Revive()
+        {
+            Condition.HealAll();
+            Knocked = flash = 0;
+            Down = false;
+            SetShape();
+        }
+
+        // ------------------------------------------------------------------ looks
+
+        /// <summary>Draws the figure between two steps of the simulation.</summary>
+        public void Draw(CityView city, CityCamera camera, LightField light)
+        {
+            if (!active) return;
+            Vector2 p = DrawnPos;
+            bool seen = Map.Grow(camera.View, 80f).Contains(p);
+            if (view.gameObject.activeSelf != seen) view.gameObject.SetActive(seen);
+            if (!seen) return;
+            view.position = Map.ToUnity(p, -p.y * 1e-5f);   // nearer the viewer the further south they stand
+            bool lying = Down || Knocked > 0;
+            if (painted) Painted();
+            else Baked(lying);
+            flash = Mathf.Max(0, flash - Time.deltaTime / .3f);
+            Color rest = Down ? new Color(.6f, .56f, .54f) : Color.white, c = Color.Lerp(rest, new Color(1.7f, .55f, .5f), flash);
+            c.a = Alpha;
+            figure.color = c;
+            shadow.color = new Color(1, 1, 1, .85f * Alpha);
+            if (crate != null)
+            {
+                crate.transform.localPosition = Map.ToUnity(MapMath.FromAngle(Facing) * 9f, 0);
+                crate.transform.localRotation = Map.Rotation(Facing);
+            }
+            bool lift = !lying && BeforeAFront(city, camera, p);
+            if (lift != lifted)
+            {
+                lifted = lift;
+                figure.sortingOrder = lift ? Z.Order(Z.WallGlow, 19) : Z.Order(Z.Actor + 1, 2);
+            }
+            light.Keep(p + new Vector2(0, lying ? 0 : -16f * Size), new Vector2(36, 50) * Size, 0, .38f * Alpha);
+        }
+
+        void Painted()
+        {
+            int frame = walked >= 0 ? 1 + (int)(walked / 24f) % 4 : 0;
+            if (frame != shown) figure.sprite = Art.Frame(Look, 5, 1, shown = frame);
+            figure.transform.localRotation = Map.Rotation(Facing);
+        }
+
+        void Baked(bool lying)
+        {
+            string want = lying ? "_down" : Gun != null && Gun.IsDrawn && Art.Has("people/" + Appearance + "_aim") ? "_aim" : "";
+            int cols = want == "_down" ? 1 : want == "_aim" ? 9 : 10, frame = 0;
+            if (!lying)
+            {
+                int col = walked >= 0 ? 1 + (int)(walked / (Cycle * (Running ? 1.45f : 1f)) * 8f) % 8 : Seated && want == "" ? 9 : 0;
+                int d = ((Mathf.RoundToInt(Facing / (Mathf.PI / 8f)) % 16) + 16) % 16;
+                frame = d * cols + col;
+            }
+            if (frame != shown || want != sheet)
+            {
+                figure.sprite = Art.Frame("people/" + Appearance + want, cols, lying ? 1 : 16, frame);
+                if (want != sheet || shown == int.MinValue) Art.Scale(figure, Vector2.one * ((want == "" ? 80f : want == "_aim" ? 96f : 128f) * Texel));
+                shown = frame;
+                sheet = want;
+            }
+            figure.transform.localRotation = lying ? Map.Rotation(Facing - Mathf.PI * .5f) : Quaternion.identity;
+            float up = want == "" ? -6.92f : want == "_aim" ? -17.92f : 0;
+            Vector2 at = lying ? MapMath.FromAngle(Facing) * -5f : new Vector2(0, up * Texel);
+            figure.transform.localPosition = Map.ToUnity(at, 0);
+        }
+
+        /// <summary>Close under a wall that faces the viewer, the head would vanish behind it: draw them before it.</summary>
+        static bool BeforeAFront(CityView city, CityCamera camera, Vector2 feet)
+        {
+            if (feet.y > camera.Eye.y) return false;
+            foreach (var b in city.Data.buildings)
+            {
+                float gap = feet.y - b.rect.yMax;
+                if (gap >= -1f && gap < 26f && feet.x > b.rect.xMin - 14f && feet.x < b.rect.xMax + 14f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>People in a room nobody looks into are there, but not drawn.</summary>
+        public void Show(bool on) { if (!on && view.gameObject.activeSelf) view.gameObject.SetActive(false); }
+
+        public void Destroy()
+        {
+            UnityEngine.Object.Destroy(Root);
+            UnityEngine.Object.Destroy(view.gameObject);
+        }
+    }
+}
