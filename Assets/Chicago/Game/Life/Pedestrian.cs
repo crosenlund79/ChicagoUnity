@@ -13,18 +13,24 @@ namespace Chicago
         public string[] Lines;
         public Vector2? Visit;          // a door they are walking to, to go in
         public Pedestrian Pair;         // the other half of a couple: they leave together
+        /// <summary>Which resident this is (the crowd's people).</summary>
+        public int Citizen = -1;
         readonly Vector2 start;
         readonly WalkerData spec;
         readonly int seed;
         float side = 1f, swap;
 
         public Pedestrian(Transform parent, WalkerData spec, Vector2[] route, Vector2 at, int seed)
+            : this(new Person(parent, "Passer-by", spec.look, Appearances.Of(spec.look, seed), seed, spec.kind == "carry"), spec, route, at, seed) { }
+
+        public Pedestrian(Person body, WalkerData spec, Vector2[] route, Vector2 at, int seed)
         {
             this.spec = spec;
             this.seed = seed;
             start = at;
             Lines = spec.lines ?? new string[0];
-            Body = new Person(parent, "Passer-by", spec.look, Appearances.Pick(spec.look, null, new System.Random(seed).Next()), seed, spec.kind == "carry");
+            Body = body;
+            Body.OnPavement = true;
             Body.ShotAt += (p, hit, dir) => Brain.Scare(p.Pos, hit - dir * 200f);
             NewBrain(route);
             Body.Place(at, spec.face ?? 0);

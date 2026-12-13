@@ -12,6 +12,9 @@ namespace Chicago
         };
         static AppearanceData data;
 
+        /// <summary>What a passer-by of this kind wears, always the same for the same seed.</summary>
+        public static string Of(string look, int seed) => Pick(look, null, new System.Random(seed).Next());
+
         public static string Pick(string look, string person, int seed)
         {
             if (person != null && ByPerson.TryGetValue(person, out var own)) return own;

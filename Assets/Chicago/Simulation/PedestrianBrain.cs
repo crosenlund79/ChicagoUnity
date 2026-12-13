@@ -121,7 +121,7 @@ namespace Chicago.Simulation
                     else return new Intent { Dir = (back - me).normalized, Speed = Stroll, Look = back };
                     break;
             }
-            return Walk(me);
+            return Walk(me, dt * 60f);
         }
 
         void DodgeFrom(Vector2 me, Threat d)
@@ -168,7 +168,7 @@ namespace Chicago.Simulation
             return Vector2.Dot(perp, best - me) > 0 ? 1 : -1;
         }
 
-        Intent Walk(Vector2 me)
+        Intent Walk(Vector2 me, float steps)
         {
             if (Kind == "stand") return Stand(me);
             if (Route.Length < 2) return new Intent { Look = me };
@@ -187,9 +187,9 @@ namespace Chicago.Simulation
                 Index = next;
                 target = Route[Index];
             }
-            else if (Kind == "drunk" && rng.NextDouble() < .006)
+            else if (Kind == "drunk" && rng.NextDouble() < .006 * steps)
                 PauseFor(me + MapMath.Orthogonal(target - me) * (rng.Next(2) == 0 ? 1 : -1), Range(2f, 4.5f));
-            else if (Kind != "carry" && rng.NextDouble() < .0015)
+            else if (Kind != "carry" && rng.NextDouble() < .0015 * steps)
                 PauseFor(me + MapMath.Orthogonal(target - me), Range(1.5f, 3f));
             Vector2 go = (target - me).normalized;
             if (Kind == "drunk") go = MapMath.Rotate(go, Mathf.Sin(clock * 1.3f) * .55f + Mathf.Sin(clock * .37f) * .25f);
@@ -214,7 +214,7 @@ namespace Chicago.Simulation
             return Vector2.Dot(go, (me - from).normalized) < -.2f ? (me - from).normalized : go;
         }
 
-        void PauseFor(Vector2 lookAt, float seconds) { State = States.Pause; timer = seconds; watch = lookAt; }
+        public void PauseFor(Vector2 lookAt, float seconds) { State = States.Pause; timer = seconds; watch = lookAt; }
 
         public Vector2 NearestOnRoute(Vector2 p, bool rejoin = true)
         {

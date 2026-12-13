@@ -24,6 +24,11 @@ Faithful first, better second.
 | City map (M), condition screen (C) | yes | no |
 | Other districts | yes | no |
 
+## U001.5: performance
+
+The whole ward lives in the background; only what is near Danny has bodies. Same rules, art and saves. Numbers,
+reasons, limits and developer tools: `Docs/PERFORMANCE.md`.
+
 ## Next, in order (proposed)
 
 1. **U002** Whatever the U001 playtest turns up; layered car damage; the closed Riverside rooms.

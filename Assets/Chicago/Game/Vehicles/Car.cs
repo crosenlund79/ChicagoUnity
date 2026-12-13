@@ -28,6 +28,7 @@ namespace Chicago
         readonly Transform[] wheels = new Transform[2];
         readonly Dictionary<Person, float> passing = new();
         readonly Func<Collider2D, bool> ignorePassing;
+        readonly List<Person> going = new();
         Vector2 previous;
         float previousHeading;
         bool active = true;
@@ -90,6 +91,8 @@ namespace Chicago
             }
         }
 
+        /// <summary>No part of it is further from its middle.</summary>
+        public float Reach => Type.size.magnitude * .5f;
         public float Heading => Model.Heading;
         public float Speed => Model.Velocity.magnitude;
         public Vector2 DrawnPos => Vector2.Lerp(previous, Pos, Game.Between);
@@ -168,7 +171,9 @@ namespace Chicago
 
         void PassPeople(float dt)
         {
-            foreach (var p in new List<Person>(passing.Keys))
+            going.Clear();
+            going.AddRange(passing.Keys);
+            foreach (var p in going)
             {
                 if ((passing[p] -= dt) > 0) continue;
                 passing.Remove(p);

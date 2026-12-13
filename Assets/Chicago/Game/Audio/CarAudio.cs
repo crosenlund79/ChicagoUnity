@@ -7,13 +7,14 @@ namespace Chicago
     /// <summary>Engines, tyres and knocks: Danny's car in full, and the three nearest others.</summary>
     public class CarAudio
     {
-        class Voice { public AudioSource Source; public AudioLowPassFilter Filter; public Car Car; }
+        class Voice { public AudioSource Source; public AudioLowPassFilter Filter; public Engine Engine; }
+
+        public const float Reach = 1100f;
 
         readonly Sounds sounds;
         readonly AudioSource idle, load, squeal;
         readonly Voice[] others = new Voice[3];
         readonly System.Random rng = new(7);
-        readonly List<Car> near = new();
         float pitch = .78f, volume = -6f, working, skid, time, lastKnock;
 
         public CarAudio(Sounds sounds)
@@ -25,14 +26,14 @@ namespace Chicago
             for (int i = 0; i < others.Length; i++)
             {
                 var s = sounds.Placed("Engine " + i);
-                s.maxDistance = 1100f * Map.Unit;
+                s.maxDistance = Reach * Map.Unit;
                 others[i] = new Voice { Source = s, Filter = Sounds.Filter(s) };
             }
         }
 
         float R(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
 
-        public void Update(Car danny, IEnumerable<Car> traffic, float dt)
+        public void Update(Car danny, List<Engine> traffic, float dt)
         {
             time += dt;
             if (danny != null) Mine(danny, dt);
@@ -69,28 +70,31 @@ namespace Chicago
             sounds.Keep(squeal, "vehicles/tire_squeal", skid <= .01f ? -80f : 20f * Mathf.Log10(skid) - 3f, Bus.Effects);
         }
 
-        void Theirs(IEnumerable<Car> traffic)
+        void Theirs(List<Engine> near)
         {
             Vector2 ear = sounds.Ear;
-            near.Clear();
-            foreach (var c in traffic) if (c.Active && c.Driven && (c.Pos - ear).sqrMagnitude < 1100f * 1100f) near.Add(c);
-            near.Sort((a, b) => (a.Pos - ear).sqrMagnitude.CompareTo((b.Pos - ear).sqrMagnitude));
-            if (near.Count > others.Length) near.RemoveRange(others.Length, near.Count - others.Length);
-            foreach (var v in others) if (v.Car != null && !near.Contains(v.Car)) v.Car = null;
-            foreach (var c in near)
+            while (near.Count > others.Length)
             {
-                bool heard = false;
-                foreach (var v in others) heard |= v.Car == c;
-                if (heard) continue;
-                foreach (var v in others) if (v.Car == null) { v.Car = c; break; }
+                int far = 0;
+                for (int i = 1; i < near.Count; i++) if ((near[i].Pos - ear).sqrMagnitude > (near[far].Pos - ear).sqrMagnitude) far = i;
+                near.RemoveAt(far);
+            }
+            foreach (var v in others)   // who is heard already keeps their voice
+            {
+                int i = near.Count - 1;
+                while (i >= 0 && near[i].Key != v.Engine.Key) i--;
+                v.Engine = i >= 0 ? near[i] : default;
+                if (i >= 0) near.RemoveAt(i);
             }
             foreach (var v in others)
             {
-                if (v.Car == null) { sounds.Keep(v.Source, "vehicles/engine_loop", -80, Bus.Street); continue; }
-                float frac = Mathf.Clamp01(v.Car.Speed / v.Car.Type.@params.max_speed);
-                v.Source.transform.position = Map.ToUnity(v.Car.Pos, 0);
-                v.Source.pitch = (.62f + .55f * frac) * v.Car.Type.engine_pitch;
-                bool walled = sounds.Walled(v.Car.Pos);
+                if (v.Engine.Key == null && near.Count > 0) { v.Engine = near[^1]; near.RemoveAt(near.Count - 1); }
+                var e = v.Engine;
+                if (e.Key == null) { sounds.Keep(v.Source, "vehicles/engine_loop", -80, Bus.Street); continue; }
+                float frac = Mathf.Clamp01(e.Speed / e.Type.@params.max_speed);
+                v.Source.transform.position = Map.ToUnity(e.Pos, 0);
+                v.Source.pitch = (.62f + .55f * frac) * e.Type.engine_pitch;
+                bool walled = sounds.Walled(e.Pos);
                 v.Filter.cutoffFrequency = walled ? 650f : 22000f;
                 sounds.Keep(v.Source, "vehicles/engine_loop", -15f + 6f * frac - (walled ? 6f : 0), Bus.Street);
             }

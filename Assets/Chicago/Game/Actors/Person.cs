@@ -14,14 +14,20 @@ namespace Chicago
         const float Texel = 91f / 128f * Size, Cycle = 96f;
         static readonly ContactFilter2D Blocks = Motion.Filter(PhysicsLayers.WorldMask | PhysicsLayers.CarsMask);
 
-        public readonly string Id, Look, Appearance;
+        public readonly string Id;
+        public string Look { get; private set; }
+        public string Appearance { get; private set; }
+        /// <summary>How many people this body has been.</summary>
+        public int Worn { get; private set; }
         public readonly GameObject Root;
         public readonly BodyCondition Condition = new();
-        public readonly System.Random Rng;
+        public System.Random Rng { get; private set; }
         public Gun Gun;
         public Vector2 Pos, Velocity, Move, AimPoint;
         public float Facing, WalkSpeed = 108f, RunSpeed = 190f, Knocked, Alpha = 1f;
         public bool Running, Down, Seated, Touched;
+        /// <summary>Out on the street: Ground knows where there is nothing to walk into.</summary>
+        public bool OnPavement;
         /// <summary>Hit by a round: where, and which way it flew.</summary>
         public event Action<Person, Vector2, Vector2> ShotAt;
         public event Action<Person> Fell;
@@ -29,8 +35,9 @@ namespace Chicago
         readonly Rigidbody2D body;
         readonly CircleCollider2D shape;
         readonly Transform view;
-        readonly SpriteRenderer figure, shadow, crate;
-        readonly bool painted;
+        readonly SpriteRenderer figure, shadow;
+        SpriteRenderer crate;
+        bool painted;
         Vector2 previous;
         float walked = -1f, flash;
         int shown = int.MinValue;
@@ -57,7 +64,36 @@ namespace Chicago
             shadow.transform.localPosition = Map.ToUnity(CityView.ShadowDirection * 6f * Size, 0);
             shadow.transform.localRotation = Map.Rotation(MapMath.Angle(CityView.ShadowDirection));
             figure = Art.MakeSprite(view, "Figure", painted ? Art.Frame(look, 5, 1, 0) : Art.Frame("people/" + appearance, 10, 16, 0), Vector2.one * 44f, Z.Order(Z.Actor + 1, 2));
-            if (withCrate) crate = Art.MakeSprite(view, "Crate", Art.Whole("props/crate"), Vector2.one * 15f, Z.Order(Z.Actor + 1, 3));
+            if (withCrate) MakeCrate();
+        }
+
+        void MakeCrate() => crate = Art.MakeSprite(view, "Crate", Art.Whole("props/crate"), Vector2.one * 15f, Z.Order(Z.Actor + 1, 3));
+
+        /// <summary>The same body for somebody else, unhurt.</summary>
+        public void Dress(string look, string appearance, int seed, bool withCrate)
+        {
+            Worn++;
+            Look = look;
+            Appearance = appearance;
+            painted = string.IsNullOrEmpty(appearance);
+            Rng = new System.Random(seed);
+            shown = int.MinValue;
+            sheet = "";
+            lifted = Running = Seated = false;
+            figure.sortingOrder = Z.Order(Z.Actor + 1, 2);
+            figure.transform.localRotation = Quaternion.identity;
+            if (withCrate && crate == null) MakeCrate();
+            ShowCrate = withCrate;
+            Revive();
+            Active = true;
+        }
+
+        /// <summary>Nobody's for now: out of the way, and nobody listens to it any more.</summary>
+        public void Undress()
+        {
+            Active = false;
+            ShotAt = null;
+            Fell = null;
         }
 
         public bool Active
@@ -87,9 +123,7 @@ namespace Chicago
             AimPoint = p + MapMath.FromAngle(facing) * 50f;
             Velocity = Move = Vector2.zero;
             walked = -1;
-            Root.transform.position = Map.ToUnity(p, 0);
-            Physics2D.SyncTransforms();
-            body.position = Map.ToUnity(p);   // the Transform may never have left: Motion moves only the body
+            body.position = Map.ToUnity(p);   // the Transform stays where it was made: only the body moves, and nothing reads the other
         }
 
         public void Tick(float dt)
@@ -108,11 +142,23 @@ namespace Chicago
             Touched = false;
             if (solid && Velocity != Vector2.zero)
             {
-                Motion.Separate(body, Blocks);
-                Velocity = Map.FromUnity(Motion.Slide(body, Map.ToUnity(Velocity), dt, Blocks, out Touched));
-                Pos = Map.FromUnity(body.position);
+                Vector2 stride = Velocity * dt;
+                if (OnPavement && Ground.IsClear(Pos, stride))
+                {
+                    Pos += stride;
+                    body.position = Map.ToUnity(Pos);
+                }
+                else Walk(dt);
             }
             walked = Speed > 8f ? Mathf.Max(walked, 0) + (Pos - previous).magnitude : -1f;
+        }
+
+        /// <summary>Something solid is near: out of it, then along it.</summary>
+        void Walk(float dt)
+        {
+            Motion.Separate(body, Blocks);
+            Velocity = Map.FromUnity(Motion.Slide(body, Map.ToUnity(Velocity), dt, Blocks, out Touched));
+            Pos = Map.FromUnity(body.position);
         }
 
         /// <summary>A car has passed over or come to rest against them: step out of it.</summary>
@@ -237,7 +283,7 @@ namespace Chicago
         /// <summary>Close under a wall that faces the viewer, the head would vanish behind it: draw them before it.</summary>
         static bool BeforeAFront(CityView city, CityCamera camera, Vector2 feet)
         {
-            if (feet.y > camera.Eye.y) return false;
+            if (feet.y > camera.Eye.y || !Ground.ByAFront(feet)) return false;
             foreach (var b in city.Data.buildings)
             {
                 float gap = feet.y - b.rect.yMax;

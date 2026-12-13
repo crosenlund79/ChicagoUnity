@@ -23,6 +23,9 @@ namespace Chicago
             ["railway"] = new[] { "zone/railway_whistle", "zone/railway_couplings" }
         };
 
+        class ZoneBeds { public string Night, Day, DayKey; }
+
+        static readonly Dictionary<string, ZoneBeds> Beds = new();
         readonly Sounds sounds;
         readonly DistrictData data;
         readonly Dictionary<string, Bed> beds = new();
@@ -40,6 +43,7 @@ namespace Chicago
             this.sounds = sounds;
             this.data = data;
             this.club = club;
+            foreach (var z in Emitters.Keys) Beds[z] = new ZoneBeds { Night = $"ambience/zone_{z}_night", Day = $"ambience/zone_{z}_day", DayKey = z + " day" };
         }
 
         float R(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
@@ -51,8 +55,7 @@ namespace Chicago
             if (beds.TryGetValue("music", out var m)) m.Db = Silent;
         }
 
-        static float Distance(Rect r, Vector2 p) =>
-            new Vector2(Mathf.Max(r.xMin - p.x, 0, p.x - r.xMax), Mathf.Max(r.yMin - p.y, 0, p.y - r.yMax)).magnitude;
+        static float Distance(Rect r, Vector2 p) => MapMath.Distance(r, p);
 
         static float Db(float full, float linear) => linear <= .001f ? Silent : full + 20f * Mathf.Log10(linear);
 
@@ -138,8 +141,8 @@ namespace Chicago
                 if (z == "railway") Set(z, "ambience/zone_railway", Bus.Street, db, cutoff, dt, 0, 1.2f);
                 else
                 {
-                    Set(z, $"ambience/zone_{z}_night", Bus.Street, db + (z == "nightlife" ? 0 : Fade(1f - day)), cutoff, dt, 0, 1.2f);
-                    if (z != "nightlife") Set(z + " day", $"ambience/zone_{z}_day", Bus.Street, db + Fade(day), cutoff, dt, 0, 1.2f);
+                    Set(z, Beds[z].Night, Bus.Street, db + (z == "nightlife" ? 0 : Fade(1f - day)), cutoff, dt, 0, 1.2f);
+                    if (z != "nightlife") Set(Beds[z].DayKey, Beds[z].Day, Bus.Street, db + Fade(day), cutoff, dt, 0, 1.2f);
                 }
             }
             bool shop = room != null && !room.Data.is_home && room.Data.id != "copper_owl";

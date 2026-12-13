@@ -26,7 +26,7 @@ namespace Chicago
             public Vector2 At;
             public float Minute;
             public int People, Cars, Ward;
-            public bool Shots, Drive;
+            public bool Shots, Drive, Asked;   // Asked: only when named
         }
 
         static readonly Vector2 Owl = new(2230, 600), Crossing = new(1650, 600);
@@ -47,6 +47,8 @@ namespace Chicago
             new() { Name = "people 250 drive", At = Owl, Minute = 1260, Weather = "clear", People = 250, Drive = true },
             new() { Name = "ward 500", At = Owl, Minute = 1260, Weather = "clear", Ward = 500 },
             new() { Name = "ward 2000", At = Owl, Minute = 1260, Weather = "clear", Ward = 2000 },
+            new() { Name = "ward 10000", At = Owl, Minute = 1260, Weather = "clear", Ward = 10000, Asked = true },
+            new() { Name = "busy 60", At = Owl, Minute = 1260, Weather = "rain", Ward = 600, Cars = 40, Asked = true },
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -73,7 +75,7 @@ namespace Chicago
             yield return new WaitForSecondsRealtime(2f);
             File.WriteAllText(Path.Combine(folder, "machine.txt"), $"{SystemInfo.processorType}, {SystemInfo.processorCount} threads\n{SystemInfo.systemMemorySize} MB\n{SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType}\n{Screen.width}x{Screen.height}\nUnity {Application.unityVersion}, development {Debug.isDebugBuild}, quality {QualitySettings.names[QualitySettings.GetQualityLevel()]}\nbuild the ward {Meter.AwakeMs:0} ms, first frame at {first:0.00} s\n");
             rows.Add("scene,fps,median_ms,p99_ms,worst1pct_ms,cpu_main_ms,gpu_ms,step_ms,life_step_ms,steps_per_s,life_draw_ms,late_ms,gc_bytes_frame,draws,setpass,mb_total,mb_gc,people_near,cars_near,background,objects");
-            foreach (var s in Scenes) if (only == null || only.Contains(s.Name)) yield return Measure(s);
+            foreach (var s in Scenes) if (only == null ? !s.Asked : only.Contains(s.Name)) yield return Measure(s);
             Application.Quit();
         }
 

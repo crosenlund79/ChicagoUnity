@@ -17,7 +17,7 @@ namespace Chicago
         public event Action<GunEvent> GunDid;
         /// <summary>E on foot: a door or somebody to talk to comes before the car.</summary>
         public Func<bool> Interact = () => false;
-        public Func<IEnumerable<Car>> Cars;
+        public List<Car> Cars;
 
         readonly CityView city;
         readonly Gunfire gunfire;
@@ -97,7 +97,7 @@ namespace Chicago
         {
             Car best = null;
             float bestD = EnterRange;
-            foreach (var c in Cars())
+            foreach (var c in Cars)
             {
                 if (!c.Active || c.Driven || c.Speed > EnterSpeed) continue;
                 float d = c.DistanceTo(Danny.Pos);

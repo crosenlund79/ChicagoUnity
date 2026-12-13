@@ -104,10 +104,13 @@ namespace Chicago.Simulation
 
         public float Wind => .16f + .18f * Mathf.Sin(Minute * .05f + Night * .7f) + .12f * Downpour;
 
+        readonly List<Thunder> claps = new();
+
         /// <summary>Claps of thunder after one minute and up to another; only in a downpour.</summary>
         public List<Thunder> ThunderBetween(float from, float to)
         {
-            var o = new List<Thunder>();
+            var o = claps;
+            o.Clear();
             if (to <= from || Rain <= 0) return o;
             int k0 = Mathf.FloorToInt((from - GameClock.StartMinute) / ThunderStep), k1 = Mathf.FloorToInt((to - GameClock.StartMinute) / ThunderStep);
             for (int k = k0; k <= k1; k++)

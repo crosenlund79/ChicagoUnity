@@ -28,7 +28,10 @@ namespace Chicago
         public readonly List<(Vector2 pos, float height)> Chimneys = new();
         public MeshRenderer[] Fog, FogFeet, Shadows;
         readonly Transform root, solids;
+        public Transform Root => root;
         readonly Dictionary<int, Transform> hostRoots = new();
+        StreetData cornerOne, cornerTwo;
+        string corner;
 
         public CityView(DistrictData data, Transform parent)
         {
@@ -302,18 +305,27 @@ namespace Chicago
         public string PlaceName(Vector2 p)
         {
             foreach (var a in Data.alleys) if (a.rect.Contains(p)) return a.name;
-            var across = System.Array.FindAll(Data.streets, s => s.rect.Contains(p));
-            if (across.Length == 2)
+            StreetData one = null, two = null;
+            int across = 0;
+            foreach (var s in Data.streets)
             {
-                var (first, second) = across[0].rect.width < across[0].rect.height ? (across[0], across[1]) : (across[1], across[0]);
-                return Short(first.name) + " & " + Short(second.name);
+                if (!s.rect.Contains(p)) continue;
+                if (across++ == 0) one = s;
+                else two = s;
+            }
+            if (across == 2)
+            {
+                if (one == cornerOne && two == cornerTwo) return corner;
+                cornerOne = one;
+                cornerTwo = two;
+                var (first, second) = one.rect.width < one.rect.height ? (one, two) : (two, one);
+                return corner = Short(first.name) + " & " + Short(second.name);
             }
             StreetData best = null;
             float bestD = float.MaxValue;
             foreach (var s in Data.streets)
             {
-                var r = s.rect;
-                float dx = Mathf.Max(r.xMin - p.x, 0, p.x - r.xMax), dy = Mathf.Max(r.yMin - p.y, 0, p.y - r.yMax), d = dx * dx + dy * dy;
+                float d = MapMath.Distance(s.rect, p);
                 if (d >= bestD) continue;
                 bestD = d;
                 best = s;

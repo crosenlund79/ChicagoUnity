@@ -18,7 +18,7 @@ namespace Chicago
     public class Smoke : MonoBehaviour
     {
         static string folder;
-        static bool viewsOnly;
+        static bool viewsOnly, livingOnly;
         Game game;
         readonly List<string> report = new();
 
@@ -30,6 +30,7 @@ namespace Chicago
             if (i < 0 || i + 1 >= args.Length) return;
             folder = args[i + 1];
             viewsOnly = args.Contains("views");
+            livingOnly = args.Contains("living");
             Directory.CreateDirectory(folder);
             new GameObject("Smoke").AddComponent<Smoke>();
         }
@@ -42,6 +43,7 @@ namespace Chicago
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("title");
             SaveGame.Folder = Path.Combine(folder, "saves");
+            if (livingOnly) { yield return Living(); Note("DONE"); Application.Quit(); yield break; }
             if (!viewsOnly) yield return Devices();
             game.Scripted = true;
             yield return Views();
@@ -70,7 +72,7 @@ namespace Chicago
             float t = Time.realtimeSinceStartup;
             int frames = Time.frameCount;
             yield return Wait(1.5f);
-            Note($"{name}: {(Time.frameCount - frames) / (Time.realtimeSinceStartup - t):0} fps, people {game.Life.Everyone().Count(p => p.Body.Active)}, traffic {game.Life.Traffic.Count(m => m.Car.Active)}, crowd {game.Life.Crowd.People.Count} of {game.Life.Crowd.Wanted(game.View.View, minute, game.Weather.Rain)}");
+            Note($"{name}: {(Time.frameCount - frames) / (Time.realtimeSinceStartup - t):0} fps, people {game.Life.Everyone().Count(p => p.Body.Active)}, traffic {game.Life.Traffic.Count(m => m.Car != null)} of {game.Life.Flow.Running}, crowd {game.Life.Crowd.People.Count} of {game.Life.Crowd.Wanted(game.View.View, minute, game.Weather.Rain)}, background {game.Life.Background}");
             yield return Shot(name);
         }
 
@@ -102,6 +104,7 @@ namespace Chicago
         {
             Handling();
             yield return Streets();
+            yield return Living();
             yield return Beginning();
             yield return OnFoot();
             yield return Shooting();
@@ -131,15 +134,105 @@ namespace Chicago
             File.WriteAllLines(Path.Combine(folder, "handling.csv"), lines);
         }
 
+        /// <summary>People and cars change between a body and a number only where nobody sees it, and nobody is lost.</summary>
+        IEnumerator Living()
+        {
+            game.Stage(new Vector2(2230, 600), 1260, "clear");
+            var life = game.Life;
+            var ward = life.Crowd.Residents.People;
+            var car = game.Parked.Find(c => c.Owner == "danny");
+            var loop = life.Traffic.Find(m => m.Spec.loop == 0).Driver.Route;
+            car.Place(Vector2.Lerp(loop[0], loop[1], .3f), 0);
+            Danny.Enter(car);
+            var pilot = new TrafficDriver(loop, 0);
+            var nobody = new List<Obstacle>();
+            yield return Wait(1f);
+            var were = new Dictionary<int, Vector2>();
+            var rolled = new Dictionary<Motor, Vector2>();
+            foreach (var p in life.Crowd.People) were[p.Citizen] = p.Body.Pos;
+            foreach (var m in life.Traffic) if (m.Car != null) rolled[m] = m.Car.Pos;
+            int met = 0, came = 0, went = 0, carsCame = 0, carsMet = 0, carsWent = 0, wrong = 0, total = ward.Count;
+            string where = "";
+            Time.timeScale = 3f;
+            for (float end = Time.time + 110f; Time.time < end;)
+            {
+                pilot.Decide(car.Pos, car.Heading, car.Model.ForwardSpeed, nobody, car, false, out float steer, out bool go, out bool stop);
+                Keys.Move = new Vector2(steer, go ? -1 : stop ? 1 : 0);
+                yield return null;
+                Rect view = game.View.View;
+                var now = new Dictionary<int, Vector2>();
+                foreach (var p in life.Crowd.People)
+                {
+                    if (now.ContainsKey(p.Citizen)) wrong++;
+                    now[p.Citizen] = p.Body.Pos;
+                    if (were.ContainsKey(p.Citizen)) continue;
+                    met++;
+                    if (view.Contains(p.Body.Pos) && (p.Brain.Route[0] - p.Body.Pos).magnitude > 30f) { came++; where += $" in {p.Body.Pos}"; }
+                }
+                foreach (var w in were) if (!now.ContainsKey(w.Key) && view.Contains(w.Value)) { went++; where += $" out {w.Value}"; }
+                were = now;
+                var all = ward.All;
+                int near = 0;
+                for (int i = 0; i < all.Length; i++) if (all[i].Doing == Doing.Near) near++;
+                if (near != life.Crowd.People.Count || all.Length != total) wrong++;
+                foreach (var m in life.Traffic)
+                {
+                    bool had = rolled.TryGetValue(m, out var at);
+                    if (m.Car != null && !had) { carsMet++; if (view.Contains(m.Car.Pos)) { carsCame++; where += $" car in {m.Car.Pos}"; } }
+                    if (m.Car == null && had) { if (view.Contains(at)) { carsWent++; where += $" car out {at}"; } rolled.Remove(m); }
+                    if (m.Car != null) rolled[m] = m.Car.Pos;
+                }
+            }
+            Time.timeScale = 1f;
+            Keys.Move = Vector2.zero;
+            Danny.StepOut(new Vector2(2230, 600), 0);
+            Check("nobody appears or vanishes in view", came + went == 0 && met > 30, $"{met} people met on the drive, {came} in, {went} out;{where}");
+            Check("no car appears or vanishes in view", carsCame + carsWent == 0 && carsMet > 2, $"{carsMet} cars met, {carsCame} in, {carsWent} out");
+            Check("everybody is counted once", wrong == 0, $"{total} residents");
+
+            game.Stage(new Vector2(2230, 600), 1260, "clear");
+            yield return Wait(1f);
+            var friend = life.Crowd.People.First(p => p.Brain.Kind == "stroll" && p.Visit == null && p.Pair == null);
+            int who = friend.Citizen;
+            string looks = friend.Body.Appearance;
+            friend.Body.Condition.Damage["left_arm"] = 20;
+            Vector2 left = friend.Body.Pos;
+            game.View.Snap(new Vector2(-500, 2000));
+            Danny.Danny.Place(new Vector2(-500, 2000), 0);
+            yield return Wait(12f);
+            var citizen = ward.All[who];
+            bool walkedOn = citizen.Doing == Doing.Walking && (citizen.Pos - left).magnitude is > 5f and < 70f * 14f;
+            Danny.Danny.Place(citizen.Pos + new Vector2(0, 30), 0);
+            game.View.Snap(citizen.Pos);
+            yield return Wait(1f);
+            var again = life.Crowd.People.Find(p => p.Citizen == who);
+            Check("somebody left behind walks on and is met again", walkedOn && again != null && again.Body.Appearance == looks && again.Body.Condition.Damage["left_arm"] == 20,
+                $"{(citizen.Pos - left).magnitude:0} px further in 12 s, {citizen.Doing}, met again {again != null}");
+
+            var counts = new List<int>();
+            for (int i = 0; i < 4; i++)
+            {
+                Stress.People = 500;
+                Stress.Cars = 100;
+                game.Stage(new Vector2(2230, 600), 1260, "clear");
+                yield return Wait(1f);
+                Stress.Clear();
+                game.Stage(new Vector2(2230, 600), 1260, "clear");
+                yield return Wait(1f);
+                counts.Add(FindObjectsByType<Transform>(FindObjectsInactive.Include).Length);
+            }
+            Check("a crowd that comes and goes leaves nothing behind", counts[3] <= counts[1] * 1.01f && life.PeopleNear < 60, $"objects {string.Join(" ", counts)}, people near {life.PeopleNear}");
+        }
+
         /// <summary>The traffic keeps to its lanes and nobody stands in a wall.</summary>
         IEnumerator Streets()
         {
             game.Stage(new Vector2(1650, 600), 1260, "clear");
             Danny.Danny.Active = false;
             Time.timeScale = 5f;
-            var worst = new Dictionary<StreetLife.Motor, float>();
-            var still = new Dictionary<StreetLife.Motor, float>();
-            var travelled = new Dictionary<StreetLife.Motor, float>();
+            var worst = new Dictionary<Motor, float>();
+            var still = new Dictionary<Motor, float>();
+            var travelled = new Dictionary<Motor, float>();
             float end = Time.time + 150f, last = Time.time;
             while (Time.time < end)
             {
@@ -148,7 +241,7 @@ namespace Chicago
                 last = Time.time;
                 foreach (var m in game.Life.Traffic)
                 {
-                    if (!m.Car.Active) continue;
+                    if (m.Car == null) continue;
                     float off = float.MaxValue;
                     var r = m.Driver.Route;
                     for (int i = 0; i < r.Length; i++) off = Mathf.Min(off, (MapMath.ClosestOnSegment(m.Car.Pos, r[i], r[(i + 1) % r.Length]) - m.Car.Pos).magnitude);
@@ -327,7 +420,7 @@ namespace Chicago
             yield return Press();
             Check("E gets in the car", Danny.Car == car);
             // an empty road: this is about the car, not the traffic
-            foreach (var m in game.Life.Traffic) m.Car.Place(new Vector2(1200, 3000 + 200 * game.Life.Traffic.IndexOf(m)), 0);
+            game.Life.Flow.Clear();
             car.Place(new Vector2(1700, 630), 0);
             Keys.Move = new Vector2(0, -1);
             string touched = "";

@@ -27,7 +27,11 @@ namespace Chicago.EditorTools
             });
             var s = report.summary;
             Debug.Log($"Chicago build: {s.result}, {s.totalSize / 1048576} MB, {s.totalTime.TotalSeconds:0} s, {s.totalErrors} errors -> {target}");
-            if (s.result == BuildResult.Succeeded) return;
+            if (s.result == BuildResult.Succeeded)
+            {
+                System.IO.File.WriteAllText(folder + "/Developer panel.bat", "@start \"\" \"%~dp0Chicago1932.exe\" -dev\r\n");
+                return;
+            }
             if (Application.isBatchMode) EditorApplication.Exit(1);
             else throw new Exception("The build failed; see the console.");
         }

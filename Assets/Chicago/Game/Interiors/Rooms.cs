@@ -11,6 +11,8 @@ namespace Chicago
 
         public readonly List<Room> All = new();
         public Room Current { get; private set; }
+        readonly Dictionary<int, Room> open = new();   // by building: the room of it that is furthest open
+        readonly Dictionary<string, Dictionary<string, string>> said = new();
         bool atOnce = true;
 
         public Rooms(CityView city, Transform parent)
@@ -58,27 +60,34 @@ namespace Chicago
                 foreach (var d in r.Data.doors)
                 {
                     if ((p - r.Outside(d, 10f)).magnitude <= reach && !r.Contains(p))
-                        return new Door { Room = r, Data = d, Outside = true, Prompt = (d.inner ? "Through to " : "Enter ") + r.Data.name };
+                        return new Door { Room = r, Data = d, Outside = true, Prompt = Say(d.inner ? "Through to " : "Enter ", r.Data.name) };
                     if (r != Current || (p - r.InsideOf(d, 10f)).magnitude > reach) continue;
                     var beyond = d.inner ? At(r.Outside(d, 18f)) : null;
                     if (d.inner && beyond == null) continue;   // the room behind it is not open yet
-                    return new Door { Room = r, Data = d, Prompt = beyond != null ? "Through to " + beyond.Data.name : "Go out" };
+                    return new Door { Room = r, Data = d, Prompt = beyond != null ? Say("Through to ", beyond.Data.name) : "Go out" };
                 }
             return null;
+        }
+
+        /// <summary>Two words as one, made once.</summary>
+        public string Say(string a, string b)
+        {
+            if (!said.TryGetValue(a, out var list)) said[a] = list = new Dictionary<string, string>();
+            return list.TryGetValue(b, out var s) ? s : list[b] = a + b;
         }
 
         public void Tick(float dt) { foreach (var r in All) if (r.Alpha > 0) r.Tick(dt); }
 
         public void Draw(CityView city, CityCamera camera, LightField light, Person danny, float dt)
         {
-            var open = new Dictionary<int, (Room, float)>();
+            open.Clear();
             foreach (var r in All)
             {
                 r.Draw(city, camera, light, danny, dt, atOnce);
-                if (!open.TryGetValue(r.Data.building, out var o) || r.Alpha > o.Item2) open[r.Data.building] = (r, r.Alpha);
+                if (!open.TryGetValue(r.Data.building, out var o) || r.Alpha > o.Alpha) open[r.Data.building] = r;
             }
             atOnce = false;
-            foreach (var o in open.Values) o.Item1.OpenHost(o.Item2);
+            foreach (var r in open.Values) r.OpenHost(r.Alpha);
         }
 
         public void ResetPeople() { foreach (var r in All) r.ResetPeople(); }

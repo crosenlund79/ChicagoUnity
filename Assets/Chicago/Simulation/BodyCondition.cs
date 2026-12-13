@@ -14,6 +14,8 @@ namespace Chicago.Simulation
         public BodyCondition() => HealAll();
         public void HealAll() { foreach (var r in Regions) Damage[r] = 0; }
 
+        public void CopyFrom(BodyCondition other) { foreach (var r in Regions) Damage[r] = other.Damage[r]; }
+
         /// <summary>The region a round strikes: side is its offset to the person's right, u a steady roll 0..1.</summary>
         public static string RegionFor(float side, float u)
         {

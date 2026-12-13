@@ -1,1 +1,1 @@
-{ "name": "Chicago.Simulation", "rootNamespace": "Chicago.Simulation", "references": [], "autoReferenced": true }
+{ "name": "Chicago.Simulation", "rootNamespace": "Chicago.Simulation", "references": ["Unity.Burst"], "autoReferenced": true }

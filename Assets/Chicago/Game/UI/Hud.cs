@@ -9,7 +9,7 @@ namespace Chicago
     /// <summary>What the player reads while playing: place, purse, clock, prompts, talk, gun, car, and what people say.</summary>
     public class Hud
     {
-        class Bubble { public RectTransform Panel; public Text Text; public Person Who; public float Left; }
+        class Bubble { public RectTransform Panel; public Text Text; public Person Who; public int Worn; public float Left; }
 
         const float MphPerPx = .168f;
         const string HelpText = "ON FOOT\nW A S D   walk      Shift   run\nMouse   aim\n1   draw the .45, or put it away      0   put it away\nLeft click   shoot (gun drawn)      R   reload\n" +
@@ -102,13 +102,16 @@ namespace Chicago
         }
 
         static void Set(Text t, string s) { if (t.text != s) t.text = s; }
+        readonly int?[] shown = new int?[4];
+        bool Changed(int what, int now) { if (shown[what] == now) return false; shown[what] = now; return true; }
         static void Show(Component c, bool on) { if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
 
         public void Refresh(Player player, Rackets rackets, GameClock time, string where, string promptText, Vector2 mouse, CityCamera camera, float dt)
         {
             Set(place, where);
-            Set(purse, Purse(rackets));
-            Set(clock, $"{time.Weekday(rackets.Night)} {time.Period.ToUpperInvariant()}   ·   {time.Text}");
+            // words are put together only when what they say has changed
+            if (Changed(0, HashCode.Combine(rackets.Money, rackets.Bottles, rackets.Held))) Set(purse, Purse(rackets));
+            if (Changed(1, HashCode.Combine((int)time.Minute, rackets.Night))) Set(clock, $"{time.Weekday(rackets.Night)} {time.Period.ToUpperInvariant()}   ·   {time.Text}");
             Show(tired, time.IsLate);
             Show(promptPanel, promptText != "" && !Talking);
             Set(prompt, promptText);
@@ -116,11 +119,12 @@ namespace Chicago
             if (player.Car != null)
             {
                 string name = player.Car.Type.id;
-                Set(car, $"{char.ToUpperInvariant(name[0]) + name[1..].Replace('_', ' ')}   {Mathf.RoundToInt(Mathf.Abs(player.Car.Model.ForwardSpeed) * MphPerPx)} mph");
+                int mph = Mathf.RoundToInt(Mathf.Abs(player.Car.Model.ForwardSpeed) * MphPerPx);
+                if (Changed(2, HashCode.Combine(name, mph))) Set(car, $"{char.ToUpperInvariant(name[0]) + name[1..].Replace('_', ' ')}   {mph} mph");
             }
             var g = player.Danny.Gun;
             Show(gunPanel, player.GunOut);
-            if (player.GunOut)
+            if (player.GunOut && Changed(3, HashCode.Combine(g.State == Gun.States.Reloading, g.Ammo, g.Spare, g.Rules.display_name)))
                 Set(gun, g.State == Gun.States.Reloading ? g.Rules.display_name + "   reloading..."
                     : $"{g.Rules.display_name}   {g.Ammo} / {g.Rules.magazine}" + (g.Spare > 0 ? "   +" + g.Spare : "   no spare rounds"));
             noticeLeft -= dt;
@@ -177,6 +181,7 @@ namespace Chicago
                 bubbles.Add(b);
             }
             b.Who = who;
+            b.Worn = who.Worn;
             b.Text.text = text;
             UiKit.Width(b.Text, Mathf.Min(230f, b.Text.cachedTextGeneratorForLayout.GetPreferredWidth(text, b.Text.GetGenerationSettings(Vector2.zero)) / Mathf.Max(b.Text.pixelsPerUnit, .01f) + 2f));
             b.Left = 2.2f + text.Length * .05f;
@@ -187,7 +192,7 @@ namespace Chicago
             foreach (var b in bubbles)
             {
                 b.Left -= dt;
-                if (b.Who != null && (b.Left <= 0 || !b.Who.Active || b.Who.Down)) b.Who = null;
+                if (b.Who != null && (b.Left <= 0 || !b.Who.Active || b.Who.Down || b.Who.Worn != b.Worn)) b.Who = null;
                 Show(b.Panel, b.Who != null);
                 if (b.Who == null) continue;
                 Vector2 at = camera.Camera.WorldToScreenPoint(Map.ToUnity(b.Who.DrawnPos + new Vector2(0, -46), 0));

@@ -7,52 +7,48 @@ namespace Chicago
 {
     /// <summary>
     /// Everything that lives on the street without Danny: passers-by on their routes, the corner regulars, deliveries
-    /// and the traffic. Who is about follows the clock; changes happen out of sight.
+    /// and the traffic. Who is about follows the clock; changes happen out of sight. What Danny can see lives in full,
+    /// what is round the corner thinks less often, and the rest of the ward is numbers (Residents, TrafficFlow).
     /// </summary>
-    public class StreetLife
+    public class StreetLife : IDisposable
     {
-        public class Motor
-        {
-            public Car Car;
-            public TrafficDriver Driver;
-            public TrafficData Spec;
-            public Vector2 Start;
-            public float StartHeading, Panic;
-            public bool Extra;
-            public bool Runs(float minute) => Spec.hours == null || (minute >= Spec.hours[0] && minute < Spec.hours[1]);
-        }
-
         class Delivery { public Car Car; public float[] Hours; public bool Out(float minute) => minute >= Hours[0] && minute < Hours[1]; }
 
         const float Recount = 2f, Margin = 140f;
+        /// <summary>People out of sight live in steps of this many.</summary>
+        const int Slow = 4;
 
-        public readonly List<Motor> Traffic = new();
         public readonly List<Pedestrian> Walkers = new(), Locals = new();
         public readonly Crowd Crowd;
+        public readonly TrafficFlow Flow;
         /// <summary>Somebody says something worth overhearing.</summary>
         public event Action<Person, string> Said;
         public event Action<Vector2> Delivered;
 
         readonly DistrictData data;
         readonly Transform parent;
-        readonly Dictionary<string, VehicleData> vehicles;
         readonly List<Car> parked;
         readonly Person danny;
         readonly List<Delivery> deliveries = new();
         readonly List<MovingCar> movers = new();
-        readonly List<Obstacle> obstacles = new();
+        readonly ObstacleMap blocked;
+        readonly List<Obstacle> ahead = new();
+        readonly List<Pedestrian> everyone = new();
+        readonly List<Car> cars = new();
         readonly System.Random rng = new(1932);
         float recount, chat = 6f;
+        int step;
         public Rect View;
 
         public StreetLife(DistrictData data, Transform parent, Dictionary<string, VehicleData> vehicles, List<Car> parked, Person danny)
         {
             this.data = data;
             this.parent = parent;
-            this.vehicles = vehicles;
             this.parked = parked;
             this.danny = danny;
+            blocked = new ObstacleMap(data.bounds);
             Crowd = new Crowd(data, parent);
+            Flow = new TrafficFlow(data, parent, vehicles);
             int seed = 101;
             foreach (var w in data.walkers)
                 Walkers.Add(new Pedestrian(parent, w, data.walk_routes[w.route ?? 0], Along(data.walk_routes[w.route ?? 0], w.at), seed++));
@@ -67,19 +63,10 @@ namespace Chicago
                 }
                 for (int k = 0; k < set.Length; k++) if (set[k].with != null) Locals[first + k].Companion = Locals[first + set[k].with.Value];
             }
-            foreach (var set in new[] { data.deliveries, data.day_deliveries }) foreach (var d in set) AddDelivery(d, parent, vehicles);
-            foreach (var set in new[] { data.traffic, data.day_traffic, data.extra_traffic })
-                foreach (var t in set)
-                {
-                    var loop = data.drive_loops[t.loop];
-                    Vector2 a = loop[t.segment], b = loop[(t.segment + 1) % loop.Length];
-                    var m = new Motor { Spec = t, Start = Vector2.Lerp(a, b, t.at), StartHeading = MapMath.Angle(b - a), Driver = new TrafficDriver(loop, t.segment) };
-                    m.Car = new Car(parent, vehicles[t.type], t.paint, m.Start, m.StartHeading, "traffic") { Driven = true };
-                    Traffic.Add(m);
-                }
+            foreach (var set in new[] { data.deliveries, data.day_deliveries }) foreach (var d in set) AddDelivery(d, vehicles);
         }
 
-        void AddDelivery(DeliveryData d, Transform parent, Dictionary<string, VehicleData> vehicles)
+        void AddDelivery(DeliveryData d, Dictionary<string, VehicleData> vehicles)
         {
             var type = vehicles[d.vehicle];
             deliveries.Add(new Delivery { Car = new Car(parent, type, d.paint, d.pos, d.rot, "delivery"), Hours = d.hours });
@@ -109,138 +96,127 @@ namespace Chicago
             return route[^1];
         }
 
-        public IEnumerable<Pedestrian> Everyone()
+        public List<Motor> Traffic => Flow.Motors;
+
+        /// <summary>Everyone with a body.</summary>
+        public List<Pedestrian> Everyone()
         {
-            foreach (var p in Walkers) yield return p;
-            foreach (var p in Locals) yield return p;
-            foreach (var p in Crowd.People) yield return p;
+            if (!Crowd.Changed) return everyone;
+            Crowd.Changed = false;
+            everyone.Clear();
+            everyone.AddRange(Walkers);
+            everyone.AddRange(Locals);
+            everyone.AddRange(Crowd.People);
+            return everyone;
         }
 
-        public IEnumerable<Car> Cars()
+        /// <summary>Every car with a body, but those that are parked.</summary>
+        public List<Car> Cars()
         {
-            foreach (var m in Traffic) yield return m.Car;
-            foreach (var d in deliveries) yield return d.Car;
+            if (!Flow.Changed) return cars;
+            Flow.Changed = false;
+            cars.Clear();
+            foreach (var m in Flow.Motors) if (m.Car != null) cars.Add(m.Car);
+            foreach (var d in deliveries) cars.Add(d.Car);
+            return cars;
         }
 
         public int PeopleNear { get { int n = 0; foreach (var p in Everyone()) if (p.Body.Active) n++; return n; } }
         public int CarsNear { get { int n = 0; foreach (var c in Cars()) if (c.Active) n++; return n; } }
-        public int Background => 0;
-
-        /// <summary>More traffic than the ward has, spread over its loops (development only).</summary>
-        void StressTraffic()
-        {
-            Traffic.RemoveAll(m => { if (!m.Extra) return false; m.Car.Destroy(); return true; });
-            string[] types = { "sedan", "coupe", "taxi", "sedan", "bakery_van", "coupe" };
-            int more = Stress.Cars - Traffic.Count, loops = data.drive_loops.Length;
-            for (int i = 0; i < more; i++)
-            {
-                var route = data.drive_loops[i % loops];
-                float Side(int k) => (route[(k + 1) % route.Length] - route[k]).magnitude;
-                float total = 0;
-                for (int k = 0; k < route.Length; k++) total += Side(k);
-                float left = total * ((i / loops + .5f) / Mathf.CeilToInt(more / (float)loops));
-                int seg = 0;
-                while (left > Side(seg) && seg < route.Length - 1) left -= Side(seg++);
-                Vector2 a = route[seg], b = route[(seg + 1) % route.Length];
-                var spec = new TrafficData { type = types[i % types.Length], paint = i, loop = i % loops, segment = seg, at = left / Side(seg) };
-                var m = new Motor { Extra = true, Spec = spec, Start = Vector2.Lerp(a, b, spec.at), StartHeading = MapMath.Angle(b - a), Driver = new TrafficDriver(route, seg) };
-                m.Car = new Car(parent, vehicles[spec.type], spec.paint, m.Start, m.StartHeading, "traffic") { Driven = true };
-                Traffic.Add(m);
-            }
-        }
+        /// <summary>People who are out on the ward's streets but not near enough to have a body.</summary>
+        public int Background => Mathf.Max(0, Crowd.Residents.OnStreet - Crowd.People.Count);
 
         /// <summary>A night begins (or a game is loaded): everyone in their place for the hour.</summary>
-        public void Reset(float minute)
+        public void Reset(float minute, float rain)
         {
-            Crowd.Release();
-            if (Stress.Cars > 0 || Traffic.Exists(m => m.Extra)) StressTraffic();
             foreach (var p in Walkers) p.Reset();
             foreach (var p in Locals) { p.Reset(); p.Body.Active = p.OutAt(minute); }
             foreach (var d in deliveries) d.Car.Active = d.Out(minute);
-            foreach (var m in Traffic)
-            {
-                m.Car.Active = true;
-                m.Car.Place(m.Start, m.StartHeading);
-                m.Car.Driven = true;
-                m.Driver.Next = (m.Spec.segment + 1) % m.Driver.Route.Length;
-                m.Panic = 0;
-                m.Car.Active = m.Runs(minute);
-            }
+            Flow.Reset(View, minute);
+            Crowd.Begin(View, minute, rain, danny.Pos);
             recount = 0;
         }
 
-        bool OutOfSight(Vector2 p) => !Map.Grow(View, Margin).Contains(p);
-
         void Count(GameClock clock, float rain)
         {
+            Rect sight = Map.Grow(View, Margin);
             float activity = Stress.Cars > 0 ? 1f : clock.Activity;
             int want = Mathf.Clamp(Mathf.RoundToInt(Walkers.Count * activity), 1, Walkers.Count), have = 0;
             foreach (var p in Walkers) if (p.Body.Active) have++;
             foreach (var p in Walkers)
-                if (OutOfSight(p.Body.Pos))
-                {
-                    if (have > want && p.Body.Active) { p.Body.Active = false; have--; }
-                    else if (have < want && !p.Body.Active) { p.Reset(); p.Body.Active = true; have++; }
-                }
-            int running = 0;
-            foreach (var m in Traffic) if (m.Runs(clock.Minute)) running++;
-            want = Mathf.Clamp(Mathf.RoundToInt(running * activity), Mathf.Min(1, running), running);
-            foreach (var m in Traffic) if (m.Car.Active && !m.Runs(clock.Minute) && OutOfSight(m.Car.Pos)) m.Car.Active = false;
-            have = 0;
-            foreach (var m in Traffic) if (m.Car.Active) have++;
-            foreach (var m in Traffic)
-                if (OutOfSight(m.Car.Pos))
-                {
-                    if (have > want && m.Car.Active) { m.Car.Active = false; have--; }
-                    else if (have < want && !m.Car.Active && m.Runs(clock.Minute)) { m.Car.Active = true; have++; }
-                }
-            foreach (var p in Locals) if (p.OutAt(clock.Minute) != p.Body.Active && OutOfSight(p.Body.Pos)) p.Body.Active = p.OutAt(clock.Minute);
-            foreach (var d in deliveries) if (d.Out(clock.Minute) != d.Car.Active && OutOfSight(d.Car.Pos)) d.Car.Active = d.Out(clock.Minute);
-            Crowd.Update(View, clock.Minute, rain, danny.Pos);
+            {
+                if (sight.Contains(p.Body.Pos)) continue;
+                if (have > want && p.Body.Active) { p.Body.Active = false; have--; }
+                else if (have < want && !p.Body.Active) { p.Reset(); p.Body.Active = true; have++; }
+            }
+            foreach (var p in Locals) if (p.OutAt(clock.Minute) != p.Body.Active && !sight.Contains(p.Body.Pos)) p.Body.Active = p.OutAt(clock.Minute);
+            foreach (var d in deliveries) if (d.Out(clock.Minute) != d.Car.Active && !sight.Contains(d.Car.Pos)) d.Car.Active = d.Out(clock.Minute);
+            Flow.Count(View, clock.Minute, clock.Activity);
+            Crowd.Residents.Balance(View, clock.Minute, rain, danny.Pos);
         }
 
         public void Tick(float dt, GameClock clock, float rain, bool gunOut, Car dannysCar)
         {
+            step++;
             recount -= dt;
             if (recount <= 0) { recount = Recount; Count(clock, rain); }
+            Crowd.Residents.People.Step(dt);
+            if (step % Population.Slices == 0) Crowd.Exchange(View, clock.Minute);
+            Flow.Tick(View, dt);
+
             movers.Clear();
+            Ground.ForgetCars();
             foreach (var c in parked) Move(c);
             foreach (var c in Cars()) Move(c);
             Vector2 at = dannysCar?.Pos ?? danny.Pos;
-            foreach (var p in Everyone())
+            Rect sight = Map.Grow(View, Residents.Hide);
+            var people = Everyone();
+            for (int i = 0; i < people.Count; i++)
             {
+                var p = people[i];
+                if (!p.Body.Active) continue;
+                float time = dt;
+                if (!sight.Contains(p.Body.Pos))
+                {
+                    if ((i + step) % Slow != 0) continue;
+                    time = dt * Slow;
+                }
                 bool carried = p.Brain.Carrying;
-                p.Tick(dt, movers, at, gunOut);
-                if (carried && !p.Brain.Carrying && p.Body.Active && !p.Brain.Alarmed) Delivered?.Invoke(p.Body.Pos);
-                p.Body.Tick(dt);
+                p.Tick(time, movers, at, gunOut);
+                if (carried && !p.Brain.Carrying && !p.Brain.Alarmed) Delivered?.Invoke(p.Body.Pos);
+                p.Body.Tick(time);
             }
             Crowd.Tick();
             Drive(dt);
             Chatter(dt);
 
-            void Move(Car c) { if (c.Active && c.Speed > 1f) movers.Add(new MovingCar { Pos = c.Pos, Vel = c.Model.Velocity }); }
+            void Move(Car c)
+            {
+                if (!c.Active) return;
+                Ground.MarkCar(c.Pos, c.Reach);
+                if (c.Speed > 1f) movers.Add(new MovingCar { Pos = c.Pos, Vel = c.Model.Velocity });
+            }
         }
 
         void Drive(float dt)
         {
-            obstacles.Clear();
+            blocked.Clear();
             foreach (var c in parked) Block(c);
             foreach (var c in Cars()) Block(c);
-            if (danny.Active) obstacles.Add(new Obstacle { Pos = danny.Pos, Radius = 12f, Owner = danny });
-            foreach (var p in Everyone()) if (p.Body.Active) obstacles.Add(new Obstacle { Pos = p.Body.Pos, Radius = 12f, Owner = p.Body });
-            foreach (var m in Traffic)
+            if (danny.Active) blocked.Add(danny.Pos, 12f, danny);
+            foreach (var p in Everyone()) if (p.Body.Active) blocked.Add(p.Body.Pos, 12f, p.Body);
+            foreach (var m in Flow.Motors)
             {
                 var c = m.Car;
-                if (!c.Active) continue;
+                if (c == null) continue;
                 bool scared = m.Panic > 0;
-                if (scared) m.Panic -= dt;
-                m.Driver.Decide(c.Pos, c.Heading, c.Model.ForwardSpeed, scared ? none : obstacles, c, !scared && CrossingBusy(c), out c.Steer, out c.Throttle, out c.Brake);
+                if (scared) { m.Panic -= dt; ahead.Clear(); }
+                else blocked.Ahead(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead);
+                m.Driver.Decide(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead, c, !scared && CrossingBusy(c), out c.Steer, out c.Throttle, out c.Brake);
                 if (scared) { c.Throttle = true; c.Brake = false; }
             }
             foreach (var c in Cars()) c.Tick(dt);
         }
-
-        static readonly List<Obstacle> none = new();
 
         void Block(Car c)
         {
@@ -248,7 +224,7 @@ namespace Chicago
             float reach = Mathf.Max(26f, c.Type.size.x * .5f - 14f), radius = Mathf.Max(17f, c.Type.size.y * .5f - 1f);
             int n = Mathf.CeilToInt(reach / 26f - .001f);
             Vector2 f = MapMath.FromAngle(c.Heading) * (reach / n);
-            for (int k = -n; k <= n; k++) obstacles.Add(new Obstacle { Pos = c.Pos + f * k, Radius = radius, Owner = c });
+            for (int k = -n; k <= n; k++) blocked.Add(c.Pos + f * k, radius, c);
         }
 
         bool CrossingBusy(Car c)
@@ -279,12 +255,18 @@ namespace Chicago
         public void HearGunshot(Vector2 at)
         {
             foreach (var p in Everyone()) if (p.Body.Active && !p.Body.Down) p.Brain.Scare(p.Body.Pos, at);
-            foreach (var m in Traffic) if (m.Car.Active && (m.Car.Pos - at).magnitude < 320f) m.Panic = 3f;
+            foreach (var m in Flow.Motors) if (m.Car != null && (m.Car.Pos - at).magnitude < 320f) m.Panic = 3f;
         }
 
         public void Draw(CityView city, CityCamera camera, LightField light)
         {
             foreach (var p in Everyone()) p.Body.Draw(city, camera, light);
+        }
+
+        public void Dispose()
+        {
+            Crowd.Dispose();
+            Flow.Dispose();
         }
     }
 }

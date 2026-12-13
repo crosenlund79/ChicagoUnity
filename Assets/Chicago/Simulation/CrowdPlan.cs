@@ -41,6 +41,8 @@ namespace Chicago.Simulation
             ["railway"] = new[] { "Six-fifteen's late.", "Watch the rails." },
             ["alley"] = new[] { "Keep walking, pal.", "You lost?", "This ain't your street.", "Got a match?" }
         };
+        /// <summary>Every kind of figure the tables above can ask for.</summary>
+        public static readonly string[] AllLooks = { "characters/worker", "characters/lady", "characters/clerk", "characters/patron_man", "characters/patron_woman", "characters/rival" };
         static readonly string[] RainLines = { "Look at it come down!", "My good shoes.", "It'll ease off.", "I'm not walking in that." };
 
         public static int HourOf(float minute) => ((Mathf.FloorToInt(minute / 60f) % 24) + 24) % 24;

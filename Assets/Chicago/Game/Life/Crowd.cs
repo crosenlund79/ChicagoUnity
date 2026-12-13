@@ -5,185 +5,219 @@ using UnityEngine;
 namespace Chicago
 {
     /// <summary>
-    /// The people on the pavements round the view, as many and of such kinds as the street and the hour call for.
-    /// They come and go only out of sight, or through a door.
+    /// The residents who are near enough to matter: each has a body, a figure and a mind. They get them out of sight,
+    /// on their way to where Danny may see them, and hand them back once he has left them behind.
     /// </summary>
     public class Crowd
     {
-        const int Most = 34, PerStep = 5;
-        const float Near = 300f, Gone = 780f, Hide = 90f, Clear = 46f;
+        const float Near = 300f, Gone = 480f, GoneDown = 780f, Teleport = 600f;
+        const int Most = 60, AtOnce = 12;
+        static readonly string[] Kinds = { "stroll", "brisk", "drunk", "carry", "stand" };
 
         public readonly List<Pedestrian> People = new();
+        public readonly Residents Residents;
+        /// <summary>The list of people changed since this was last looked at.</summary>
+        public bool Changed = true;
         readonly DistrictData data;
         readonly Transform parent;
-        readonly System.Random rng = new(13524);
-        Vector2? last;
+        readonly Queue<Person> spare = new();
+        Pedestrian[] bodies = new Pedestrian[0];
+        Rect view;
+        float minute;
 
-        public Crowd(DistrictData data, Transform parent) { this.data = data; this.parent = parent; }
-
-        float R(float a, float b) => Mathf.Lerp(a, b, (float)rng.NextDouble());
-
-        Rect Area(Rect view) => Stress.Ward > 0 ? data.bounds : Map.Grow(view, Near);
-
-        public int Wanted(Rect view, float minute, float rain)
+        public Crowd(DistrictData data, Transform parent)
         {
-            if (Stress.People + Stress.Ward > 0) return Stress.People + Stress.Ward;
-            Rect area = Map.Grow(view, Near);
-            float n = 0;
-            foreach (var c in data.crowd_chunks)
-                if (area.Contains(c.mid)) n += CrowdPlan.PeopleOn(c.length, CrowdPlan.Busy(c.mix, minute, c.alley), rain);
-            return Mathf.Min(Most, Mathf.RoundToInt(n));
+            this.data = data;
+            this.parent = parent;
+            Residents = new Residents(data) { CameOut = CameOut, Dismiss = Dismiss };
         }
 
-        public void Update(Rect view, float minute, float rain, Vector2 danny)
+        static int Limit => Stress.People > 0 ? Stress.People * 2 : Stress.Ward > 0 ? 2000 : Most;
+
+        public int Wanted(Rect view, float minute, float rain) => Mathf.RoundToInt(Residents.Natural(Map.Grow(view, Near), minute, rain) * Residents.Scale);
+
+        /// <summary>A night begins, or a game is loaded.</summary>
+        public void Begin(Rect view, float minute, float rain, Vector2 danny)
         {
-            bool jumped = last == null || (last.Value - view.center).magnitude > 1300f;
-            if (jumped) Release();
-            last = view.center;
-            Rect far = Stress.Ward > 0 ? data.bounds : Map.Grow(view, Gone), sight = Map.Grow(view, Hide);
-            foreach (var p in People.ToArray())
-                if (!sight.Contains(p.Body.Pos) && (!far.Contains(p.Body.Pos) || !p.Body.Active)) Release(p);
-            int want = Wanted(view, minute, rain);
-            if (People.Count > want + 3)
-                foreach (var p in People.ToArray())
-                {
-                    if (People.Count <= want) break;
-                    if (!sight.Contains(p.Body.Pos) && p.Companion == null) Release(p);
-                }
-            int budget = jumped ? 9999 : PerStep;
-            for (int tries = 0; People.Count < want && budget > 0 && tries < (jumped ? 200 + (Stress.People + Stress.Ward) * 10 : 40); tries++)
-                budget -= Mathf.Max(1, Spawn(view, minute, rain, jumped, danny));
+            while (People.Count > 0) PutAway(People[^1]);
+            Residents.Scale = Stress.People > 0 ? Stress.People / Mathf.Max(.5f, Residents.Natural(Map.Grow(view, Near), minute, rain))
+                : Stress.Ward > 0 ? Stress.Ward / Mathf.Max(.5f, Residents.Natural(data.bounds, minute, rain)) : 1f;
+            bodies = new Pedestrian[0];   // nobody has a body until everybody has a place
+            Residents.Begin(view, minute, rain, danny);
+            bodies = new Pedestrian[Residents.People.Count];
+            Exchange(view, minute, true);
         }
 
-        int Spawn(Rect view, float minute, float rain, bool anywhere, Vector2 danny)
+        /// <summary>Four times a second: who has come near, and who has been left behind.</summary>
+        public void Exchange(Rect view, float minute, bool anywhere = false)
         {
-            Rect area = Area(view), sight = Map.Grow(view, Hide);
-            ChunkData chunk = null;
-            float total = 0;
-            foreach (var c in data.crowd_chunks)
+            anywhere |= (view.center - this.view.center).magnitude > Teleport;
+            this.view = view;
+            this.minute = minute;
+            Rect keep = Map.Grow(view, Gone), keepDown = Map.Grow(view, GoneDown), sight = Map.Grow(view, Residents.Hide);
+            var all = Residents.People.All;
+            for (int k = People.Count - 1; k >= 0; k--)
             {
-                if (!area.Contains(c.mid)) continue;
-                float w = CrowdPlan.PeopleOn(c.length, CrowdPlan.Busy(c.mix, minute, c.alley), rain);
-                total += w;
-                if (w > 0 && rng.NextDouble() * total < w) chunk = c;   // one pass, each by its weight
+                if (k >= People.Count) continue;   // left with somebody else
+                var p = People[k];
+                if (!p.Body.Active && !sight.Contains(p.Body.Pos)) { Release(p, true); continue; }   // went in at a door
+                if (!(p.Body.Down ? keepDown : keep).Contains(p.Body.Pos)) { Release(p, false); continue; }
+                var c = all[p.Citizen];
+                c.Pos = p.Body.Pos;
+                all[p.Citizen] = c;
             }
-            if (chunk == null) return 0;
-            var lane = data.crowd_lanes[chunk.lane];
-            var pts = lane.points;
-            int i = rng.Next(chunk.from, chunk.to + 1);
-            Vector2 at = pts[i];
-            string kind = CrowdPlan.Pick(rng, CrowdPlan.KindWeights(chunk.zone, minute, chunk.alley, rain));
-            if (kind == "visit") return VisitDoor(view, minute, chunk, at);
-            if ((!anywhere && sight.Contains(at)) || (at - danny).magnitude < 120f) return 0;
-            string look = CrowdPlan.LookFor(rng, chunk.zone, chunk.alley, minute);
-            string[] lines = CrowdPlan.LinesFor(rng, chunk.zone, chunk.alley, rain);
-            int way = rng.Next(2) == 0 ? 1 : -1;
-            switch (kind)
-            {
-                case "couple":
-                    var him = Make(look is "characters/patron_woman" or "characters/lady" ? "characters/patron_man" : look, pts, at, "stroll", 0, null);
-                    var her = Make(chunk.zone == "nightlife" || CrowdPlan.HourOf(minute) >= 19 ? "characters/patron_woman" : "characters/lady", pts, at + new Vector2(10, 6), "stroll", 0, lines);
-                    her.Companion = him;
-                    him.Pair = her;
-                    her.Pair = him;
-                    him.Brain.Dir = way;
-                    return 2;
-                case "group":
-                case "wait":
-                case "lean":
-                    Vector2 inward = lane.inward[i], along = (pts[Mathf.Min(i + 1, pts.Length - 1)] - pts[Mathf.Max(i - 1, 0)]).normalized;
-                    if (along == Vector2.zero) return 0;
-                    Vector2 spot = inward != Vector2.zero ? at + inward * (CrowdPlan.WallInset - CrowdPlan.Inset) : at + MapMath.Orthogonal(along) * 8f;
-                    if (!IsClear(spot)) return 0;
-                    Vector2 outTo = inward != Vector2.zero ? -inward : MapMath.Orthogonal(along);
-                    if (kind != "group")
-                    {
-                        Vector2 face = kind == "wait" ? MapMath.Rotate(outTo, R(-.5f, .5f)) : MapMath.Rotate(along, R(-.3f, .3f)) * way;
-                        Make(look, new[] { spot }, spot, "stand", MapMath.Angle(face), lines);
-                        return 1;
-                    }
-                    var spots = rng.NextDouble() < .65 ? new[] { spot - along * 11f, spot + along * 11f } : new[] { spot - along * 15f, spot + along * 15f, spot + outTo * 15f };
-                    Vector2 centre = spot + outTo * 4f;
-                    int made = 0;
-                    foreach (var s in spots)
-                        Make(made++ == 0 ? look : CrowdPlan.LookFor(rng, chunk.zone, chunk.alley, minute), new[] { s }, s, "stand", MapMath.Angle(centre - s), lines);
-                    return made;
-                case "carry":
-                    int j = Mathf.Clamp(i + rng.Next(3, 7) * way, 0, pts.Length - 1);
-                    if (j == i) return 0;
-                    Make("characters/worker", new[] { pts[i], pts[j] }, at, "carry", 0, null).Brain.Carrying = rng.Next(2) == 0;
-                    return 1;
-                default:
-                    var p = Make(look, pts, at, kind, 0, kind == "brisk" ? null : lines);
-                    p.Brain.Dir = way;
-                    p.Brain.Index = Mathf.Clamp(i + way, 0, pts.Length - 1);
-                    return 1;
-            }
+            var found = Residents.People.Within(Map.Grow(view, Near), anywhere ? new Rect() : sight);
+            int room = Mathf.Min(Limit - People.Count, anywhere ? int.MaxValue : Mathf.Max(AtOnce, Limit / 6));
+            for (int k = 0; k < found.Length && room > 0; k++, room--) Embody(found[k], null);
         }
 
-        /// <summary>Going in or coming out at a business that is open.</summary>
-        int VisitDoor(Rect view, float minute, ChunkData chunk, Vector2 at)
-        {
-            CrowdDoorData best = null;
-            float bestD = 260f;
-            foreach (var d in data.crowd_doors)
-            {
-                if (d.hours is { Length: 2 } && (minute < d.hours[0] || minute >= d.hours[1])) continue;
-                float dist = (d.pos - at).magnitude;
-                if (dist < bestD) { bestD = dist; best = d; }
-            }
-            if (best == null) return 0;
-            string look = CrowdPlan.LookFor(rng, chunk.zone, false, minute);
-            if (rng.Next(2) == 0 && !Map.Grow(view, Hide).Contains(at))
-            {
-                var p = Make(look, new[] { at, best.pos }, at, "stroll", 0, null);
-                p.Brain.Index = 1;
-                p.Visit = best.pos;
-                return 1;
-            }
-            var pts = data.crowd_lanes[chunk.lane].points;
-            int nearest = 0;
-            for (int k = 1; k < pts.Length; k++) if ((pts[k] - best.pos).sqrMagnitude < (pts[nearest] - best.pos).sqrMagnitude) nearest = k;
-            var route = new List<Vector2> { best.pos };
-            int step = rng.Next(2) == 0 ? 1 : -1;
-            for (int k = nearest; k >= 0 && k < pts.Length; k += step) route.Add(pts[k]);
-            if (route.Count < 3) return 0;
-            Make(look, route.ToArray(), best.pos, "stroll", 0, null).Brain.Index = 1;
-            return 1;
-        }
+        // ------------------------------------------------------------------ a body for a resident, and back
 
-        bool IsClear(Vector2 p)
+        Person Dressed(string look, int seed, bool crate)
         {
-            foreach (var c in data.crowd_keep_clear) if ((c - p).sqrMagnitude < Clear * Clear) return false;
-            foreach (var o in People) if (o.Brain.Kind == "stand" && (o.Body.Pos - p).sqrMagnitude < 14f * 14f) return false;
-            return true;
-        }
-
-        Pedestrian Make(string look, Vector2[] route, Vector2 at, string kind, float face, string[] lines)
-        {
-            var p = new Pedestrian(parent, new WalkerData { look = look, kind = kind, face = face, lines = lines }, route, at, 9000 + rng.Next(100000));
-            People.Add(p);
+            if (spare.Count == 0) return new Person(parent, "Passer-by", look, Appearances.Of(look, seed), seed, crate);
+            var p = spare.Dequeue();
+            p.Dress(look, Appearances.Of(look, seed), seed, crate);
             return p;
+        }
+
+        void Embody(int i, Vector2? door)
+        {
+            var all = Residents.People.All;
+            var c = all[i];
+            if (c.Doing is not (Doing.Walking or Doing.Standing)) return;
+            var lead = Make(i, c, door);
+            if (c.Partner < 0) return;
+            var other = all[c.Partner];
+            if (other.Doing != Doing.ArmInArm) return;
+            other.Pos = c.Pos + new Vector2(10, 6);
+            other.At = c.At;
+            other.Dir = c.Dir;
+            var arm = Make(c.Partner, other, null);
+            arm.Companion = arm.Pair = lead;
+            lead.Pair = arm;
+        }
+
+        Pedestrian Make(int i, Citizen c, Vector2? door)
+        {
+            var pts = data.crowd_lanes[c.Lane].points;
+            int before = Mathf.Clamp((int)c.At, c.Lo, Mathf.Max(c.Lo, c.Hi - 1)), index = c.Dir > 0 ? before + 1 : before, dir = c.Dir;
+            var route = pts;
+            Vector2? visit = null;
+            if (c.Gait == Gait.Stand) { route = new[] { c.Pos }; index = 0; }
+            else if (c.Gait == Gait.Carry) { route = new[] { pts[c.Lo], pts[c.Hi] }; index = c.Dir > 0 ? 1 : 0; }
+            else if (door != null)
+            {
+                var way = new List<Vector2> { door.Value };
+                for (int k = (int)c.At; k >= 0 && k < pts.Length; k += c.Dir) way.Add(pts[k]);
+                route = way.ToArray();
+                index = dir = 1;
+            }
+            else if (c.Door >= 0 && (data.crowd_doors[c.Door].pos - c.Pos).magnitude < Near)
+            {
+                visit = data.crowd_doors[c.Door].pos;
+                route = new[] { c.Pos, visit.Value };
+                index = dir = 1;
+            }
+            int seed = Residents.SeedOf(i);
+            string look = CrowdPlan.AllLooks[c.Look];
+            var spec = new WalkerData { look = look, kind = Kinds[(int)c.Gait], face = c.Gait == Gait.Stand ? c.Face : 0, lines = Residents.LinesOf(i) };
+            var p = new Pedestrian(Dressed(look, seed, c.Gait == Gait.Carry), spec, route, c.Pos, seed) { Citizen = i, Visit = visit };
+            p.Brain.Index = Mathf.Clamp(index, 0, route.Length - 1);
+            p.Brain.Dir = dir;
+            p.Brain.Carrying = c.Carrying;
+            if (c.Rest > 0 && c.Gait != Gait.Stand) p.Brain.PauseFor(c.Pos + MapMath.Orthogonal(route[p.Brain.Index] - c.Pos), c.Rest);
+            var wounds = Residents.HurtOf(i);
+            if (wounds != null) p.Body.Condition.CopyFrom(wounds);
+            c.Doing = Doing.Near;
+            var all = Residents.People.All;
+            all[i] = c;
+            bodies[i] = p;
+            People.Add(p);
+            Changed = true;
+            return p;
+        }
+
+        void PutAway(Pedestrian p)
+        {
+            People.Remove(p);
+            if (p.Citizen < bodies.Length) bodies[p.Citizen] = null;
+            p.Body.Undress();
+            spare.Enqueue(p.Body);
+            Changed = true;
+        }
+
+        /// <summary>The body goes; the resident walks on from here, or has gone in. Couples go together.</summary>
+        void Release(Pedestrian p, bool indoors)
+        {
+            var other = p.Pair;
+            if (other != null && !People.Contains(other)) other = null;
+            if (other != null && other.Body.Down) (p, other) = (other, p);   // the dead first: they let go of the living
+            Return(p, indoors);
+            PutAway(p);
+            if (other == null) return;
+            Return(other, indoors);
+            PutAway(other);
+        }
+
+        void Return(Pedestrian p, bool indoors)
+        {
+            int i = p.Citizen;
+            var body = p.Body;
+            var people = Residents.People;
+            var all = people.All;
+            if (body.Down) { Residents.Lose(i); return; }
+            Residents.Remember(i, body.Condition);
+            var c = all[i];
+            if (c.Doing != Doing.Near) return;   // gone in already, with the other one
+            c.Doing = c.Gait == Gait.Stand ? Doing.Standing : p.Companion != null && c.Partner >= 0 ? Doing.ArmInArm : Doing.Walking;
+            c.Rest = 0;
+            c.Door = -1;
+            c.Carrying = p.Brain.Carrying;
+            if (c.Gait == Gait.Stand) c.Pos = p.Brain.Spot ?? body.Pos;
+            else
+            {
+                Vector2 toward = p.Brain.Route[Mathf.Clamp(p.Brain.Index, 0, p.Brain.Route.Length - 1)] - body.Pos;
+                c.At = Mathf.Clamp(people.Nearest(c.Lane, body.Pos), c.Lo, c.Hi);
+                Vector2 ahead = people.PointAt(c.Lane, Mathf.Min(c.At + 1, c.Hi)) - people.PointAt(c.Lane, Mathf.Max(c.At - 1, c.Lo));
+                c.Dir = (sbyte)(Vector2.Dot(toward, ahead) >= 0 ? 1 : -1);
+                c.Pos = people.PointAt(c.Lane, c.At);
+            }
+            all[i] = c;
+            if (indoors) Residents.GoIn(i);
+        }
+
+        void CameOut(int i, Vector2 door)
+        {
+            if (bodies.Length > 0 && People.Count < Limit && Map.Grow(view, Near).Contains(door)) Embody(i, door);
+        }
+
+        /// <summary>The street is fuller than the hour: home if nobody is looking, or in at the next open door.</summary>
+        bool Dismiss(int i)
+        {
+            var p = bodies[i];
+            if (p == null || p.Body.Down || p.Visit != null) return false;
+            Rect sight = Map.Grow(view, Residents.Hide);
+            if (!sight.Contains(p.Body.Pos) && (p.Pair == null || !sight.Contains(p.Pair.Body.Pos)))
+            {
+                Release(p, true);
+                return true;
+            }
+            if (p.Pair != null || p.Brain.Kind != "stroll" || p.Brain.State != PedestrianBrain.States.Walk) return false;
+            int door = Residents.DoorNear(p.Body.Pos, minute, 160f);
+            if (door < 0) return false;
+            p.Visit = data.crowd_doors[door].pos;
+            p.Brain.Route = new[] { p.Body.Pos, p.Visit.Value };
+            p.Brain.Index = p.Brain.Dir = 1;
+            return true;
         }
 
         public void Tick()
         {
             foreach (var p in People)
-                if (p.Visit != null && p.Body.Active && !p.Body.Down && (p.Body.Pos - p.Visit.Value).magnitude < 9f) p.Body.Active = false;   // gone in
+                if (p.Visit != null && p.Body.Active && !p.Body.Down && (p.Body.Pos - p.Visit.Value).sqrMagnitude < 81f) p.Body.Active = false;   // gone in
         }
 
-        void Release(Pedestrian p)
-        {
-            if (!People.Remove(p)) return;
-            p.Body.Destroy();
-            if (p.Pair != null) Release(p.Pair);
-        }
-
-        public void Release()
-        {
-            foreach (var p in People) p.Body.Destroy();
-            People.Clear();
-            last = null;
-        }
+        public void Dispose() => Residents.Dispose();
     }
 }
