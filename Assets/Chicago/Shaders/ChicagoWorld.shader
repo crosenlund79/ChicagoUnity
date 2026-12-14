@@ -1,7 +1,7 @@
 Shader "Chicago/World"
 {
     // Static and dynamic meshes: ground, walls, roofs, props, glows. Height above the street is in uv1.x,
-    // a building's window moment in uv1.y.
+    // a building's window moment in uv1.y, and which building it is in uv1.z (0: none).
     Properties
     {
         _MainTex ("Texture", 2D) = "white" {}
@@ -28,7 +28,7 @@ Shader "Chicago/World"
                 float4 _Color;
                 float _Lit, _Glow, _Dst, _Cull;
             CBUFFER_END
-            struct A { float3 p : POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float2 h : TEXCOORD1; };
+            struct A { float3 p : POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float3 h : TEXCOORD1; };
             struct V { float4 p : SV_POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float2 w : TEXCOORD1; };
             V vert(A i)
             {
@@ -41,6 +41,7 @@ Shader "Chicago/World"
                 o.c = i.c * _Color;
                 if (_Glow > 1.5) o.c.a *= ChWindows(i.h.y);
                 else if (_Glow > 0.5) o.c.a *= _ChEye.w;
+                if (i.h.z > 0.5) o.c.a *= ChRoofOn(i.h.z);
                 return o;
             }
             float4 frag(V i) : SV_Target

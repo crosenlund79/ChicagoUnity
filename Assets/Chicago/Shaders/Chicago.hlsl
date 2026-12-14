@@ -9,6 +9,16 @@ float4 _ChEye;     // camera centre (world), eye height, lamp factor (1 at night
 float4 _ChRoof;    // light on the roofs (tint + moon); a: daylight
 float4 _ChHole;    // building whose room is open (world rect xMin, yMin, xMax, yMax): no fog or rain inside
 
+float4 _ChOpen[4]; // buildings with their roof off: x: which one (from 1), y: how far off
+
+// What is left of a building's roof and walls while somebody is inside it.
+float ChRoofOn(float building)
+{
+    float on = 1.0;
+    for (int k = 0; k < 4; k++) if (abs(_ChOpen[k].x - building) < 0.5) on -= _ChOpen[k].y;
+    return saturate(on);
+}
+
 // A point raised h above the street as the straight-down camera sees it.
 float2 ChProject(float2 p, float h)
 {

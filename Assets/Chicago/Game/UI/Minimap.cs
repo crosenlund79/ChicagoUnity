@@ -1,33 +1,39 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Chicago
 {
-    /// <summary>The painted street map in the corner, drawn once from the ward's own layout.</summary>
+    /// <summary>The painted street map in the corner, painted once, on another thread, from the city's own layout.</summary>
     public class Minimap
     {
         const float Size = 200f, Border = 10f, Scale = 4f, ZoomFoot = 8f, ZoomFast = 11.5f, Icon = 20f;
 
-        class Place { public Vector2 Pos; public Image Image; }
+        class Place { public Vector2 Pos; public Image Image; public DistrictData District; }
         class Street { public StreetData Data; public Text Label; public bool Flat; }
 
+        readonly City city;
         readonly DistrictData data;
+        Task<Color32[]> painting;
         readonly RawImage map;
         readonly RectTransform player;
         readonly List<Place> places = new();
         readonly List<Street> streets = new();
         float zoom = ZoomFoot;
         Vector2 centre;
+        DistrictData here;
 
-        public Minimap(Transform parent, DistrictData data)
+        public Minimap(Transform parent, City city)
         {
-            this.data = data;
+            this.city = city;
+            data = city.All;
             var box = UiKit.Box(parent, UiKit.Hex("17130f")).At(Vector2.zero, new Vector2(18, -18), Vector2.one * Size);
             box.gameObject.AddComponent<RectMask2D>();
             map = UiKit.Node(box.transform, "Map").gameObject.AddComponent<RawImage>().Fill();
             map.raycastTarget = false;
-            map.texture = Paint();
+            map.enabled = false;
+            painting = Task.Run(Paint);
             foreach (var s in data.streets)
             {
                 string name = CityView.Short(s.name).ToUpperInvariant();
@@ -43,9 +49,8 @@ namespace Chicago
                 var image = UiKit.Picture(box.transform, r.marker, new Vector2(Icon * .81f, Icon));
                 image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(0, 1);
                 image.rectTransform.pivot = new Vector2(.5f, 0);
-                var d = r.doors[0];
-                Vector2 at = d.side.x == 0 ? new Vector2(d.at, d.side.y > 0 ? r.room.yMax : r.room.yMin) : new Vector2(d.side.x > 0 ? r.room.xMax : r.room.xMin, d.at);
-                places.Add(new Place { Pos = at, Image = image });
+                Vector2 at = Room.Outside(r, r.doors[0], 0);
+                places.Add(new Place { Pos = at, Image = image, District = city.At(r.building_rect.center) });
             }
             player = UiKit.Picture(box.transform, "ui/map_player", Vector2.one * 15f).rectTransform;
             player.anchorMin = player.anchorMax = new Vector2(0, 1);
@@ -56,10 +61,16 @@ namespace Chicago
             n.rectTransform.Fill();
         }
 
-        Texture2D Paint()
+        int Wide => Mathf.CeilToInt(data.bounds.width / Scale);
+        int High => Mathf.CeilToInt(data.bounds.height / Scale);
+
+        static readonly Color32 Void = UiKit.Hex("17130f"), Water = UiKit.Hex("26404e"), Block = UiKit.Hex("6a5b45"), Lot = UiKit.Hex("594c3a"), Road = UiKit.Hex("cdbb92"),
+            Alley = UiKit.Hex("a08a62"), Edge = UiKit.Hex("1d1712"), House = UiKit.Hex("33291f"), Steel = UiKit.Hex("6b6e74"), Marked = UiKit.Hex("6a3a24");
+
+        Color32[] Paint()
         {
             Rect b = data.bounds;
-            int w = Mathf.CeilToInt(b.width / Scale), h = Mathf.CeilToInt(b.height / Scale);
+            int w = Wide, h = High;
             var px = new Color32[w * h];
             void Fill(Rect r, Color32 c, int inset = 0)
             {
@@ -67,24 +78,31 @@ namespace Chicago
                 int y0 = Mathf.Max(0, Mathf.FloorToInt((r.yMin - b.yMin) / Scale) + inset), y1 = Mathf.Min(h, Mathf.CeilToInt((r.yMax - b.yMin) / Scale) - inset);
                 for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) px[(h - 1 - y) * w + x] = c;
             }
-            Fill(b, UiKit.Hex("17130f"));
-            foreach (var r in data.water) Fill(r, UiKit.Hex("26404e"));
-            foreach (var r in data.blocks) Fill(r, UiKit.Hex("6a5b45"));
-            foreach (var l in data.lots) Fill(Map.Grow(l.rect, -1f), UiKit.Hex("594c3a"));
-            foreach (var s in data.streets) Fill(s.rect, UiKit.Hex("cdbb92"));
-            foreach (var a in data.alleys) Fill(a.rect, UiKit.Hex("a08a62"));
+            Fill(b, Void);
+            foreach (var r in data.water) Fill(r, Water);
+            foreach (var r in data.blocks) Fill(r, Block);
+            foreach (var l in data.lots) Fill(Map.Grow(l.rect, -1f), Lot);
+            foreach (var s in data.streets) Fill(s.rect, Road);
+            foreach (var a in data.alleys) Fill(a.rect, Alley);
             var marked = new HashSet<int>();
             foreach (var r in data.interiors) if (!string.IsNullOrEmpty(r.marker)) marked.Add(r.building);
             for (int i = 0; i < data.buildings.Length; i++)
             {
                 var house = data.buildings[i];
-                Fill(house.rect, UiKit.Hex("1d1712"));
-                Fill(house.rect, UiKit.Hex(house.facade == "steel" ? "6b6e74" : marked.Contains(i) ? "6a3a24" : "33291f"), 1);
+                Fill(house.rect, Edge);
+                Fill(house.rect, house.facade == "steel" ? Steel : marked.Contains(i) ? Marked : House, 1);
             }
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "Ward map" };
-            t.SetPixels32(px);
+            return px;
+        }
+
+        void Hang()
+        {
+            var t = new Texture2D(Wide, High, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "City map" };
+            t.SetPixels32(painting.Result);
             t.Apply(false, true);
-            return t;
+            map.texture = t;
+            map.enabled = true;
+            painting = null;
         }
 
         Vector2 ToMap(Vector2 p) => Vector2.one * Size * .5f + (p - centre) / zoom;
@@ -92,7 +110,9 @@ namespace Chicago
 
         public void Update(Vector2 at, float heading, float speed, float dt)
         {
+            if (painting is { IsCompleted: true }) Hang();
             centre = at;
+            here = city.At(at);
             zoom = Mathf.Lerp(zoom, Mathf.Lerp(ZoomFoot, ZoomFast, Mathf.Clamp01(speed)), 1f - Mathf.Exp(-dt * 2f));
             Rect b = data.bounds;
             Vector2 span = Vector2.one * Size * zoom, corner = centre - span * .5f;
@@ -106,7 +126,9 @@ namespace Chicago
         void Pin(Place p)
         {
             Vector2 at = ToMap(p.Pos), mid = Vector2.one * Size * .5f, half = mid - new Vector2(Border + Icon * .5f, Border + Icon * .5f), d = at - mid;
-            bool on = Mathf.Abs(d.x) <= half.x && Mathf.Abs(d.y) <= half.y;
+            bool on = Mathf.Abs(d.x) <= half.x && Mathf.Abs(d.y) <= half.y, show = on || p.District == here;   // the rim points only to this quarter's places
+            if (p.Image.enabled != show) p.Image.enabled = show;
+            if (!show) return;
             if (!on) at = mid + d * Mathf.Min(1f, Mathf.Min(Mathf.Abs(d.x) > .001f ? half.x / Mathf.Abs(d.x) : 1f, Mathf.Abs(d.y) > .001f ? half.y / Mathf.Abs(d.y) : 1f));
             Put(p.Image.rectTransform, at);
             p.Image.rectTransform.localScale = Vector3.one * (on ? 1f : .8f);
@@ -117,6 +139,7 @@ namespace Chicago
         {
             Rect r = s.Data.rect;
             bool seen = r.Overlaps(new Rect(corner, span));
+            if (!seen) { if (s.Label.enabled) s.Label.enabled = false; return; }
             Vector2 at;
             if (s.Flat)
             {

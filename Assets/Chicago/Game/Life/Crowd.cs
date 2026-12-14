@@ -19,14 +19,20 @@ namespace Chicago
         /// <summary>The list of people changed since this was last looked at.</summary>
         public bool Changed = true;
         readonly DistrictData data;
+        readonly Rect home;
+        readonly System.Random rng = new(1933);
         readonly Transform parent;
         readonly Queue<Person> spare = new();
+        /// <summary>Bodies waiting for somebody to wear them.</summary>
+        public int Spare => spare.Count;
         Pedestrian[] bodies = new Pedestrian[0];
         Rect view;
         float minute;
 
-        public Crowd(DistrictData data, Transform parent)
+        /// <param name="home">The ward the development figures count people in.</param>
+        public Crowd(DistrictData data, Rect home, Transform parent)
         {
+            this.home = home;
             this.data = data;
             this.parent = parent;
             Residents = new Residents(data) { CameOut = CameOut, Dismiss = Dismiss };
@@ -41,7 +47,7 @@ namespace Chicago
         {
             while (People.Count > 0) PutAway(People[^1]);
             Residents.Scale = Stress.People > 0 ? Stress.People / Mathf.Max(.5f, Residents.Natural(Map.Grow(view, Near), minute, rain))
-                : Stress.Ward > 0 ? Stress.Ward / Mathf.Max(.5f, Residents.Natural(data.bounds, minute, rain)) : 1f;
+                : Stress.Ward > 0 ? Stress.Ward / Mathf.Max(.5f, Residents.Natural(home, minute, rain)) : 1f;
             bodies = new Pedestrian[0];   // nobody has a body until everybody has a place
             Residents.Begin(view, minute, rain, danny);
             bodies = new Pedestrian[Residents.People.Count];
@@ -87,6 +93,7 @@ namespace Chicago
             var c = all[i];
             if (c.Doing is not (Doing.Walking or Doing.Standing)) return;
             var lead = Make(i, c, door);
+            if (c.Gait is not (Gait.Stand or Gait.Carry) && lead.Brain.Route == data.crowd_lanes[c.Lane].points) lead.Brain.Turn = at => Turn(i, at);
             if (c.Partner < 0) return;
             var other = all[c.Partner];
             if (other.Doing != Doing.ArmInArm) return;
@@ -136,6 +143,30 @@ namespace Chicago
             People.Add(p);
             Changed = true;
             return p;
+        }
+
+        /// <summary>Somebody in the flesh passes a crossing to another quarter: do they take it? Their arm goes with them.</summary>
+        (Vector2[], int, int)? Turn(int i, int at)
+        {
+            var people = Residents.People;
+            var all = people.All;
+            var c = all[i];
+            int from = people.Lanes.Start[c.Lane], last = people.Lanes.Count(c.Lane) - 1;
+            if (at > last) return null;
+            int to = people.Turns[from + at];
+            if (to < 0 || (at != 0 && at != last && rng.NextDouble() > Population.Crossing)) return null;
+            var (lane, k) = people.Place(to);
+            int end = people.Lanes.Count(lane) - 1, dir = k == 0 ? 1 : k == end ? -1 : rng.Next(2) * 2 - 1;
+            Over(i);
+            if (c.Partner >= 0) Over(c.Partner);
+            return (data.crowd_lanes[lane].points, k, dir);
+
+            void Over(int who)
+            {
+                var o = all[who];
+                (o.Lane, o.Lo, o.Hi, o.At, o.Dir) = (lane, 0, end, k, (sbyte)dir);
+                all[who] = o;
+            }
         }
 
         void PutAway(Pedestrian p)
@@ -207,6 +238,7 @@ namespace Chicago
             int door = Residents.DoorNear(p.Body.Pos, minute, 160f);
             if (door < 0) return false;
             p.Visit = data.crowd_doors[door].pos;
+            p.Brain.Turn = null;
             p.Brain.Route = new[] { p.Body.Pos, p.Visit.Value };
             p.Brain.Index = p.Brain.Dir = 1;
             return true;

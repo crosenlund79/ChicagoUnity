@@ -23,6 +23,11 @@ namespace Chicago
         public Dictionary<string, int> Hurt;
         public List<CarState> Cars = new();
         public List<string> Met = new(), Away = new();
+        // since U002, the whole city; a save from before has none of these
+        public string District, Room;
+        public float? Rain, Fog;
+        /// <summary>Rooms whose lights are off, and the streets' own people who fell tonight.</summary>
+        public List<string> Dark = new(), Fallen = new();
 
         static string folder;
         public static string Folder { get => folder ?? Path.Combine(Application.persistentDataPath, "saves"); set => folder = value; }

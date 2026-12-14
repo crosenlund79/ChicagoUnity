@@ -15,6 +15,8 @@ namespace Chicago
         public Pedestrian Pair;         // the other half of a couple: they leave together
         /// <summary>Which resident this is (the crowd's people).</summary>
         public int Citizen = -1;
+        /// <summary>Not seen again tonight.</summary>
+        public bool Lost;
         readonly Vector2 start;
         readonly WalkerData spec;
         readonly int seed;
@@ -48,6 +50,7 @@ namespace Chicago
         /// <summary>A new night: another passer-by walks this way if this one was hurt.</summary>
         public void Reset()
         {
+            Lost = false;
             NewBrain(Brain.Route);
             Body.Revive();
             Body.Place(start, spec.face ?? 0);

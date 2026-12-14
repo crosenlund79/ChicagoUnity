@@ -28,6 +28,8 @@ namespace Chicago.Simulation
         public Vector2? Spot;
         public Vector2 Face;
         public bool Carrying;
+        /// <summary>At a point of the route: another route to go on by (and from where, and which way), or null to walk on.</summary>
+        public Func<int, (Vector2[] route, int index, int dir)?> Turn;
 
         readonly System.Random rng;
         readonly float phase;
@@ -175,6 +177,11 @@ namespace Chicago.Simulation
             Vector2 target = Route[Index];
             if ((me - target).magnitude < 6f)
             {
+                if (Turn?.Invoke(Index) is { } over)
+                {
+                    (Route, Index, Dir) = over;
+                    return new Intent { Dir = (Route[Index] - me).normalized, Speed = Pace(Kind), Look = Route[Index] };
+                }
                 int next = Index + Dir;
                 if (next < 0 || next >= Route.Length)
                 {

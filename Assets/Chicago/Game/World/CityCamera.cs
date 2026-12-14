@@ -8,6 +8,9 @@ namespace Chicago
     {
         const float EyeHeight = 950f, FootZoom = 1.2f, CarSlow = 1.12f, CarFast = .9f, Follow = 7f, LookTime = .32f, MaxLook = 190f, ZoomRate = 1.6f;
 
+        /// <summary>North-west of this nothing is built: no district has ground there.</summary>
+        static readonly Vector2 Corner = new(-1700f, -1300f);
+
         public readonly Camera Camera;
         readonly Rect bounds;
         Vector2 look, at;
@@ -43,6 +46,9 @@ namespace Chicago
             Vector2 half = Size * .5f, p = at;
             p.x = Mathf.Clamp(p.x, bounds.xMin + half.x, Mathf.Max(bounds.xMin + half.x, bounds.xMax - half.x));
             p.y = Mathf.Clamp(p.y, bounds.yMin + half.y, Mathf.Max(bounds.yMin + half.y, bounds.yMax - half.y));
+            // the one corner of the city's rectangle where there is no city: the view slides off it
+            Vector2 into = Corner - (p - half);
+            if (into.x > 0 && into.y > 0) p.y += Mathf.Min(into.x * 2f, into.y);
             if (shake > 0) p += new Vector2(Mathf.PerlinNoise(Time.time * 31f, 0) - .5f, Mathf.PerlinNoise(0, Time.time * 31f) - .5f) * shake;
             Eye = p;
             Camera.orthographicSize = half.y * Map.Unit;

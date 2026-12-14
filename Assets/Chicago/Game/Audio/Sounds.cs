@@ -46,6 +46,7 @@ namespace Chicago
             speech = Flat("Speech");
             speech.ignoreListenerPause = true;
             host.StartCoroutine(LoadCustom());
+            host.StartCoroutine(Warm());
         }
 
         public static float Gain(float db) => db <= -60f ? 0 : Mathf.Pow(10f, db / 20f);
@@ -56,6 +57,34 @@ namespace Chicago
         {
             if (clips.TryGetValue(name, out var c)) return c;
             return clips[name] = Resources.Load<AudioClip>("Audio/" + name);
+        }
+
+        static readonly string[] Short =
+        {
+            "cues/light_switch", "fight/punch_landed", "fx/el_train", "house/footsteps", "places/bottles", "places/crate_down", "places/door", "places/register", "places/shop_bell",
+            "vehicles/door", "vehicles/engine_load", "vehicles/engine_loop", "vehicles/impact_car", "vehicles/impact_wall", "vehicles/tire_squeal", "weather/thunder_near", "weather/thunder_far",
+            "ambience/horn", "ambience/foghorn", "ambience/clatter", "ambience/alley", "ambience/river", "ambience/downpour", "ambience/gaming_room", "music/paradise_band", "music/copper_owl_jazz",
+            "zone/commercial_shutter", "zone/commercial_cart", "zone/industrial_clank", "zone/industrial_steam", "zone/industrial_whistle", "zone/waterfront_horn", "zone/waterfront_splash",
+            "zone/nightlife_laugh", "zone/nightlife_taxi", "zone/railway_whistle", "zone/railway_couplings"
+        };
+
+        /// <summary>The sounds of the street, read ahead while the front page is up.</summary>
+        IEnumerator Warm()
+        {
+            var names = new List<string>(Short);
+            foreach (var z in new[] { "residential", "commercial", "industrial", "waterfront", "nightlife" }) { names.Add($"ambience/zone_{z}_night"); if (z != "nightlife") names.Add($"ambience/zone_{z}_day"); }
+            foreach (var z in new[] { "dog_barking", "windows_slam", "radio_playing" }) for (int i = 1; i <= 4; i++) names.Add($"zone/{z}_{i}");
+            names.AddRange(new[] { "ambience/zone_railway", "ambience/zone_room_business", "ambience/zone_apartment" });
+            foreach (var n in names)
+            {
+                if (clips.ContainsKey(n)) continue;
+                var request = Resources.LoadAsync<AudioClip>("Audio/" + n);
+                yield return request;
+                var clip = request.asset as AudioClip;
+                if (clip == null) continue;
+                if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+                if (!clips.ContainsKey(n)) clips[n] = clip;
+            }
         }
 
         /// <summary>The user's own recordings, read once at the start.</summary>

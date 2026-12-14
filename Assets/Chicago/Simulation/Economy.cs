@@ -189,6 +189,19 @@ namespace Chicago.Simulation
         public Dictionary<string, string> Paid = new();
         public Dictionary<string, Loan> Loans = new();
 
+        /// <summary>What can be had only so often in a night: cups of coffee, dances, a box from the pawnbroker.</summary>
+        public Dictionary<string, int> Tonight = new();
+        public int Had(string what) => Tonight.TryGetValue(what, out int n) ? n : 0;
+
+        /// <summary>Pays for something that may be had so many times a night; false when the money or the night will not stretch.</summary>
+        public bool Buy(string what, int cents, int most)
+        {
+            if (Had(what) >= most || Money < cents) return false;
+            Money -= cents;
+            Tonight[what] = Had(what) + 1;
+            return true;
+        }
+
         public static Rackets New()
         {
             var r = new Rackets();
@@ -352,6 +365,7 @@ namespace Chicago.Simulation
             Night++;
             SoldByBarber = BoughtByBar = 0;
             Paid.Clear();
+            Tonight.Clear();
             foreach (var b in Town) b.CloseDay();
             NightDone = 0;
             Boss.EndNight(Town, Night);

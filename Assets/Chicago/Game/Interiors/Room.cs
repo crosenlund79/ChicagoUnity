@@ -19,41 +19,71 @@ namespace Chicago
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         public readonly InteriorData Data;
+        /// <summary>The street door's record, for an ordinary building; null for the places with a name of their own.</summary>
+        public readonly RoomRecord Record;
         public readonly Dictionary<string, Person> People = new();
         public bool Inside;
+        /// <summary>Somebody has switched the lights off.</summary>
+        public bool Dark;
+        /// <summary>Solid and peopled: false for a storey Danny is not on.</summary>
+        public bool Here { get; private set; } = true;
         public float Alpha { get; private set; } = -1f;
-        readonly Transform root;
-        readonly List<MeshRenderer> host, own;
+        public bool Built => step > Data.people.Length;
+        readonly Transform root, solids;
+        readonly List<MeshRenderer> own = new();
         readonly List<SpriteRenderer> sprites = new();
         readonly List<Leaf> leaves = new();
         readonly MaterialPropertyBlock block = new();
-        readonly MaterialPropertyBlock hostBlock = new();
+        readonly BuildingData building;
+        int step;
 
-        public Room(InteriorData data, CityView city, Transform parent)
+        /// <param name="others">Rooms that share the building: where they are it is not solid.</param>
+        public Room(InteriorData data, RoomRecord record, BuildingData building, List<Rect> others, Transform parent)
         {
             Data = data;
+            Record = record;
+            this.building = building;
             root = new GameObject("Room " + data.id).transform;
             root.SetParent(parent, false);
-            host = city.Hosts[data.building];
-            var solids = new GameObject("Solids").transform;
-            solids.SetParent(parent, false);
-            foreach (var b in SolidBoxes()) CityView.Box(solids, b.center, b.size);
+            solids = new GameObject("Solids").transform;
+            solids.SetParent(root, false);
+            foreach (var b in SolidBoxes(others)) CityView.Box(solids, b.center, b.size);
             foreach (var f in data.furniture)
                 if (f.box != null) CityView.Box(solids, f.pos, f.box.Value, f.rot);
                 else if (f.radius > 0) CityView.Circle(solids, f.pos, f.radius.Value);
-            own = Build(city.Data.buildings[data.building]);
-            DoorLights(city, parent);
-            foreach (var p in data.people)
+        }
+
+        /// <summary>Another piece of it made ready: the walls and furniture first, then the people one by one.</summary>
+        public void BuildOn()
+        {
+            if (Built) return;
+            if (step == 0) { Furnish(); Fade(0); }
+            else if (step <= Data.people.Length)
             {
-                int seed = (data.id + p.id).GetHashCode();
+                var p = Data.people[step - 1];
+                int seed = (Data.id + p.id).GetHashCode();
                 var w = new Person(root, p.id, p.look, Appearances.Pick(p.look, p.id, seed), seed);
-                foreach (var f in data.furniture)
+                foreach (var f in Data.furniture)
                     if (Seats.Contains(f.kind.Substring(f.kind.LastIndexOf('/') + 1)) && (f.pos - p.pos).magnitude < 10f) w.Seated = true;
                 w.Place(p.pos, p.facing);
+                w.Alpha = Alpha;
+                w.Solid = Here;
+                w.Show(false);
                 People[p.id] = w;
             }
-            Fade(0);
+            step++;
         }
+
+        /// <summary>Danny is on this storey, or on another one of the same building.</summary>
+        public void SetHere(bool on)
+        {
+            if (Here == on) return;
+            Here = on;
+            solids.gameObject.SetActive(on);
+            foreach (var p in People.Values) p.Solid = on;
+        }
+
+        public void Destroy() => MeshBatch.Destroy(root);
 
         // ------------------------------------------------------------------ shape
 
@@ -97,25 +127,37 @@ namespace Chicago
         }
 
         /// <summary>The walls, and whatever part of the building the room does not use.</summary>
-        List<Rect> SolidBoxes()
+        List<Rect> SolidBoxes(List<Rect> others)
         {
             var list = WallBoxes();
-            Rect b = Data.building_rect, r = Data.room;
-            if (r.yMin > b.yMin) list.Add(Rect.MinMaxRect(b.xMin, b.yMin, b.xMax, r.yMin));
-            if (r.yMax < b.yMax) list.Add(Rect.MinMaxRect(b.xMin, r.yMax, b.xMax, b.yMax));
-            if (r.xMin > b.xMin) list.Add(Rect.MinMaxRect(b.xMin, r.yMin, r.xMin, r.yMax));
-            if (r.xMax < b.xMax) list.Add(Rect.MinMaxRect(r.xMax, r.yMin, b.xMax, r.yMax));
+            if (others == null) return list;   // another room of the building has seen to it
+            var left = new List<Rect> { Data.building_rect };
+            foreach (var r in others)
+                for (int i = left.Count - 1; i >= 0; i--)
+                {
+                    Rect b = left[i];
+                    if (!b.Overlaps(r)) continue;
+                    left.RemoveAt(i);
+                    float y0 = Mathf.Max(b.yMin, r.yMin), y1 = Mathf.Min(b.yMax, r.yMax);
+                    if (r.yMin > b.yMin) left.Add(Rect.MinMaxRect(b.xMin, b.yMin, b.xMax, r.yMin));
+                    if (r.yMax < b.yMax) left.Add(Rect.MinMaxRect(b.xMin, r.yMax, b.xMax, b.yMax));
+                    if (r.xMin > b.xMin) left.Add(Rect.MinMaxRect(b.xMin, y0, r.xMin, y1));
+                    if (r.xMax < b.xMax) left.Add(Rect.MinMaxRect(r.xMax, y0, b.xMax, y1));
+                }
+            list.AddRange(left);
             return list;
         }
-
-        public Vector2 DoorCentre(DoorData d)
+        public static Vector2 DoorCentre(InteriorData data, DoorData d)
         {
-            Rect r = Data.room;
+            Rect r = data.room;
             if (d.side.y < 0) return new Vector2(d.at, r.yMin + Wall * .5f);
             if (d.side.y > 0) return new Vector2(d.at, r.yMax - Wall * .5f);
             return new Vector2(d.side.x < 0 ? r.xMin + Wall * .5f : r.xMax - Wall * .5f, d.at);
         }
 
+        public static Vector2 Outside(InteriorData data, DoorData d, float by) => DoorCentre(data, d) + d.side * (Wall * .5f + by);
+
+        public Vector2 DoorCentre(DoorData d) => DoorCentre(Data, d);
         public Vector2 Outside(DoorData d, float by) => DoorCentre(d) + d.side * (Wall * .5f + by);
         public Vector2 InsideOf(DoorData d, float by) => DoorCentre(d) - d.side * (Wall * .5f + by);
 
@@ -137,22 +179,21 @@ namespace Chicago
 
         static Vector2[] Corners(Rect r) => new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax) };
 
-        List<MeshRenderer> Build(BuildingData building)
+        void Furnish()
         {
             var batch = new MeshBatch();
             float[] flat = { 0, 0, 0, 0 };
-            string own = Data.id;
-            Material M(string tex, Lit lit = Lit.Street, bool add = false) => Art.World(tex ?? "", tex == null ? Texture2D.whiteTexture : Art.Texture(tex), lit, Glow.Always, add, false, own);
-            void Fill(Rect r, int order, Color c) => batch.Quad(M(null), order, root, Corners(r), flat, null, new[] { c });
+            Look M(string tex, Lit lit = Lit.Street, bool add = false) => new(tex, lit, Glow.Always, add);
+            void Fill(Rect r, int order, Color c) => batch.Quad(M(null), order, Corners(r), flat, null, new[] { c });
 
             // the building cut open: its roof's material, dark, with the room in it
             var c = Corners(building.rect);
-            batch.Quad(M(building.roof), Z.Order(Z.Decal, 5), root, c, flat, System.Array.ConvertAll(c, p => p / 256f), new[] { building.tint * new Color(.62f, .62f, .7f) });
+            batch.Quad(M(building.roof), Z.Order(Z.Decal, 5), c, flat, System.Array.ConvertAll(c, p => p / 256f), new[] { building.tint * new Color(.62f, .62f, .7f) });
             Fill(Map.Grow(building.rect, 0), Z.Order(Z.Decal, 6), new Color(.085f, .07f, .065f, .35f));
             Rect inner = Map.Grow(Data.room, -Wall * .5f);
             float tile = Art.Spec(Data.floor)?.tile_world_size ?? 128f;
             var f = Corners(inner);
-            batch.Quad(M(Data.floor), Z.Order(Z.Decal + 1, 10), root, f, flat, System.Array.ConvertAll(f, p => p / tile), new[] { Color.white });
+            batch.Quad(M(Data.floor), Z.Order(Z.Decal + 1, 10), f, flat, System.Array.ConvertAll(f, p => p / tile), new[] { Color.white });
             Color dark = new(0, 0, 0, .55f), clear = new(0, 0, 0, 0);
             foreach (var box in WallBoxes())
             {
@@ -161,25 +202,29 @@ namespace Chicago
                 for (int i = 0; i < 4; i++)
                 {
                     int j = (i + 1) % 4;
-                    batch.Quad(M(null, Lit.Unlit), Z.Order(Z.Decal + 2, 10), root, new[] { a[i], a[j], o[j], o[i] }, flat, null, new[] { dark, dark, clear, clear });
+                    batch.Quad(M(null, Lit.Unlit), Z.Order(Z.Decal + 2, 10), new[] { a[i], a[j], o[j], o[i] }, flat, null, new[] { dark, dark, clear, clear });
                 }
                 Fill(box, Z.Order(Z.Prop + 4), new Color(.42f, .33f, .26f));
                 Fill(Map.Grow(box, -1f), Z.Order(Z.Prop + 4, 1), new Color(.17f, .13f, .11f));
             }
             foreach (var l in Data.lamps)
-                batch.Sprite(M("fx/glow", Lit.Unlit, true), Z.Order(Z.RaisedGlow), root, l.pos, Vector2.one * 70f, 0, 0, new Color(l.color.r, l.color.g, l.color.b, .35f));
+                batch.Sprite(M("fx/glow", Lit.Unlit, true), Z.Order(Z.RaisedGlow), l.pos, Vector2.one * 70f, 0, 0, new Color(l.color.r, l.color.g, l.color.b, .35f));
             foreach (var item in Data.furniture)
-                batch.Sprite(M(item.kind), Z.Order(Z.Prop + item.z), root, item.pos, Art.Size(item.kind), item.rot, 0, Color.white);
+                batch.Sprite(M(item.kind), Z.Order(Z.Prop + item.z), item.pos, Art.Size(item.kind), item.rot, 0, Color.white);
 
-            foreach (var d in Data.doors) Door(DoorCentre(d), d.side, d.width, !d.inner);   // the rooms behind stay shut for now
+            foreach (var d in Data.doors) Door(DoorCentre(d), d.side, d.width, true);
             foreach (var p in Data.partitions)
             {
                 bool across = Mathf.Abs(p.a.y - p.b.y) < .01f;
                 Vector2 side = across ? new Vector2(0, 1) : new Vector2(1, 0);
                 if (p.door_at != null) Door(across ? new Vector2(p.door_at.Value, p.a.y) : new Vector2(p.a.x, p.door_at.Value), side, p.door_width, true);
-                if (p.shut_at != null) Door(across ? new Vector2(p.shut_at.Value, p.a.y) : new Vector2(p.a.x, p.shut_at.Value), side, p.door_width, false);
+                if (p.shut_at == null) continue;
+                // (the hotel's upper floor kept the numbers of another street in the original: those doors go in the middle)
+                float from = across ? Mathf.Min(p.a.x, p.b.x) : Mathf.Min(p.a.y, p.b.y), to = across ? Mathf.Max(p.a.x, p.b.x) : Mathf.Max(p.a.y, p.b.y);
+                float shut = p.shut_at.Value >= from && p.shut_at.Value <= to ? p.shut_at.Value : (from + to) * .5f;
+                Door(across ? new Vector2(shut, p.a.y) : new Vector2(p.a.x, shut), side, p.door_width, false);
             }
-            return batch.Build();
+            own.AddRange(batch.Build(root));
         }
 
         /// <summary>A leaf hung at one end of the gap, swinging into the room.</summary>
@@ -197,17 +242,6 @@ namespace Chicago
             if (swings) leaves.Add(new Leaf { Node = pivot, Closed = closed, Open = MapMath.Angle(-side), At = centre });
         }
 
-        /// <summary>Warm light on the pavement before every door one can walk through.</summary>
-        void DoorLights(CityView city, Transform parent)
-        {
-            var batch = new MeshBatch();
-            foreach (var d in Data.doors)
-                if (!d.inner)
-                    batch.Sprite(Art.World("fx/glow", Lit.Unlit, Glow.Lamps, true), Z.Order(Z.LightPool, 1), parent, Outside(d, 16f), new Vector2(d.width * 3f, 64f),
-                        MapMath.Angle(MapMath.Orthogonal(d.side)), 0, new Color(1, .72f, .42f, .6f));
-            batch.Build();
-        }
-
         void Fade(float alpha)
         {
             if (Alpha == alpha) return;
@@ -219,18 +253,6 @@ namespace Chicago
             foreach (var p in People.Values) p.Alpha = alpha;
         }
 
-        /// <summary>The roof over this building, taken off as far as its most open room.</summary>
-        public void OpenHost(float open)
-        {
-            hostBlock.SetColor(ColorId, new Color(1, 1, 1, 1f - open));
-            foreach (var r in host)
-            {
-                r.enabled = open < 1f;
-                if (open > 0) r.SetPropertyBlock(hostBlock);
-                else r.SetPropertyBlock(null);
-            }
-        }
-
         public void Draw(CityView city, CityCamera camera, LightField light, Person danny, float dt, bool atOnce)
         {
             float target = Inside ? 1f : 0f;
@@ -240,7 +262,7 @@ namespace Chicago
                 foreach (var p in People.Values) p.Show(false);
                 return;
             }
-            foreach (var l in Data.lamps) light.Add(l.pos, l.radius, l.color, l.energy * Alpha);
+            foreach (var l in Data.lamps) light.Add(l.pos, l.radius, l.color, l.energy * Alpha * (Dark ? .22f : 1f));
             foreach (var p in People.Values) { p.Show(true); p.Draw(city, camera, light); }
             foreach (var d in leaves)
             {
@@ -256,12 +278,12 @@ namespace Chicago
         public void Face(string id, Vector2? at)
         {
             foreach (var p in Data.people)
-                People[p.id].AimPoint = p.id == id && at != null ? at.Value : p.pos + MapMath.FromAngle(p.facing) * 50f;
+                if (People.TryGetValue(p.id, out var w)) w.AimPoint = p.id == id && at != null ? at.Value : p.pos + MapMath.FromAngle(p.facing) * 50f;
         }
 
         public void ResetPeople()
         {
-            foreach (var p in Data.people) { People[p.id].Revive(); People[p.id].Place(p.pos, p.facing); }
+            foreach (var p in Data.people) if (People.TryGetValue(p.id, out var w)) { w.Revive(); w.Place(p.pos, p.facing); }
         }
     }
 }

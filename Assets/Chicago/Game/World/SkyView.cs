@@ -50,7 +50,6 @@ namespace Chicago
             steam = new DynamicQuads(parent, "Steam", Art.World("fx/steam", Lit.Street), Z.Order(Z.Steam));
             smoke = new DynamicQuads(parent, "Chimney smoke", Art.World("fx/steam", Lit.Roof), Z.Order(Z.Smoke));
             mist = new DynamicQuads(parent, "Mist", Art.World("fx/glow", Lit.Unlit), Z.Order(Z.Mist));
-            for (int i = 0; i < 60; i++) Puffs(.15f);
         }
 
         public void Lightning(bool near) => flash = near ? 1f : .55f;
@@ -76,10 +75,8 @@ namespace Chicago
             Color fog = Color.Lerp(new Color(.66f, .7f, .78f), new Color(.88f, .89f, .9f), Daylight);
             Shader.SetGlobalVector(FogId, new Vector4(fog.r, fog.g, fog.b, weather.Fog));
             Shader.SetGlobalFloat(FogTimeId, time);
-            foreach (var r in city.Fog) r.enabled = weather.Fog > .01f;
-            foreach (var r in city.FogFeet) r.enabled = weather.Fog > .01f;
-            float shade = DayLight.ShadowAlpha(Daylight, cloud);
-            foreach (var r in city.Shadows) r.sharedMaterial.SetColor("_Color", new Color(1, 1, 1, shade));
+            city.SetFog(weather.Fog > .01f);
+            CityView.SetShade(DayLight.ShadowAlpha(Daylight, cloud));
 
             Rain(cam, dt);
             float keep = Mathf.Lerp(.1f, .9f, MapMath.Smooth(0, 1, Daylight));
@@ -87,6 +84,14 @@ namespace Chicago
             Shader.SetGlobalFloat(VignetteId, 1f - .8f * Daylight);
 
             Reflections(cam, view);
+            if (city.Jumped)
+            {
+                // elsewhere at once: the chimneys there have been smoking all along
+                city.Jumped = false;
+                steamPuffs.Clear();
+                smokePuffs.Clear();
+                for (int i = 0; i < 40; i++) Puffs(.15f);
+            }
             Puffs(dt);
             DrawPuffs(cam, view);
             Mist(cam.Eye);
@@ -115,7 +120,8 @@ namespace Chicago
         {
             Rect near = Map.Grow(view, 120f);
             float alpha = .5f + .35f * weather.Rain;
-            foreach (var p in city.Data.lamps)
+            foreach (var cell in city.Standing)
+            foreach (var p in cell.Lamps)
             {
                 if (!near.Contains(p)) continue;
                 Vector2 mirror = cam.Project(p, -CityView.LampHeight * 2.2f), d = mirror - p;
@@ -129,19 +135,32 @@ namespace Chicago
 
         void Puffs(float dt)
         {
-            steamDue += dt * 4f * city.Data.steam_vents.Length;
+            int vents = 0;
+            float stacks = 0;
+            foreach (var c in city.Standing) { vents += c.Vents.Count; foreach (var k in c.Smoke) stacks += k.Rate; }
+            steamDue += dt * 4f * vents;
             while (steamDue > 1f)
             {
                 steamDue--;
-                Vector2 vent = city.Data.steam_vents[rng.Next(city.Data.steam_vents.Length)];
-                steamPuffs.Add(New(vent + MapMath.FromAngle(R(0, 6.28f)) * R(0, 7), new Vector2(1, -.35f), R(10, 22), 4.5f, R(.3f, .55f), 0));
+                int n = rng.Next(vents);
+                foreach (var c in city.Standing)
+                {
+                    if (n >= c.Vents.Count) { n -= c.Vents.Count; continue; }
+                    steamPuffs.Add(New(c.Vents[n] + MapMath.FromAngle(R(0, 6.28f)) * R(0, 7), new Vector2(1, -.35f), R(10, 22), 4.5f, R(.3f, .55f), 0));
+                    break;
+                }
             }
-            smokeDue += dt * 1.17f * city.Chimneys.Count;
-            while (smokeDue > 1f && city.Chimneys.Count > 0)
+            smokeDue += dt * stacks;
+            while (smokeDue > 1f)
             {
                 smokeDue--;
-                var (pos, height) = city.Chimneys[rng.Next(city.Chimneys.Count)];
-                smokePuffs.Add(New(pos + MapMath.FromAngle(R(0, 6.28f)) * R(0, 7), new Vector2(1, -.2f), R(4, 9), 6f, R(.3f, .5f), height));
+                float n = R(0, stacks);
+                foreach (var c in city.Standing)
+                    foreach (var k in c.Smoke)
+                    {
+                        if (n >= 0 && n < k.Rate) smokePuffs.Add(New(k.Pos + MapMath.FromAngle(R(0, 6.28f)) * R(0, 7), new Vector2(1, -.2f), R(4, 9), 6f, R(.3f, .5f) * k.Size, k.Height));
+                        n -= k.Rate;
+                    }
             }
             Age(steamPuffs, dt);
             Age(smokePuffs, dt);

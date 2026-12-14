@@ -13,12 +13,13 @@ namespace Chicago
 
         const float MphPerPx = .168f;
         const string HelpText = "ON FOOT\nW A S D   walk      Shift   run\nMouse   aim\n1   draw the .45, or put it away      0   put it away\nLeft click   shoot (gun drawn)      R   reload\n" +
-                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n\nF1   this card      Esc   the menu";
+                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n\nM   the city map\nF1   this card      Esc   the menu";
 
         public readonly Canvas Canvas;
         readonly RectTransform play;
         readonly Minimap minimap;
-        readonly Text place, purse, clock, tired, prompt, car, gun, notice, speaker, line, card, subtitle, skip;
+        DistrictData quarter;
+        readonly Text district, place, purse, clock, tired, prompt, car, gun, notice, speaker, line, card, subtitle, skip;
         readonly RectTransform top, promptPanel, carPanel, gunPanel, helpPanel, talkPanel, crosshair, bars;
         readonly Image cardBack, upperBar, lowerBar, dark;
         readonly Button[] answers = new Button[4];
@@ -30,15 +31,15 @@ namespace Chicago
         public bool Talking => talkPanel.gameObject.activeSelf;
         public bool Covered => cardLeft > .6f;
 
-        public Hud(Transform parent, DistrictData data)
+        public Hud(Transform parent, City city)
         {
             Canvas = UiKit.Canvas(parent, "HUD", 10, true);
             var root = play = UiKit.Node(Canvas.transform, "Play").Fill();
             bubbleLayer = UiKit.Node(root, "Overheard").Fill();
-            minimap = new Minimap(root, data);
+            minimap = new Minimap(root, city);
 
             top = UiKit.Panel(root, "Place", -2).At(new Vector2(0, 1), new Vector2(18, 16));
-            UiKit.Label(top, data.name.ToUpperInvariant(), 13, UiKit.Copper);
+            district = UiKit.Label(top, "", 13, UiKit.Copper);
             place = UiKit.Label(top, "", 21, UiKit.Cream);
             purse = UiKit.Label(top, "", 16, UiKit.Dim);
 
@@ -106,8 +107,9 @@ namespace Chicago
         bool Changed(int what, int now) { if (shown[what] == now) return false; shown[what] = now; return true; }
         static void Show(Component c, bool on) { if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
 
-        public void Refresh(Player player, Rackets rackets, GameClock time, string where, string promptText, Vector2 mouse, CityCamera camera, float dt)
+        public void Refresh(DistrictData here, Player player, Rackets rackets, GameClock time, string where, string promptText, Vector2 mouse, CityCamera camera, float dt)
         {
+            if (here != quarter) { quarter = here; district.text = here.name.ToUpperInvariant(); }
             Set(place, where);
             // words are put together only when what they say has changed
             if (Changed(0, HashCode.Combine(rackets.Money, rackets.Bottles, rackets.Held))) Set(purse, Purse(rackets));
@@ -151,8 +153,7 @@ namespace Chicago
             Show(talkPanel, page != null);
             if (page == null) return;
             speaker.text = page.Speaker.ToUpperInvariant();
-            bool told = page.Speaker is "Your bed" or "The photographs" or "The Tribune";   // described, not spoken
-            line.text = told ? page.Text : "“" + page.Text + "”";
+            line.text = page.Told ? page.Text : "“" + page.Text + "”";
             for (int i = 0; i < answers.Length; i++)
             {
                 Show(answers[i], i < page.Choices.Count);

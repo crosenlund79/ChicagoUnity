@@ -136,3 +136,9 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Purchased Unity Asset Store packages: licensed, never to be published (this repository is public)
+/[Aa]ssets/Fadnn - Moduler 1920s Buildings Pack/
+/[Aa]ssets/Fadnn - Moduler 1920s Buildings Pack.meta
+/[Aa]ssets/Plugins/AllIn1Assets/
+/[Aa]ssets/Plugins/AllIn1Assets.meta

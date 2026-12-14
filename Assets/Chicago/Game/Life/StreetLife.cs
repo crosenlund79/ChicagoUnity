@@ -16,7 +16,7 @@ namespace Chicago
 
         const float Recount = 2f, Margin = 140f;
         /// <summary>People out of sight live in steps of this many.</summary>
-        const int Slow = 4;
+        const int Slow = 4, Slower = 8;
 
         public readonly List<Pedestrian> Walkers = new(), Locals = new();
         public readonly Crowd Crowd;
@@ -40,15 +40,15 @@ namespace Chicago
         int step;
         public Rect View;
 
-        public StreetLife(DistrictData data, Transform parent, Dictionary<string, VehicleData> vehicles, List<Car> parked, Person danny)
+        public StreetLife(City city, Transform parent, Dictionary<string, VehicleData> vehicles, List<Car> parked, Person danny)
         {
-            this.data = data;
+            data = city.All;
             this.parent = parent;
             this.parked = parked;
             this.danny = danny;
             blocked = new ObstacleMap(data.bounds);
-            Crowd = new Crowd(data, parent);
-            Flow = new TrafficFlow(data, parent, vehicles);
+            Crowd = new Crowd(data, city.Riverside.bounds, parent);
+            Flow = new TrafficFlow(data, city.Riverside.drive_loops.Length, parent, vehicles);
             int seed = 101;
             foreach (var w in data.walkers)
                 Walkers.Add(new Pedestrian(parent, w, data.walk_routes[w.route ?? 0], Along(data.walk_routes[w.route ?? 0], w.at), seed++));
@@ -126,6 +126,23 @@ namespace Chicago
         /// <summary>People who are out on the ward's streets but not near enough to have a body.</summary>
         public int Background => Mathf.Max(0, Crowd.Residents.OnStreet - Crowd.People.Count);
 
+        /// <summary>The city's own walkers and regulars who lie dead or were carried off tonight, by number.</summary>
+        public IEnumerable<string> Fallen()
+        {
+            for (int i = 0; i < Walkers.Count; i++) if (Walkers[i].Body.Down) yield return "w" + i;
+            for (int i = 0; i < Locals.Count; i++) if (Locals[i].Body.Down) yield return "l" + i;
+        }
+
+        /// <summary>Those who fell earlier tonight do not walk the streets again before the next evening.</summary>
+        public void Lose(IEnumerable<string> fallen)
+        {
+            foreach (var f in fallen)
+            {
+                var list = f.StartsWith("w") ? Walkers : Locals;
+                if (int.TryParse(f.Substring(1), out int i) && i < list.Count) { list[i].Lost = true; list[i].Body.Active = false; }
+            }
+        }
+
         /// <summary>A night begins (or a game is loaded): everyone in their place for the hour.</summary>
         public void Reset(float minute, float rain)
         {
@@ -145,11 +162,11 @@ namespace Chicago
             foreach (var p in Walkers) if (p.Body.Active) have++;
             foreach (var p in Walkers)
             {
-                if (sight.Contains(p.Body.Pos)) continue;
+                if (p.Lost || sight.Contains(p.Body.Pos)) continue;
                 if (have > want && p.Body.Active) { p.Body.Active = false; have--; }
                 else if (have < want && !p.Body.Active) { p.Reset(); p.Body.Active = true; have++; }
             }
-            foreach (var p in Locals) if (p.OutAt(clock.Minute) != p.Body.Active && !sight.Contains(p.Body.Pos)) p.Body.Active = p.OutAt(clock.Minute);
+            foreach (var p in Locals) if (!p.Lost && p.OutAt(clock.Minute) != p.Body.Active && !sight.Contains(p.Body.Pos)) p.Body.Active = p.OutAt(clock.Minute);
             foreach (var d in deliveries) if (d.Out(clock.Minute) != d.Car.Active && !sight.Contains(d.Car.Pos)) d.Car.Active = d.Out(clock.Minute);
             Flow.Count(View, clock.Minute, clock.Activity);
             Crowd.Residents.Balance(View, clock.Minute, rain, danny.Pos);
@@ -169,7 +186,7 @@ namespace Chicago
             foreach (var c in parked) Move(c);
             foreach (var c in Cars()) Move(c);
             Vector2 at = dannysCar?.Pos ?? danny.Pos;
-            Rect sight = Map.Grow(View, Residents.Hide);
+            Rect sight = Map.Grow(View, Residents.Hide), region = Map.Grow(View, 700f);
             var people = Everyone();
             for (int i = 0; i < people.Count; i++)
             {
@@ -178,8 +195,9 @@ namespace Chicago
                 float time = dt;
                 if (!sight.Contains(p.Body.Pos))
                 {
-                    if ((i + step) % Slow != 0) continue;
-                    time = dt * Slow;
+                    int every = region.Contains(p.Body.Pos) ? Slow : Slower;
+                    if ((i + step) % every != 0) continue;
+                    time = dt * every;
                 }
                 bool carried = p.Brain.Carrying;
                 p.Tick(time, movers, at, gunOut);
@@ -212,10 +230,64 @@ namespace Chicago
                 bool scared = m.Panic > 0;
                 if (scared) { m.Panic -= dt; ahead.Clear(); }
                 else blocked.Ahead(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead);
-                m.Driver.Decide(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead, c, !scared && CrossingBusy(c), out c.Steer, out c.Throttle, out c.Brake);
+                m.Driver.Decide(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead, c, !scared && CrossingBusy(m), out c.Steer, out c.Throttle, out c.Brake);
                 if (scared) { c.Throttle = true; c.Brake = false; }
+                else if (BacksUp(m, dt)) { c.Throttle = false; c.Brake = true; c.Steer = -c.Steer; }
             }
             foreach (var c in Cars()) c.Tick(dt);
+        }
+
+        /// <summary>
+        /// Two drivers at a crossing can each wait for the other for ever, or one can be shoved out of their lane and stand
+        /// against a wall. Whoever loses patience first backs up a little and makes room; nobody in a queue does.
+        /// </summary>
+        bool BacksUp(Motor m, float dt)
+        {
+            var c = m.Car;
+            m.Waited = Mathf.Abs(c.Model.ForwardSpeed) < 5f ? m.Waited + dt : 0;
+            if (m.Back <= 0 && m.Waited > 6f + m.Spec.loop % 5 + m.Spec.paint % 3 * 1.5f)
+            {
+                m.Waited = 0;
+                var other = InTheWay(c, 1f, 170f);
+                if (other == null || OffLane(m) || (other.Owner == "traffic" && other.Speed < 5f && Mathf.Abs(MapMath.AngleDifference(c.Heading, other.Heading)) > .5f)) m.Back = 1.6f;
+            }
+            if (m.Back <= 0) return false;
+            m.Back -= dt;
+            if (!Clear(c, -1f, 90f)) m.Back = 0;
+            return m.Back > 0;
+        }
+
+        static bool OffLane(Motor m)
+        {
+            var r = m.Driver.Route;
+            Vector2 from = r[(m.Driver.Next - 1 + r.Length) % r.Length];
+            return (MapMath.ClosestOnSegment(m.Car.Pos, from, r[m.Driver.Next]) - m.Car.Pos).sqrMagnitude > 8f * 8f;
+        }
+
+        static bool Crosses(Car c, Obstacle o, float way, float reach)
+        {
+            Vector2 f = MapMath.FromAngle(c.Heading) * way, rel = o.Pos - c.Pos;
+            float along = Vector2.Dot(rel, f);
+            return o.Owner != c && along > 0 && along < reach && Mathf.Abs(Vector2.Dot(rel, MapMath.Orthogonal(f))) < o.Radius + 21f;
+        }
+
+        Car InTheWay(Car c, float way, float reach)
+        {
+            Car best = null;
+            float bestD = float.MaxValue;
+            foreach (var o in ahead)
+            {
+                float d = (o.Pos - c.Pos).sqrMagnitude;
+                if (o.Owner is Car other && d < bestD && Crosses(c, o, way, reach)) { best = other; bestD = d; }
+            }
+            return best;
+        }
+
+        bool Clear(Car c, float way, float reach)
+        {
+            blocked.Ahead(c.Pos, way > 0 ? c.Heading : c.Heading + Mathf.PI, 0, ahead);
+            foreach (var o in ahead) if (Crosses(c, o, way, reach)) return false;
+            return true;
         }
 
         void Block(Car c)
@@ -227,14 +299,23 @@ namespace Chicago
             for (int k = -n; k <= n; k++) blocked.Add(c.Pos + f * k, radius, c);
         }
 
-        bool CrossingBusy(Car c)
+        /// <summary>
+        /// Somebody is driving over the crossing ahead, or comes to it at the same moment and is nearer. A driver who stands
+        /// is waited for a moment only: there may be a reason they cannot go.
+        /// </summary>
+        bool CrossingBusy(Motor m)
         {
+            var c = m.Car;
             Vector2 probe = c.Pos + MapMath.FromAngle(c.Heading) * 70f;
             foreach (var box in data.junctions)
             {
                 if (box.Contains(c.Pos) || !box.Contains(probe)) continue;
                 Rect b = Map.Grow(box, 6f);
-                foreach (var m in movers) if (m.Vel.sqrMagnitude > 64f && b.Contains(m.Pos) && (m.Pos - c.Pos).sqrMagnitude > 1f) return true;
+                foreach (var v in movers) if (v.Vel.sqrMagnitude > 64f && b.Contains(v.Pos) && (v.Pos - c.Pos).sqrMagnitude > 1f) return true;
+                float mine = (c.Pos - box.center).sqrMagnitude;
+                foreach (var o in Flow.Motors)
+                    if (o != m && o.Car != null && o.Waited < 3f && !box.Contains(o.Car.Pos) && (o.Car.Pos - box.center).sqrMagnitude < mine
+                        && box.Contains(o.Car.Pos + MapMath.FromAngle(o.Car.Heading) * 70f) && Mathf.Abs(MapMath.AngleDifference(c.Heading, o.Car.Heading)) > .5f) return true;
             }
             return false;
         }

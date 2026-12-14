@@ -17,13 +17,16 @@ namespace Chicago
     /// <summary>Where the main thread's time goes, in milliseconds since the last Take.</summary>
     public class Meter
     {
-        public static readonly Meter Step = new(), Life = new(), Draw = new(), Late = new();
+        public static readonly Meter Step = new(), Life = new(), Draw = new(), Late = new(), Rooms = new(), Stream = new();
         public static double AwakeMs;
         long ticks, from;
         public int Count { get; private set; }
 
         public void Begin() => from = Stopwatch.GetTimestamp();
-        public void End() { ticks += Stopwatch.GetTimestamp() - from; Count++; }
+        public void End() { long t = Stopwatch.GetTimestamp() - from; ticks += t; frame += t; Count++; }
+        long frame;
+        /// <summary>What it has cost since this was last asked, in milliseconds.</summary>
+        public double Since() { double ms = frame * 1000.0 / Stopwatch.Frequency; frame = 0; return ms; }
 
         /// <summary>Average milliseconds per call; starts over.</summary>
         public double Take()

@@ -3,45 +3,57 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
-## In U001 (Riverside Ward)
+## Feature parity after U002 (the whole city)
 
-| Area | Godot | Unity U001 |
+| Area | Godot | Unity U002 |
 |---|---|---|
-| Streets, buildings, props, collisions | whole ward | same geometry and art |
-| Camera, lighting, rain, fog, wet road, noir | yes | same, measured against Godot frames |
-| Danny: walk, run, aim, baked 10 degree / 90 % art | yes | same |
-| Driving | `CarModel`, 8 vehicles | same model (fixed drive within 0.01 px of Godot) |
-| Car damage in layers, smoke, fire | Danny's sedan and one per district | intact look only |
-| Traffic, crowd by hour, dodging, fleeing | yes | same rules |
+| Five districts in one connected world | yes, streamed | yes, streamed, no loading screens |
+| Streets, buildings, alleys, bridges, river, props, signs, collisions | yes | same geometry and art |
+| Camera, lighting, rain, fog, wet road, reflections, day and night, noir | yes | same |
+| The El over Canal Market, trains and all | yes | yes |
+| Danny: walk, run, aim, baked figures | yes | same |
+| Driving | `CarModel`, 8 vehicles | same model |
+| Parked cars in every district | yes | yes |
+| Traffic, also between districts; crowd by place and hour | yes | same tables; people also walk across the borders |
 | Combat | .45 and Thompson | .45 |
-| Rooms | all | Copper Owl, Sal's, Danny's flat, Novak's, Lindqvist Hardware |
-| Talk and trade | all contacts | Augie, Sal, Rourke, Eddie and others in the open rooms |
+| Hand-made rooms | all | all |
+| Ordinary rooms behind the doors, with opening hours, light switches, stairs | yes | yes |
+| Talk | everybody | everybody in the rooms, plus Dutch and Feeney on the street; no mission or rumour lines |
 | Rye trade, Rourke's cut, protection | yes | yes |
+| Food, coffee, lodging talk and small purchases in the new districts | yes | yes |
 | Sleep, clock, weather | yes | yes |
-| Save / load, menus, options | yes | 3 slots and an autosave (its own file format) |
-| Police, wanted level, arrests | yes | no |
-| Missions, rumours, taxi and delivery work | yes | no |
-| City map (M), condition screen (C) | yes | no |
-| Other districts | yes | no |
+| City map (M): pan, zoom, districts, markers, Danny | yes | yes |
+| Save / load, menus, options | yes | 3 slots and an autosave; U001.5 saves still load |
+| Car damage in layers, smoke, fire | yes | **no**: intact look only |
+| Thompson and other weapons | yes | **no** |
+| Gambling tables and slot machines | playable | **no**: furniture and people only |
+| Doctor's and vet's treatment, wounds screen (C) | yes | **no** |
+| Police, wanted level, arrests, envelopes for the law | yes | **no** |
+| Missions, rumours, leads | yes | **no** |
+| Taxi, delivery and freight work | yes | **no** |
 
-## U001.5: performance
+## Known issues
 
-The whole ward lives in the background; only what is near Danny has bodies. Same rules, art and saves. Numbers,
-reasons, limits and developer tools: `Docs/PERFORMANCE.md`.
+- The roof sign of Dutch's Night Lunch has its first and last letters cut. The original Godot picture is the same.
+- On Marlowe Avenue west of Halloran Avenue cars now and then wait for several seconds before they go on.
+
+Purchased Asset Store packages never go into this repository while it is public; `.gitignore` names the two that were tried.
 
 ## Next, in order (proposed)
 
-1. **U002** Whatever the U001 playtest turns up; layered car damage; the closed Riverside rooms.
-2. **U003** Police: patrols, witnesses, wanted level, arrest; the Thompson.
-3. **U004** Missions, rumours, deliveries and taxi work; condition screen.
-4. **U005** The other districts, streamed, with the city map.
+1. **U003** Whatever the U002 playtest turns up, then police: patrols, witnesses, wanted level, pursuit, arrest; the
+   Thompson and layered car damage, which a pursuit needs.
+2. **U004** Missions, rumours and contacts; taxi, delivery and freight work.
+3. **U005** Gambling tables, treatment and the condition screen, the remaining room interactions.
 
 ## Building and checking
 
 - Editor: Unity 6000.7.0f1, scene `Assets/Chicago/Scenes/Riverside.unity`, menu or batch method
   `Chicago.EditorTools.ChicagoBuild.Windows`; output in `Builds/Chicago1932/` (not in git).
 - `Chicago1932.exe -screen-fullscreen 0 -smoke <folder>` plays the game through its own controls and writes
-  `report.txt` and screenshots there. Add `views` for the pictures only. Its saves stay in that folder.
+  `report.txt` and screenshots there. Add `views` for the pictures only, or `city` (borders, a drive through all five
+  districts, saves), `rooms` (every door), `sights` (a picture of each place), `traffic`,
+  `living` (the people and cars round a drive), `crowd` (fifty rounds of coming and going). Its saves stay in that folder.
 - Your own sounds: `custom/audio/<same name>.wav|ogg|mp3` beside the exe, for example
   `custom/audio/weapons/pistol_shot.wav`. The names are the paths under `Assets/Chicago/Resources/Audio`.
 

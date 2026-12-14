@@ -22,28 +22,53 @@ namespace Chicago.Simulation
         /// <summary>Rounds of .45 he has just bought.</summary>
         public int Rounds;
         public bool Holster;
+        /// <summary>Described as well as spoken: it brings its own quotation marks.</summary>
+        public bool Told;
     }
 
     /// <summary>What a page may need to know about the moment.</summary>
     public class TalkContext
     {
         public bool GunOut, FirstMeeting, Interrupted, SetOver;
+        /// <summary>Danny has never spoken to them before.</summary>
+        public bool New;
         public int Spare;
         public GameClock Clock;
     }
 
     /// <summary>The people's words and what Danny can answer, carried over from the original game. No scene dependencies.</summary>
-    public class Conversations
+    public partial class Conversations
     {
         static readonly Dictionary<string, string> Names = new()
         {
             ["augie"] = "Augie", ["sal"] = "Sal", ["rourke"] = "Rourke", ["bird"] = "The Bird", ["novak"] = "Mr. Novak",
             ["lindqvist"] = "Mr. Lindqvist", ["eddie"] = "Eddie", ["bed"] = "Your bed",
+            ["pettibone"] = "Doc Pettibone", ["dutch"] = "Dutch", ["feeney"] = "Mr. Feeney", ["union_board"] = "The noticeboard", ["heeler"] = "The precinct captain",
+            ["doran_photos"] = "The photographs", ["doran_desk"] = "The alderman's desk", ["nightclerk"] = "The night clerk", ["city_board"] = "The notices",
+            ["city_stairs"] = "The stairs", ["city_records"] = "The records", ["steward"] = "The steward", ["regulars_portrait"] = "The portrait",
+            ["quilty"] = "Ald. Quilty", ["quilty_map"] = "The ward map", ["leon"] = "Leon Sobczak", ["dispatch_board"] = "The dispatch board", ["walt"] = "Walt Haney",
+            ["held_crates"] = "The crates", ["mayor_gate"] = "At the gate", ["hrabal"] = "Josef Hrabal", ["dvorak"] = "Mrs. Dvorak", ["chu"] = "Henry Chu", ["feld"] = "Abe Feld",
+            ["pratt"] = "Ellery Pratt", ["ruby"] = "Ruby Marchetti", ["bandleader"] = "The bandleader", ["kaz"] = "Kaz Wrobel", ["hall_board"] = "The noticeboard",
+            ["belvedere_lift"] = "The lift", ["odette"] = "Madame Lavigne", ["lottie"] = "Lottie Sayers", ["mae"] = "Mae", ["gus"] = "Gus", ["clara"] = "Clara Voss",
+            ["malloy"] = "Sgt. Malloy", ["nell"] = "Nell Brannigan",
             ["home_photos"] = "The photographs", ["home_paper"] = "The Tribune"
         };
 
         static readonly Dictionary<string, string> Reads = new()
         {
+            ["doran_photos"] = "Doran shaking hands with a fellow in a silk hat outside the Stockyards. Doran cutting the ribbon on the new comfort station in Halloran Park. Doran at the ward picnic in his shirtsleeves, a beer in each fist, kids everywhere. In every one he's looking at the camera, never at the man beside him.",
+            ["doran_desk"] = "A blotter, a fountain pen, a stack of letters. A widow asking after her pension. A contractor thanking the alderman for his understanding in the matter of the Garrity Street sewer. A list of names in pencil headed STREETS & SANITATION - SPRING, some ticked, some crossed through. The drawer's locked. You leave it that way.",
+            ["city_board"] = "Notices behind glass: a tax sale of lots on Foundry Street; the Board of Health on milk; a hundred dollars for information on the Garfield Park fire; the ward committeemen for the spring primary in tidy columns, Doran's name and Quilty's among them. Somebody has given the Mayor a moustache.",
+            ["city_stairs"] = "A velvet rope on brass posts and a card: OFFICE OF THE MAYOR - BY APPOINTMENT. The night clerk watches you read it. Somewhere up there a typewriter is going, at this hour.",
+            ["city_records"] = "Births, deaths and building permits in calf-bound volumes, the ward rolls on the bottom shelf. Front Street, 1931, is back on the shelf the wrong way up - somebody had it out lately and didn't care who knew.",
+            ["regulars_portrait"] = "Old Mike Halloran in oils, the man the square is named for: alderman for thirty years, dead for ten. The brass plate says FRIEND OF THE WORKING MAN. The painter has given him the eyes of a man counting votes.",
+            ["quilty_map"] = "The Riverside Ward in red pencil, precinct by precinct. Every block has names written on it, and most of the names have a tick beside them. The Copper Owl's block has a star.",
+            ["dispatch_board"] = "Chalked in a quick hand: car numbers, bays and times. CAR 4471 - BAY 3 - TANNERY HIDES - 10 PM. CAR 2210 - BAY 1 - EMPTY. A Chicago & North Western schedule pinned beside it, thumbed grey.",
+            ["held_crates"] = "A dozen crates under a tarpaulin, stencilled NBF, a waybill tag on the corner. They look like they've been waiting a while.",
+            ["union_board"] = "Shift lists for the North Branch Freight bays, smudged with coal dust. A typed notice: GENERAL MEETING, THURSDAY, 8 P.M. - ALL MEMBERS IN GOOD STANDING. Dues are fifty cents a week, payable at the office. A hand-lettered card: NO WORK FOR MEN WITHOUT A BOOK. A clipping from the Evening Courier about the new mayor's budget, with somebody's pencil all over it. A picnic at the Forest Preserve, if the weather holds.",
+            ["hall_board"] = "The market master's notices behind chicken wire: STALL FEES DUE SATURDAY - PAY AT THE OFFICE ONLY - NO OTHER COLLECTOR IS AUTHORISED. Under it somebody has pencilled TELL THAT TO K. A brown dog lost, answers to Pepik. Rooms to let over the baths. The Sokol gymnastic society meets Tuesdays at eight.",
+            ["belvedere_lift"] = "A bronze cage and its operator asleep on his stool, his cap over his eyes. A brass card on an easel: RESIDENTS AND THEIR GUESTS. Behind you the night manager clears his throat, just loud enough.",
+            ["mayor_gate"] = "The gate's chained. Warm lamps behind the parlour curtains - Mayor Dunleavy keeps late hours.",
             ["home_photos"] = "Photographs in dime-store frames. The Riverside boys on a stoop on Marlowe Avenue, every one of them in a cap - two of them dead now, one in Joliet. Your mother at Riverview, holding her hat on in the wind. You, thinner, in a borrowed suit.",
             ["home_paper"] = "Yesterday's Tribune, folded to the racing page. FAIR PLANNERS PROMISE A CENTURY OF PROGRESS. WETS AND DRYS SQUARE OFF. In the margin, in your own pencil, a horse called Lucky Dime - scratched."
         };
@@ -75,7 +100,21 @@ namespace Chicago.Simulation
             ["novak"] = "Please, Mr. Mercer - not with that in your hand. Not in my store.",
             ["lindqvist"] = "Put that away or take your business somewhere else, Mercer.",
             ["rourke"] = "Put it away, Dimes. You're the only fella in here dumb enough to wave one.",
-            ["bird"] = "You come up to my stage with that? Put it away, or go away."
+            ["bird"] = "You come up to my stage with that? Put it away, or go away.",
+            ["pettibone"] = "No guns on my table. Put it away or bleed somewhere else.",
+            ["nightclerk"] = "Put that away, mister, or I ring for the desk sergeant.",
+            ["quilty"] = "Put that thing away. This is a public office.",
+            ["steward"] = "Gentlemen don't carry them openly in the Regulars', Mr. Mercer. Put it away.",
+            ["feeney"] = "Good heavens. Put that away, please - this is a picture house.",
+            ["leon"] = "Put that away. I've got enough trouble without a gun in my office.",
+            ["hrabal"] = "Put it away. I have a cleaver and I'm faster than you think.",
+            ["dvorak"] = "Put that away, darling. Nobody gets coffee with a pistol in his hand.",
+            ["chu"] = "Not at my tables, Mr. Mercer. Put it away and sit down.",
+            ["feld"] = "I buy guns, young man. I don't talk to them. Put it away.",
+            ["pratt"] = "Sir. Put that away, or I ring for the house detective and then for the police.",
+            ["ruby"] = "Put that away, handsome. The girls only dance with one kind of rod.",
+            ["bandleader"] = "Whoa, pal - put that away. We play requests, not hold-ups.",
+            ["kaz"] = "Put that away, Riverside. In this place you'll get soy sauce on it."
         };
 
         readonly Rackets r;
@@ -124,7 +163,7 @@ namespace Chicago.Simulation
                 if (p != null) p.Holster = true;
                 return p;
             }
-            if (Reads.TryGetValue(who, out var text)) return P(who, text, C("bye", "Put it down."));
+            if (Reads.TryGetValue(who, out var text)) return Tell(who, text, C("bye", who.StartsWith("home") ? "Put it down." : "Leave it be."));
             switch (who)
             {
                 case "augie": return Augie(step);
@@ -135,7 +174,7 @@ namespace Chicago.Simulation
                 case "lindqvist": return Lindqvist(step);
                 case "eddie": return Eddie(step, x);
                 case "bed": return Bed(step, x);
-                default: return null;
+                default: return Elsewhere(who, step, x);
             }
         }
 
@@ -405,7 +444,7 @@ namespace Chicago.Simulation
         static Page Bed(string step, TalkContext x)
         {
             var clock = x.Clock;
-            Page Sleep(string until, string text) { var p = P("bed", text); p.Sleep = until; return p; }
+            Page Sleep(string until, string text) { var p = Tell("bed", text); p.Sleep = until; return p; }
             switch (step)
             {
                 case "sleep_evening": return Sleep("evening", "You hang up your hat, pull the blind and sleep like the dead.");
@@ -425,7 +464,7 @@ namespace Chicago.Simulation
                 o.Add(C("sleep_" + until, $"Sleep till {until}. ({GameClock.TextOf(wake)}, {(hours <= 1 ? "about an hour" : hours + " hours")})"));
             }
             o.Add(C("bye", "Not yet."));
-            return P("bed", line, o.ToArray());
+            return Tell("bed", line, o.ToArray());
         }
 
         /// <summary>The next 8 AM, noon or 7:30 PM after this minute of the night's clock.</summary>

@@ -26,6 +26,9 @@ namespace Chicago
         public System.Action<string, string> Sleeps;
         public bool Going => page != null;
         public Page Page => page;
+        /// <summary>Who Danny is talking to, or null.</summary>
+        public string Who => page != null ? who : null;
+        bool known;
 
         public Talk(Hud hud, Sounds sounds, Soundscape scape, Player player, GameClock clock)
         {
@@ -43,7 +46,7 @@ namespace Chicago
             rackets = r;
             words = new Conversations(r);
             Met.Clear();
-            foreach (var m in met) Met.Add(m);
+            if (met != null) foreach (var m in met) Met.Add(m);
         }
 
         public void With(string id, Room where)
@@ -54,6 +57,7 @@ namespace Chicago
             context.Clock = clock;
             context.GunOut = player.GunOut;
             context.FirstMeeting = Conversations.HasGreeting(id) && !Met.Contains(id);
+            context.New = !(known = Met.Contains(id));
             context.Spare = player.Danny.Gun.Spare;
             context.SetOver = clock.Hour is >= 4f and < 18f;
             context.Interrupted = id == "bird" && scape.SongPlaying && !context.SetOver && !context.GunOut;
@@ -62,9 +66,25 @@ namespace Chicago
                 scape.StopSong();
                 rackets.Memory.Remember("bird", "interrupted", rackets.Night);
             }
-            if (!context.GunOut) Met.Add(id);
+            if (!context.GunOut && !id.StartsWith("read/")) Met.Add(id);
             room?.Face(id, player.Danny.Pos);
-            Show(words.Open(id, context));
+            Show(Ordinary(id) ? Say("hello") : words.Open(id, context));
+        }
+
+        static bool Ordinary(string id) => id.StartsWith("occ/") || id.StartsWith("read/");
+
+        /// <summary>In an ordinary building: what lies about to be read, or a word with whoever is there.</summary>
+        Page Say(string step)
+        {
+            var r = room.Record;
+            if (step == "bye") return null;
+            if (who.StartsWith("read/")) return Conversations.Reading(r.read_name, r.read);
+            var p = r.occupants[int.Parse(who.Substring(who.LastIndexOf('/') + 1))];
+            bool away = step == "holster";
+            if (away) { context.GunOut = false; step = "hello"; }
+            var page = Conversations.Occupant(p.name, p.role, p.hello, r.place, r.ByDay(clock.Minute) ? r.day : r.hours, r.District.local_talk ?? new string[0], r.seed, rackets.Night, known, step, context.GunOut);
+            page.Holster = away;
+            return page;
         }
 
         /// <summary>Takes the player's answer, from the number keys or the mouse.</summary>
@@ -79,7 +99,7 @@ namespace Chicago
             int money = rackets.Money + rackets.Held, bottles = rackets.Bottles;
             string answer = page.Choices[n].Id;
             if (answer == "holster") Met.Add(who);
-            var next = words.Choose(who, answer, context);
+            var next = Ordinary(who) ? Say(answer) : words.Choose(who, answer, context);
             context.FirstMeeting &= answer == "holster";
             if (rackets.Money + rackets.Held != money) sounds.Play("places/register", -6f);
             if (rackets.Bottles != bottles) sounds.Play("places/bottles", -4f);

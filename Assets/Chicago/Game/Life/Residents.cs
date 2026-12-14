@@ -40,7 +40,7 @@ namespace Chicago
         public Residents(DistrictData data)
         {
             this.data = data;
-            People = new Population(Array.ConvertAll(data.crowd_lanes, l => l.points));
+            People = new Population(Array.ConvertAll(data.crowd_lanes, l => l.points), data.crowd_turns);
             for (int i = 0; i < indoors.Length; i++) indoors[i] = new List<int>();
             cols = Mathf.CeilToInt(data.bounds.width / Cell);
             int n = cols * Mathf.CeilToInt(data.bounds.height / Cell);

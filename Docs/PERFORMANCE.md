@@ -1,3 +1,84 @@
+# U002: performance of the whole city
+
+## How the city loads
+
+All five districts share one set of coordinates and are known from the start: plan, doors, residents, traffic. Only
+pictures of the streets come and go. The map is cut into 1,024 px cells; worker threads work out the meshes of the cells
+ahead of Danny (further ahead the faster he drives) and the main thread uploads them with at most about .7 ms a frame.
+Walls stay solid everywhere, people and cars keep living everywhere, and nothing is reset at a border.
+
+Art and street sounds are read in the background while the front page is up, so nothing waits for the disk later.
+
+| File | Does |
+|---|---|
+| `Game/Core/CityData.cs` | joins the five districts: streets, pavement links, through traffic, lanes past parked cars |
+| `Game/World/CityView.cs` | cells: described on workers, uploaded by budget, let go behind Danny |
+| `Simulation/Population.cs` | residents may cross into the next district |
+
+## The delivered build against U001.5
+
+Measured 14 December on the final code, both release builds in turn, two rounds each (U001.5 / U002 in each cell). The PC
+was slower that day than for the tables below, for both builds alike, so compare only within a table.
+
+| Scene | FPS, round 1 | FPS, round 2 | 99 % of frames under (ms) | Main thread (ms) | Memory (MB) |
+|---|---|---|---|---|---|
+| Normal, night, rain | 695 / 675 | 697 / 699 | 3.1, 3.0 / 3.2, 3.1 | .82 / .89 | 294-298 / 351 |
+| Normal, noon | 794 / 758 | 779 / 684 | 2.6, 2.7 / 2.9, 3.4 | .77 / .89 | 295-299 / 351-352 |
+| Normal, driving | 708 / 700 | 734 / 706 | 3.1, 3.0 / 3.1, 3.1 | .86 / .93 | 307 / 352-358 |
+
+Full benchmark of the same game code that day: four districts at full speed 695 FPS, 99 % under 3.1 ms, worst frame 4.6 ms, 67
+cells, none late. To the Terrace and back: 689, 3.1, 5.7, 47 cells, none late. The only frames over 16.7 ms in the whole
+benchmark were two with 500 people and 100 cars, a stress test.
+
+**Does the crowd leak?** No. Over 50 rounds of 500 people and 100 cars coming and going, everything outside the pool of
+bodies stayed at 3,158 objects, every body was either out or waiting, and meshes, textures and materials did not
+change. The plain count still climbs slowly because a body that has once carried a crate keeps the picture of it: one
+small object a body at most.
+
+## U001.5 against U002 in the same Riverside scenes, earlier run
+
+Same machine and settings as below, release builds one after the other, one run each. Other programs were running, so
+both columns are lower than the figures further down, and differences under about 15 % mean nothing here.
+
+| Scene | FPS | 99 % of frames under (ms) | Street simulation (ms a step) | Draw calls | Memory (MB) | People with bodies | Background people |
+|---|---|---|---|---|---|---|---|
+| Normal, night, rain | 1048 → 883 | 2.70 → 3.02 | .107 → .189 | 242 → 208 | 303 → 358 | 22 → 61 | 62 → 185 |
+| Normal, noon | 1070 → 1077 | 2.74 → 2.69 | .090 → .151 | 223 → 186 | 304 → 359 | 20 → 40 | 126 → 405 |
+| Normal, driving | 893 → 992 | 3.01 → 2.85 | .119 → .165 | 245 → 225 | 311 → 369 | 30 → 62 | 85 → 261 |
+| 250 people | 574 → 671 | 4.12 → 3.28 | .794 → .806 | 491 → 437 | 313 → 370 | 300 → 333 | 1676 → 4746 |
+| 500 people | 313 → 458 | 7.40 → 4.41 | 2.034 → 1.541 | 713 → 716 | 323 → 381 | 606 → 638 | 3354 → 9456 |
+| 50 cars | 758 → 907 | 3.74 → 2.88 | .299 → .310 | 256 → 227 | 321 → 380 | 26 → 67 | 84 → 253 |
+| 100 cars | 529 → 825 | 4.40 → 2.91 | .486 → .366 | 289 → 249 | 323 → 380 | 30 → 57 | 87 → 254 |
+| 250 people, 50 cars | 556 → 596 | 3.93 → 3.39 | 1.000 → 1.033 | 495 → 452 | 325 → 385 | 300 → 322 | 1809 → 5034 |
+| 250 people, gunfire | 707 → 528 | 3.47 → 3.53 | .707 → .991 | 355 → 346 | 331 → 391 | 289 → 343 | 1671 → 4657 |
+| 250 people, driving | 512 → 610 | 4.22 → 3.45 | .754 → .781 | 483 → 458 | 336 → 394 | 331 → 347 | 1574 → 4568 |
+
+- **Cost of the city:** about 55 MB (all art in memory) and .05 to .08 ms more simulation a step. Some 40 more people
+  have bodies because the named regulars of all five districts keep theirs.
+- Quiet back-to-back repeats of the normal scenes gave 1,043 and 803 FPS for U002 against 826 and 862 for U001.5.
+
+## New scenes
+
+| Scene | FPS | 99 % under (ms) | Worst frame (ms) | Cells loaded | Late cells | Loading, worst frame (ms) |
+|---|---|---|---|---|---|---|
+| Halloran Square, night | 1155 | 2.50 | 6.8 | 0 | 0 | - |
+| Riverfront Yards, night | 1203 | 2.48 | 5.4 | 0 | 0 | - |
+| Canal Market, night | 958 | 3.09 | 6.1 | 0 | 0 | - |
+| Lincoln Terrace, night | 1210 | 2.53 | 13.8 | 0 | 0 | - |
+| Four districts at full speed, 60 s | 1062 | 2.58 | 12.4 | 68 | 0 | 2.9 |
+| To the Terrace and back, 60 s | 926 | 2.99 | 19.1 | 52 | 0 | 2.8 |
+| Four districts, 250 people, 50 cars | 675 | 3.98 | 23.0 | 60 | 0 | .8 |
+| In and out of the Copper Owl, 20 s | 804 | 3.59 | 13.7 | 0 | 0 | .2 |
+| Round and round for 10 minutes | 914 | 3.04 | 42.4 | 624 | 0 | 2.3 |
+
+- "Late" is a piece of street that was in view before it was ready. There were none.
+- In ten minutes six frames took longer than 16.7 ms, five of them within five seconds of each other. In most the game's
+  own timers read next to nothing; that looks like the rest of the PC, but it is not proven.
+- Ten minutes of driving: 353 → 398 MB, 3,781 → 3,892 objects.
+- **Fixed on the way:** pictures and sounds were read when first seen (up to 27 ms), and the first blood stain of each
+  shape was painted on the spot (about 15 ms, in U001.5 too). With very large test crowds the recount every two
+  seconds costs 6 to 12 ms; at the game's own numbers it does not show.
+
 # U001.5: performance and the living ward
 
 ## What changed

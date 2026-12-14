@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Chicago
 {
     /// <summary>
-    /// What the ward sounds like from where Danny stands: the club's band through its walls, the street, the alley,
+    /// What the city sounds like from where Danny stands: the club's band through its walls, the street, the alley,
     /// the river, the rain and the beds of each neighbourhood, with single sounds far off now and then.
     /// </summary>
     public class Soundscape
@@ -31,18 +31,20 @@ namespace Chicago
         readonly Dictionary<string, Bed> beds = new();
         readonly Dictionary<string, float> zones = new();
         readonly System.Random rng = new(1932);
-        readonly Rect club;
+        readonly Rect club, paradise, bohemia;
         float horn = 12f, foghorn = 30f, clatter = 20f, emit = 8f, look, duck;
         /// <summary>The Bird's number was stopped: the record is off the turntable for a while.</summary>
         float quiet;
 
         public bool SongPlaying => quiet <= 0;
 
-        public Soundscape(Sounds sounds, DistrictData data, Rect club)
+        public Soundscape(Sounds sounds, DistrictData data, Rooms rooms)
         {
             this.sounds = sounds;
             this.data = data;
-            this.club = club;
+            club = rooms.PlaceOf("copper_owl").Plan.building_rect;
+            paradise = rooms.PlaceOf("paradise").Plan.building_rect;
+            bohemia = rooms.PlaceOf("bohemia").Plan.building_rect;
             foreach (var z in Emitters.Keys) Beds[z] = new ZoneBeds { Night = $"ambience/zone_{z}_night", Day = $"ambience/zone_{z}_day", DayKey = z + " day" };
         }
 
@@ -63,38 +65,47 @@ namespace Chicago
         {
             quiet = Mathf.Max(0, quiet - dt);
             duck = Mathf.MoveTowards(duck, sounds.Talking ? -10f : 0, dt * 25f);
-            bool indoors = room != null, inClub = indoors && room.Data.id == "copper_owl";
+            string id = room?.Data.id;
+            bool indoors = room != null, inClub = id is "copper_owl" or "paradise";
             float act = clock.Activity, alley = 0, river = float.MaxValue;
             foreach (var a in data.alleys) alley = Mathf.Max(alley, 1f - Distance(a.rect, p) / 70f);
             foreach (var w in data.water) river = Mathf.Min(river, Distance(w, p));
             float nearRiver = Mathf.Pow(Mathf.Clamp01(1f - (river - 60f) / 840f), 1.5f);
             float streetCut = indoors ? 650f : driving ? 2800f : Open;
 
-            Club(p, inClub, indoors, driving, act, dt);
+            Band("", club, "music/copper_owl_jazz", p, id == "copper_owl", indoors, driving, act, quiet > 0, dt);
+            Band("paradise ", paradise, "music/paradise_band", p, id == "paradise", indoors, driving, act, clock.Hour is >= 4f and < 19f, dt);
+            // Madame Lavigne's phonograph: low, a little slow, and heard from the pavement
+            bool inHouse = id is "bohemia" or "bohemia_upstairs";
+            float away = Distance(bohemia, p);
+            Set("phonograph", "music/copper_owl_jazz", Bus.Music, inHouse ? (id == "bohemia" ? -19f : -27f) : away < 520f && !indoors ? -31f - away * .03f : Silent, inHouse ? 5200f : 500f, dt);
+            beds["phonograph"].Source.pitch = .92f;
+            Set("tables", "ambience/gaming_room", Bus.Street, id is "back_room" or "gaming_room" ? -12f : Silent, Open, dt);
             Set("street", "ambience/street_night", Bus.Street, Db(-12, (.45f + .55f * act) * (1f - .6f * alley) * (indoors ? .5f : 1f)), streetCut, dt);
             Set("alley", "ambience/alley", Bus.Street, Db(-11, alley * (indoors ? .4f : 1f)), streetCut, dt);
             Set("river", "ambience/river", Bus.Street, Db(-10, nearRiver * (driving ? .5f : 1f) * (indoors ? .4f : 1f)), streetCut, dt);
             Set("rain", "ambience/rain", Bus.Street, Db(-8, weather.RainStrength * (indoors ? .45f : driving ? .7f : 1f)), streetCut, dt);
             Set("downpour", "ambience/downpour", Bus.Street, Db(-7, weather.Downpour * (indoors ? .35f : driving ? .7f : 1f)), streetCut, dt);
             Zones(p, room, clock, weather, streetCut, dt);
-            FarOff(p, inClub, act, dt);
+            FarOff(p, inClub, act, nearRiver, alley, dt);
         }
 
-        void Club(Vector2 p, bool inside, bool indoors, bool driving, float act, float dt)
+        /// <summary>A house with a band: full inside, through its walls from the street.</summary>
+        void Band(string key, Rect house, string song, Vector2 p, bool inside, bool indoors, bool driving, float act, bool silent, float dt)
         {
             float music = -3f, crowd = -9f + 20f * Mathf.Log10(.6f + .4f * act), cut = Open, pan = 0;
             if (!inside)
             {
-                float d = Distance(club, p), through = -9f - 20f * Mathf.Log10(1f + d / 60f) - d * .02f;
+                float d = Distance(house, p), through = -9f - 20f * Mathf.Log10(1f + d / 60f) - d * .02f;
                 cut = 240f + 460f * Mathf.Exp(-d / 250f);
                 if (indoors) { through -= 10f; cut = Mathf.Min(cut, 320f); }
                 if (driving) { through -= 8f; cut *= .8f; }
                 music += through;
                 crowd += through - 6f;
-                pan = .75f * Mathf.Clamp((club.center.x - p.x) / 260f, -1, 1) * Mathf.Clamp01((d + 20f) / 140f);
+                pan = .75f * Mathf.Clamp((house.center.x - p.x) / 260f, -1, 1) * Mathf.Clamp01((d + 20f) / 140f);
             }
-            Set("music", "music/copper_owl_jazz", Bus.Music, quiet > 0 ? Silent : music, cut, dt, pan);
-            Set("crowd", "ambience/club_crowd", Bus.Music, crowd, cut, dt, pan);
+            Set(key + "music", song, Bus.Music, silent ? Silent : music, cut, dt, pan);
+            Set(key + "crowd", "ambience/club_crowd", Bus.Music, crowd, cut, dt, pan);
         }
 
         void Set(string key, string name, Bus bus, float db, float cutoff, float dt, float pan = 0, float tau = .35f)
@@ -145,18 +156,19 @@ namespace Chicago
                     if (z != "nightlife") Set(Beds[z].DayKey, Beds[z].Day, Bus.Street, db + Fade(day), cutoff, dt, 0, 1.2f);
                 }
             }
-            bool shop = room != null && !room.Data.is_home && room.Data.id != "copper_owl";
+            bool shop = room != null && !room.Data.is_home && !inClubs(room.Data.id);
+            static bool inClubs(string id) => id is "copper_owl" or "paradise" or "bohemia" or "bohemia_upstairs" or "back_room" or "gaming_room";
             Set("shop", "ambience/zone_room_business", Bus.Street, shop ? -18f : Silent, Open, dt);
             Set("flat", "ambience/zone_apartment", Bus.Street, room != null && room.Data.is_home ? -18f : Silent, Open, dt);
 
             static float Fade(float k) => k <= .01f ? Silent : 10f * Mathf.Log10(k);
         }
 
-        void FarOff(Vector2 p, bool inClub, float act, float dt)
+        void FarOff(Vector2 p, bool inClub, float act, float river, float alley, float dt)
         {
             if (Due(ref horn, 24f / Mathf.Max(act, .2f), dt) && !inClub) Away("ambience/horn", -9f, 700f);
-            if (Due(ref foghorn, 55f, dt) && !inClub) Away("ambience/foghorn", -7f, 900f);
-            if (Due(ref clatter, 38f, dt) && !inClub) Away("ambience/clatter", -11f, 420f);
+            if (Due(ref foghorn, 55f, dt) && !inClub && river > .15f) Away("ambience/foghorn", -7f, 900f);
+            if (Due(ref clatter, 38f, dt) && !inClub && alley > .3f) Away("ambience/clatter", -11f, 420f);
             emit -= dt;
             if (emit > 0) return;
             emit = R(14f, 32f);

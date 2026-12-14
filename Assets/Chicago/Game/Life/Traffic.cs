@@ -14,6 +14,8 @@ namespace Chicago
         public VehicleData Type;
         public Vector2 Start;
         public float Panic;
+        /// <summary>Seconds it has stood still, and the seconds left of backing up.</summary>
+        public float Waited, Back;
         public bool Extra;
         public bool Runs(float minute) => Spec.hours == null || (minute >= Spec.hours[0] && minute < Spec.hours[1]);
     }
@@ -35,6 +37,7 @@ namespace Chicago
 
         readonly Roads roads;
         readonly DistrictData data;
+        readonly int home;
         readonly Transform parent;
         readonly Dictionary<string, VehicleData> vehicles;
         readonly Dictionary<(string, int), Stack<Car>> garage = new();
@@ -43,9 +46,11 @@ namespace Chicago
         int step;
         bool closed;
 
-        public TrafficFlow(DistrictData data, Transform parent, Dictionary<string, VehicleData> vehicles)
+        /// <param name="home">The first so many loops are the ward's own: the development figures count cars there.</param>
+        public TrafficFlow(DistrictData data, int home, Transform parent, Dictionary<string, VehicleData> vehicles)
         {
             this.data = data;
+            this.home = home;
             this.parent = parent;
             this.vehicles = vehicles;
             roads = new Roads(data.drive_loops);
@@ -69,7 +74,7 @@ namespace Chicago
         {
             Motors.RemoveAll(m => m.Extra);
             string[] types = { "sedan", "coupe", "taxi", "sedan", "bakery_van", "coupe" };
-            int more = Stress.Cars - Motors.Count, loops = data.drive_loops.Length;
+            int more = Stress.Cars - Motors.FindAll(m => m.Spec.loop < home).Count, loops = home;
             for (int i = 0; i < more; i++)
             {
                 int loop = i % loops;
@@ -194,7 +199,7 @@ namespace Chicago
             m.Car.Driven = true;
             m.Car.Model.Velocity = MapMath.FromAngle(heading) * v.Speed;
             m.Driver.Next = (piece + 1) % m.Driver.Route.Length;
-            m.Panic = 0;
+            m.Panic = m.Waited = m.Back = 0;
             Changed = true;
             return true;
         }

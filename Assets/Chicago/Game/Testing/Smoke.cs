@@ -15,10 +15,11 @@ namespace Chicago
     /// Plays the real game by its own controls and writes down what happened: Chicago1932.exe -smoke folder [views].
     /// It only exists when asked for on the command line.
     /// </summary>
-    public class Smoke : MonoBehaviour
+    public partial class Smoke : MonoBehaviour
     {
         static string folder;
         static bool viewsOnly, livingOnly;
+        static string part;
         Game game;
         readonly List<string> report = new();
 
@@ -31,6 +32,7 @@ namespace Chicago
             folder = args[i + 1];
             viewsOnly = args.Contains("views");
             livingOnly = args.Contains("living");
+            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd");
             Directory.CreateDirectory(folder);
             new GameObject("Smoke").AddComponent<Smoke>();
         }
@@ -43,6 +45,7 @@ namespace Chicago
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("title");
             SaveGame.Folder = Path.Combine(folder, "saves");
+            if (part != null) { yield return part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
             if (livingOnly) { yield return Living(); Note("DONE"); Application.Quit(); yield break; }
             if (!viewsOnly) yield return Devices();
             game.Scripted = true;
@@ -192,14 +195,14 @@ namespace Chicago
 
             game.Stage(new Vector2(2230, 600), 1260, "clear");
             yield return Wait(1f);
-            var friend = life.Crowd.People.First(p => p.Brain.Kind == "stroll" && p.Visit == null && p.Pair == null);
-            int who = friend.Citizen;
-            string looks = friend.Body.Appearance;
-            friend.Body.Condition.Damage["left_arm"] = 20;
-            Vector2 left = friend.Body.Pos;
+            var marked = life.Crowd.People.Where(p => p.Brain.Kind == "stroll" && p.Visit == null && p.Pair == null).Take(8)
+                .Select(p => (p.Citizen, Looks: p.Body.Appearance, p.Body.Pos, p.Body)).ToList();
+            foreach (var m in marked) m.Body.Condition.Damage["left_arm"] = 20;
             game.View.Snap(new Vector2(-500, 2000));
             Danny.Danny.Place(new Vector2(-500, 2000), 0);
             yield return Wait(12f);
+            // some of them have gone in at a door by now, as people do: follow one who is still out
+            var (who, looks, left, _) = marked.FirstOrDefault(m => ward.All[m.Citizen].Doing == Doing.Walking);
             var citizen = ward.All[who];
             bool walkedOn = citizen.Doing == Doing.Walking && (citizen.Pos - left).magnitude is > 5f and < 70f * 14f;
             Danny.Danny.Place(citizen.Pos + new Vector2(0, 30), 0);
@@ -209,8 +212,22 @@ namespace Chicago
             Check("somebody left behind walks on and is met again", walkedOn && again != null && again.Body.Appearance == looks && again.Body.Condition.Damage["left_arm"] == 20,
                 $"{(citizen.Pos - left).magnitude:0} px further in 12 s, {citizen.Doing}, met again {again != null}");
 
+            yield return ComeAndGo(12);
+        }
+
+        /// <summary>
+        /// Five hundred people and a hundred cars come and go, over and over. Bodies are kept for the next one, and a body that has once
+        /// carried a crate keeps the picture of it, so the plain count climbs for a long time without anything being lost. What must
+        /// hold: every body is either out or waiting, none has more than its five parts, and all the rest stays as it was.
+        /// </summary>
+        IEnumerator ComeAndGo(int rounds)
+        {
             var counts = new List<int>();
-            for (int i = 0; i < 4; i++)
+            var bodies = new List<int>();
+            var crates = new List<int>();
+            var rest = new List<int>();
+            int lost = 0, parts = 0, regulars = game.Life.Walkers.Concat(game.Life.Locals).Count(p => p.Body.Id == "Passer-by");
+            for (int i = 0; i < rounds; i++)
             {
                 Stress.People = 500;
                 Stress.Cars = 100;
@@ -219,15 +236,46 @@ namespace Chicago
                 Stress.Clear();
                 game.Stage(new Vector2(2230, 600), 1260, "clear");
                 yield return Wait(1f);
-                counts.Add(FindObjectsByType<Transform>(FindObjectsInactive.Include).Length);
+                var all = FindObjectsByType<Transform>(FindObjectsInactive.Include);
+                counts.Add(all.Length);
+                bodies.Add(all.Count(t => t.name == "Passer-by"));
+                var views = all.Where(t => t.name == "Passer-by (view)").ToArray();
+                crates.Add(all.Count(t => t.name == "Crate" && t.parent != null && t.parent.name == "Passer-by (view)"));
+                int theirs = bodies[^1] + views.Sum(v => v.GetComponentsInChildren<Transform>(true).Length);
+                rest.Add(all.Length - theirs);
+                parts = Mathf.Max(parts, views.Max(v => v.GetComponentsInChildren<Transform>(true).Length) + 1);
+                lost = Mathf.Max(lost, Mathf.Abs(bodies[^1] - views.Length), Mathf.Abs(bodies[^1] - regulars - game.Life.Crowd.People.Count - game.Life.Crowd.Spare));
+                if (rounds <= 12 || (i % 5 != 4 && i != 0)) continue;
+                var kinds = all.GroupBy(Kind).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}");
+                Resources.UnloadUnusedAssets();
+                yield return Wait(1f);
+                Note($"     round {i + 1}: {all.Length} objects; {string.Join(", ", kinds)}; meshes {Resources.FindObjectsOfTypeAll<Mesh>().Length}, textures {Resources.FindObjectsOfTypeAll<Texture>().Length}, "
+                    + $"sprites {Resources.FindObjectsOfTypeAll<Sprite>().Length}, materials {Resources.FindObjectsOfTypeAll<Material>().Length}, native {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20} MB, managed {GC.GetTotalMemory(true) >> 20} MB");
             }
-            Check("a crowd that comes and goes leaves nothing behind", counts[3] <= counts[1] * 1.01f && life.PeopleNear < 60, $"objects {string.Join(" ", counts)}, people near {life.PeopleNear}");
+            Check("a crowd that comes and goes leaves nothing behind", lost == 0 && parts <= 5 && rest[^1] <= rest[rounds / 2 - 1] + 5 && game.Life.Crowd.People.Count < 60,
+                $"bodies unaccounted for {lost}, {regulars} regulars, most parts to a body {parts}; everything else {string.Join(" ", rest)}; bodies {string.Join(" ", bodies)}; crates {string.Join(" ", crates)}; objects {string.Join(" ", counts)}; passers-by near {game.Life.Crowd.People.Count}");
+
+            static string Kind(Transform t)
+            {
+                var top = t;
+                while (top.parent != null && top.parent.parent != null) top = top.parent;
+                string n = top.name.Contains("(view)") ? top.name.StartsWith("Car") ? "car view" : "person view" : top.name.StartsWith("Car ") ? "car" : top.name;
+                return (top.parent != null ? top.parent.name + "/" : "") + n;
+            }
         }
 
-        /// <summary>The traffic keeps to its lanes and nobody stands in a wall.</summary>
-        IEnumerator Streets()
+        /// <summary>The traffic at one busy crossing of every quarter, by night and at noon.</summary>
+        IEnumerator Crossings()
         {
-            game.Stage(new Vector2(1650, 600), 1260, "clear");
+            foreach (var at in new Vector2[] { new(1650, 600), new(-2650, 560), new(1650, 2800), new(-2650, 2800), new(3300, -2540) })
+                foreach (float minute in new[] { 1260f, 720f }) yield return Streets(at, minute);
+        }
+
+        IEnumerator Streets() => Streets(new Vector2(1650, 600), 1260);
+
+        IEnumerator Streets(Vector2 at, float minute)
+        {
+            game.Stage(at, minute, "clear");
             Danny.Danny.Active = false;
             Time.timeScale = 5f;
             var worst = new Dictionary<Motor, float>();
@@ -247,11 +295,15 @@ namespace Chicago
                     for (int i = 0; i < r.Length; i++) off = Mathf.Min(off, (MapMath.ClosestOnSegment(m.Car.Pos, r[i], r[(i + 1) % r.Length]) - m.Car.Pos).magnitude);
                     worst[m] = Mathf.Max(worst.TryGetValue(m, out var w) ? w : 0, off);
                     still[m] = (still.TryGetValue(m, out var s) ? s : 0) + (m.Car.Speed < 5f ? dt : 0);
+                    if (m.Waited > 5.8f && m.Waited - dt <= 5.8f) Note($"     waits: {m.Spec.type}/{m.Spec.loop} at {m.Car.Pos}, heading {m.Car.Heading * Mathf.Rad2Deg:0}");
                     travelled[m] = (travelled.TryGetValue(m, out var t) ? t : 0) + m.Car.Speed * dt;
                 }
             }
             Time.timeScale = 1f;
-            Check("traffic keeps to its lanes", worst.Values.All(w => w < 60f), string.Join(" ", worst.Select(w => $"{w.Key.Spec.type}/{w.Key.Spec.loop}: {w.Value:0} px off, {travelled[w.Key]:0} px, still {still[w.Key]:0} s;")));
+            foreach (var m in game.Life.Traffic)
+                if (m.Car != null && m.Car.Speed < 5f) Note($"     still: {m.Spec.type}/{m.Spec.loop} at {m.Car.Pos}, heading {m.Car.Heading * Mathf.Rad2Deg:0}, next {m.Driver.Route[m.Driver.Next]}, throttle {m.Car.Throttle}, brake {m.Car.Brake}");
+            Check("traffic keeps to its lanes", worst.All(w => w.Value < (w.Key.Spec.type == "dump_truck" ? 70f : 60f))   // the truck swings wide
+                 && still.Values.All(s => s < 35f), string.Join(" ", worst.Select(w => $"{w.Key.Spec.type}/{w.Key.Spec.loop}: {w.Value:0} px off, {travelled[w.Key]:0} px, still {still[w.Key]:0} s;")));
             int moved = game.Life.Everyone().Count(p => p.Body.Active && p.Body.Speed > 8f);
             Check("people walk", moved > 4, moved + " walking");
         }
@@ -331,6 +383,10 @@ namespace Chicago
             yield return ClickOn("Back");
             yield return ClickOn("Resume");
             Check("Resume goes on", game.Mode == Game.Modes.Playing && Time.timeScale == 1f);
+            yield return Type(.1f, Key.M);
+            bool opened = game.Mode == Game.Modes.Map;
+            yield return Type(.1f, Key.M);
+            Check("M opens the city map and shuts it", opened && game.Mode == Game.Modes.Playing && Time.timeScale == 1f);
             Note($"     override: weapons/pistol_reload is {game.Sounds.Clip("weapons/pistol_reload").length:0.000} s");
             game.ToTitle();
             InputSystem.RemoveDevice(keys);

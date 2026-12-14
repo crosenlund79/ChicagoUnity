@@ -84,10 +84,24 @@ namespace Chicago.Simulation
 
         public NativeArray<Citizen> All;
         public readonly Paths Lanes;
+        /// <summary>For every lane point, the point of another lane to cross over to, or -1.</summary>
+        public readonly NativeArray<int> Turns;
+        readonly NativeArray<int> laneOf;
         NativeArray<int> found, counted;
         int slice;
 
-        public Population(IReadOnlyList<Vector2[]> lanes) { Lanes = new Paths(lanes, false); counted = new NativeArray<int>(1, Allocator.Persistent); }
+        public Population(IReadOnlyList<Vector2[]> lanes, int[] turns = null)
+        {
+            Lanes = new Paths(lanes, false);
+            counted = new NativeArray<int>(1, Allocator.Persistent);
+            Turns = new NativeArray<int>(Lanes.Points.Length, Allocator.Persistent);
+            laneOf = new NativeArray<int>(Lanes.Points.Length, Allocator.Persistent);
+            for (int l = 0; l < lanes.Count; l++)
+                for (int k = Lanes.Start[l]; k < Lanes.Start[l + 1]; k++) { laneOf[k] = l; Turns[k] = turns == null ? -1 : turns[k]; }
+        }
+
+        /// <summary>Which lane a point of all of them belongs to, and where on it.</summary>
+        public (int lane, int at) Place(int point) => (laneOf[point], point - Lanes.Start[laneOf[point]]);
 
         public int Count => All.IsCreated ? All.Length : 0;
 
@@ -124,7 +138,7 @@ namespace Chicago.Simulation
             if (Count == 0) return;
             int from = (int)((long)Count * slice / Slices), to = (int)((long)Count * (slice + 1) / Slices);
             slice = (slice + 1) % Slices;
-            var job = new WalkJob { People = All, Points = Lanes.Points, Along = Lanes.Along, Start = Lanes.Start, From = from, To = to, Dt = dt * Slices };
+            var job = new WalkJob { People = All, Points = Lanes.Points, Along = Lanes.Along, Start = Lanes.Start, Turns = Turns, LaneOf = laneOf, From = from, To = to, Dt = dt * Slices };
             // straight away on this thread: handing so little work to another would cost more than doing it
             if (UseBurst) job.Run();
             else job.Execute();
@@ -144,6 +158,8 @@ namespace Chicago.Simulation
         {
             if (All.IsCreated) { All.Dispose(); found.Dispose(); }
             Lanes.Dispose();
+            Turns.Dispose();
+            laneOf.Dispose();
             counted.Dispose();
         }
 
@@ -153,7 +169,7 @@ namespace Chicago.Simulation
             public NativeArray<Citizen> People;
             [ReadOnly] public NativeArray<Vector2> Points;
             [ReadOnly] public NativeArray<float> Along;
-            [ReadOnly] public NativeArray<int> Start;
+            [ReadOnly] public NativeArray<int> Start, Turns, LaneOf;
             public int From, To;
             public float Dt;
 
@@ -163,7 +179,7 @@ namespace Chicago.Simulation
                 {
                     var c = People[i];
                     if (c.Doing == Doing.Walking) Walk(ref c);
-                    else if (c.Doing == Doing.ArmInArm) { var p = People[c.Partner]; c.Pos = p.Pos; c.Lane = p.Lane; c.At = p.At; c.Dir = p.Dir; }
+                    else if (c.Doing == Doing.ArmInArm) { var p = People[c.Partner]; c.Pos = p.Pos; c.Lane = p.Lane; c.At = p.At; c.Dir = p.Dir; c.Lo = p.Lo; c.Hi = p.Hi; }
                     else continue;
                     People[i] = c;
                 }
@@ -173,10 +189,11 @@ namespace Chicago.Simulation
             {
                 if (c.Rest > 0) { c.Rest -= Dt; return; }
                 int s = Start[c.Lane], k = s + Mathf.Clamp((int)c.At, c.Lo, c.Hi - 1);
-                float piece = Mathf.Max(Along[k + 1] - Along[k], 1f);
+                float piece = Mathf.Max(Along[k + 1] - Along[k], 1f), was = c.At;
                 c.At += c.Dir * c.Speed * Dt / piece;
                 c.Dice = c.Dice * 1664525u + 1013904223u;
                 float roll = (c.Dice >> 8) / 16777216f;
+                if (c.Gait != Gait.Carry && Crosses(ref c, was, roll)) return;
                 if (c.At <= c.Lo || c.At >= c.Hi)
                 {
                     bool first = c.At <= c.Lo;
@@ -189,7 +206,31 @@ namespace Chicago.Simulation
                 int j = s + Mathf.Clamp((int)c.At, c.Lo, c.Hi - 1);
                 c.Pos = Vector2.Lerp(Points[j], Points[j + 1], c.At - (j - s));
             }
+
+            /// <summary>Passing a point where one can cross over to another quarter's pavement: over they go, or on.</summary>
+            bool Crosses(ref Citizen c, float was, float roll)
+            {
+                int s = Start[c.Lane], last = Start[c.Lane + 1] - s - 1;
+                int at = c.Dir > 0 ? Mathf.FloorToInt(c.At) : Mathf.CeilToInt(c.At);
+                if (at < 0) at = 0;
+                if (at > last) at = last;
+                if (c.Dir > 0 ? at <= was : at >= was) return false;   // no point passed
+                int to = Turns[s + at];
+                if (to < 0 || (at != 0 && at != last && roll > Crossing)) return false;
+                int lane = LaneOf[to], k = to - Start[lane], end = Start[lane + 1] - Start[lane] - 1;
+                c.Rest = (Points[to] - Points[s + at]).magnitude / Mathf.Max(c.Speed, 1f);
+                c.Lane = lane;
+                c.Lo = 0;
+                c.Hi = end;
+                c.At = k;
+                c.Dir = (sbyte)(k == 0 ? 1 : k == end ? -1 : (c.Dice & 64) == 0 ? 1 : -1);
+                c.Pos = Points[to];
+                return true;
+            }
         }
+
+        /// <summary>How many of those who pass a crossing in the middle of their lane take it.</summary>
+        public const float Crossing = .3f;
 
         [BurstCompile]
         struct FindJob : IJob

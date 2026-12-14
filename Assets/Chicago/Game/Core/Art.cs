@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -7,6 +8,30 @@ namespace Chicago
 {
     public enum Lit { Street, Roof, Unlit }
     public enum Glow { Always, Lamps, Windows }
+
+    /// <summary>What a static piece is drawn with, by name: can be put together on any thread, unlike a Material.</summary>
+    public readonly struct Look : System.IEquatable<Look>
+    {
+        public readonly string Texture, Own;
+        public readonly Lit Lit;
+        public readonly Glow Glow;
+        public readonly bool Additive, Cull;
+
+        /// <param name="own">Set apart from other pieces with the same picture: a room's name, or shadow, fog or feet.</param>
+        public Look(string texture, Lit lit, Glow glow = Glow.Always, bool additive = false, bool cull = false, string own = "")
+        {
+            Texture = texture ?? "";
+            Lit = lit;
+            Glow = glow;
+            Additive = additive;
+            Cull = cull;
+            Own = own;
+        }
+
+        public bool Equals(Look o) => Lit == o.Lit && Glow == o.Glow && Additive == o.Additive && Cull == o.Cull && Texture == o.Texture && Own == o.Own;
+        public override bool Equals(object o) => o is Look l && Equals(l);
+        public override int GetHashCode() => System.HashCode.Combine(Texture, Own, Lit, Glow, Additive, Cull);
+    }
 
     /// <summary>
     /// Pictures by logical name ("cars/sedan"). A PNG in custom/graphics beside the game replaces the shipped
@@ -29,6 +54,7 @@ namespace Chicago
             textures.Clear();
             sprites.Clear();
             materials.Clear();
+            looks.Clear();
             softShadow = beam = null;
             specs = CityFiles.Load<Dictionary<string, SpriteSpec>>("specs");
             worldShader = Shader.Find("Chicago/World");
@@ -44,6 +70,44 @@ namespace Chicago
         public static Material SpriteLit => spriteLit;
         public static Material SpriteUnlit => spriteUnlit;
 
+        /// <summary>How many pictures are in memory.</summary>
+        public static int Loaded => textures.Count;
+
+        /// <summary>
+        /// Every picture read ahead on Unity's loading thread, a few at a time, from the front page on: otherwise the
+        /// first time somebody in a new coat comes round the corner the game would wait for the disk.
+        /// </summary>
+        public static IEnumerator Warm(DistrictData data)
+        {
+            // each takes as long to paint as a frame lasts, and the first is wanted in the middle of a fight
+            for (int k = 0; k < splats.Length; k++) { Splat(k); yield return null; }
+            var names = new HashSet<string>(specs.Keys);
+            foreach (var b in data.buildings) foreach (var f in b.faces) { names.Add(f.tex); names.Add(f.lit); }
+            foreach (var who in Appearances.All()) foreach (var pose in new[] { "", "_down", "_aim" }) names.Add("people/" + who + pose);
+            var going = new List<(string name, ResourceRequest request)>();
+            foreach (var name in names)
+            {
+                if (string.IsNullOrEmpty(name) || textures.ContainsKey(name)) continue;
+                going.Add((name, Resources.LoadAsync<Texture2D>("Art/" + name)));
+                while (going.Count >= 4)
+                {
+                    yield return null;
+                    Take();
+                }
+            }
+            while (going.Count > 0) { yield return null; Take(); }
+
+            void Take()
+            {
+                for (int i = going.Count - 1; i >= 0; i--)
+                {
+                    if (!going[i].request.isDone) continue;
+                    if (going[i].request.asset != null) Texture(going[i].name);   // in memory now: this only looks it up
+                    going.RemoveAt(i);
+                }
+            }
+        }
+
         public static Texture2D Texture(string name)
         {
             if (string.IsNullOrEmpty(name)) return Texture2D.whiteTexture;
@@ -56,7 +120,7 @@ namespace Chicago
                 t = Texture2D.grayTexture;
             }
             string kind = Spec(name)?.kind;
-            t.wrapMode = kind is "tile" or "strip" || name.StartsWith("facades/") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            t.wrapMode = kind is "tile" or "strip" || name.StartsWith("facades/") || name.StartsWith("fences/") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             return textures[name] = t;
         }
 
@@ -109,6 +173,21 @@ namespace Chicago
         {
             Vector2 px = r.sprite.rect.size;
             r.transform.localScale = new Vector3(size.x / px.x * Map.Unit, size.y / px.y * Map.Unit, 1f);
+        }
+
+        static readonly Dictionary<Look, Material> looks = new();
+
+        public static Material World(Look l)
+        {
+            if (looks.TryGetValue(l, out var m) && m != null) return m;
+            if (l.Own is "fog" or "feet")
+            {
+                m = new Material(Shader.Find("Chicago/Fog")) { name = l.Own, mainTexture = Texture("fx/fog") };
+                if (l.Own == "feet") m.SetFloat("_Feet", 1);
+            }
+            else if (l.Texture == "soft_shadow") m = World(l.Texture, SoftShadow, l.Lit, l.Glow, l.Additive, l.Cull, l.Own);
+            else m = World(l.Texture, l.Texture == "" ? Texture2D.whiteTexture : Texture(l.Texture), l.Lit, l.Glow, l.Additive, l.Cull, l.Own);
+            return looks[l] = m;
         }
 
         public static Material World(string texture, Lit lit, Glow glow = Glow.Always, bool additive = false, bool cull = false) =>

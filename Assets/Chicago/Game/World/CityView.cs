@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using Chicago.Simulation;
 using UnityEngine;
 
@@ -14,73 +16,316 @@ namespace Chicago
     }
 
     /// <summary>
-    /// Riverside Ward as drawn and as solid: ground, buildings leaning away from the camera, street furniture,
-    /// lamps and shadows, built once from the district's data. Holds no rules.
+    /// The city as drawn and as solid: ground, buildings leaning away from the camera, street furniture, lamps and
+    /// shadows. What is solid is all there, all the time. What is drawn stands in cells of 1024 px which are put together
+    /// on other threads before Danny gets near, uploaded a little every frame, and dropped when he has left them behind.
+    /// Holds no rules.
     /// </summary>
     public class CityView
     {
-        public const float LampHeight = 72f;
+        public const float LampHeight = 72f, FenceHeight = 32f;
+        const float CellSize = 1024f, Big = 1400f, Ahead = 750f, Lead = 1.7f, Behind = 1500f;
+        const int AtOnce = 3;
 
+        internal struct Corner3 { public int Layer, A, B, C; }
+        internal struct FencePiece { public Vector2 A, B; public string Kind; public float U; }
+        public struct Stack { public Vector2 Pos; public float Height, Size, Rate; }
+
+        /// <summary>One piece of the city's scenery: what belongs to it, and the objects while it stands.</summary>
+        public class Cell
+        {
+            public Rect Reach;
+            internal bool Any;
+            internal readonly List<int> Buildings = new(), Props = new(), LampPosts = new(), AlleyLamps = new(), Decals = new(), Grime = new(), Shadow = new(), Feet = new(), Cover = new();
+            internal readonly List<Corner3> Ground = new();
+            internal readonly List<FencePiece> Fences = new();
+            internal readonly List<Vector2> Corners = new();
+            internal Task<MeshBatch> Work;
+            internal Transform Root;
+            internal readonly List<MeshRenderer> Fog = new();
+            /// <summary>Standing, every piece of it.</summary>
+            public bool Ready { get; internal set; }
+            public readonly List<LightSource> Lights = new();
+            public readonly List<Vector2> Lamps = new(), Vents = new();
+            public readonly List<Stack> Smoke = new();
+            internal bool Started => Work != null || Ready;
+
+            internal void Holds(Rect r)
+            {
+                Reach = Any ? Rect.MinMaxRect(Mathf.Min(Reach.xMin, r.xMin), Mathf.Min(Reach.yMin, r.yMin), Mathf.Max(Reach.xMax, r.xMax), Mathf.Max(Reach.yMax, r.yMax)) : r;
+                Any = true;
+            }
+        }
+
+        public readonly City City;
         public readonly DistrictData Data;
-        public readonly List<LightSource> Lights = new();
-        /// <summary>The pieces of the buildings that have a room inside, to take off when Danny is in it.</summary>
-        public readonly Dictionary<int, List<MeshRenderer>> Hosts = new();
-        public readonly List<(Vector2 pos, float height)> Chimneys = new();
-        public MeshRenderer[] Fog, FogFeet, Shadows;
+        /// <summary>The scenery that stands now.</summary>
+        public readonly List<Cell> Standing = new();
+        /// <summary>The solid block of every building; a room one can walk into takes its place.</summary>
+        public readonly Collider2D[] Footprints;
         readonly Transform root, solids;
         public Transform Root => root;
-        readonly Dictionary<int, Transform> hostRoots = new();
+        readonly Cell[] cells;
+        readonly int cols;
+        readonly Cell always = new();   // the few pieces too large for a cell
+        readonly Stopwatch watch = new();
+        bool foggy;
+        Vector2? seenLast;
+        /// <summary>The view has leapt across the city since somebody last asked.</summary>
+        public bool Jumped;
         StreetData cornerOne, cornerTwo;
         string corner;
 
-        public CityView(DistrictData data, Transform parent)
+        /// <summary>How the streaming does, for the benchmark: cells built, cells that came into sight unfinished, and the dearest frame.</summary>
+        public int Made, Late;
+        public double WorstMs, TotalMs;
+
+        public CityView(City city, Transform parent)
         {
-            Data = data;
+            City = city;
+            var data = Data = city.All;
             root = new GameObject("City").transform;
             root.SetParent(parent, false);
             solids = new GameObject("Solids").transform;
             solids.SetParent(root, false);
             solids.gameObject.layer = PhysicsLayers.World;
-            foreach (var room in data.interiors)
-            {
-                if (hostRoots.ContainsKey(room.building)) continue;
-                var t = new GameObject("Building " + room.building).transform;
-                t.SetParent(root, false);
-                hostRoots[room.building] = t;
-            }
-            var batch = new MeshBatch();
-            Ground(batch);
-            for (int i = 0; i < data.buildings.Length; i++) Building(batch, i);
-            Props(batch);
-            Lamps(batch);
-            var made = batch.Build();
-            foreach (var h in hostRoots)
-                Hosts[h.Key] = made.FindAll(r => r.transform.parent == h.Value);
+            cols = Mathf.CeilToInt(data.bounds.width / CellSize);
+            cells = new Cell[cols * Mathf.CeilToInt(data.bounds.height / CellSize)];
+            for (int i = 0; i < cells.Length; i++) cells[i] = new Cell();
+            Sort();
+            Footprints = new Collider2D[data.buildings.Length];
             Solids();
-            BuildShadows();
-            BuildFog();
+            Stand(always);
+        }
+
+        // ------------------------------------------------------------------ cells
+
+        Cell At(Vector2 p)
+        {
+            int x = Mathf.Clamp((int)((p.x - Data.bounds.xMin) / CellSize), 0, cols - 1), y = Mathf.Clamp((int)((p.y - Data.bounds.yMin) / CellSize), 0, cells.Length / cols - 1);
+            return cells[y * cols + x];
+        }
+
+        static Rect Round(Vector2 p, float r) => new(p.x - r, p.y - r, 2 * r, 2 * r);
+
+        Cell Put(Rect r, Vector2 at)
+        {
+            var c = Mathf.Max(r.width, r.height) > Big ? always : At(at);
+            c.Holds(r);
+            return c;
+        }
+
+        /// <summary>Every piece of scenery to the cell it stands in.</summary>
+        void Sort()
+        {
+            for (int k = 0; k < Data.ground.Length; k++)
+            {
+                var g = Data.ground[k];
+                int n = g.i?.Length ?? g.v.Length / 2;
+                for (int t = 0; t < n; t += 3)
+                {
+                    int a = g.i?[t] ?? t, b = g.i?[t + 1] ?? t + 1, c = g.i?[t + 2] ?? t + 2;
+                    Put(Box(g.v, a, b, c), new Vector2(g.v[a * 2], g.v[a * 2 + 1])).Ground.Add(new Corner3 { Layer = k, A = a, B = b, C = c });
+                }
+            }
+            Mesh(Data.shadow_mesh.v, c => c.Shadow);
+            Mesh(Data.fog_feet.v, c => c.Feet);
+            Mesh(Data.fog_cover, c => c.Cover);
+            void Mesh(float[] v, System.Func<Cell, List<int>> list)
+            {
+                for (int t = 0; t < v.Length / 2; t += 3) list(Put(Box(v, t, t + 1, t + 2), new Vector2(v[t * 2], v[t * 2 + 1]))).Add(t);
+            }
+            for (int i = 0; i < Data.buildings.Length; i++) Put(Map.Grow(Data.buildings[i].rect, 30f), Data.buildings[i].rect.center).Buildings.Add(i);
+            for (int i = 0; i < Data.props.Length; i++) Put(Round(Data.props[i].pos, Art.Size(Data.props[i].kind).magnitude * .5f + 24f), Data.props[i].pos).Props.Add(i);
+            for (int i = 0; i < Data.decals.Length; i++) Put(Round(Data.decals[i].pos, Art.Size(Data.decals[i].kind).magnitude * .5f * Data.decals[i].scale), Data.decals[i].pos).Decals.Add(i);
+            for (int i = 0; i < Data.grime.Length; i++) Put(Round(Data.grime[i].pos, 20f), Data.grime[i].pos).Grime.Add(i);
+            for (int i = 0; i < Data.lamps.Length; i++)
+            {
+                Vector2 p = Data.lamps[i];
+                var c = Put(Round(p, 230f), p);
+                c.LampPosts.Add(i);
+                c.Lamps.Add(p);
+                c.Lights.Add(new LightSource { Pos = p, Color = new Color(1, .79f, .5f), Energy = City.Districts[City.LampOf[i]].lamp_energy, Radius = 215f });
+            }
+            for (int i = 0; i < Data.alley_lamps.Length; i++)
+            {
+                Vector2 p = Data.alley_lamps[i];
+                var c = Put(Round(p, 160f), p);
+                c.AlleyLamps.Add(i);
+                c.Lights.Add(new LightSource { Pos = p, Color = new Color(1, .88f, .68f), Energy = 1f, Radius = 150f });
+            }
+            foreach (var p in Data.props)
+                if (p.light != null) At(p.pos).Lights.Add(new LightSource { Pos = p.pos, Color = p.light.Value, Energy = .9f, Radius = 110f });
+            foreach (var p in Data.steam_vents) At(p).Vents.Add(p);
+            foreach (var s in Data.smoke) At(s.pos).Smoke.Add(new Stack { Pos = s.pos, Height = s.height, Size = 1.5f, Rate = 2f });
+            var smoking = new int[City.Districts.Length];
+            for (int i = 0; i < Data.buildings.Length; i++)
+                foreach (var item in Data.buildings[i].items)
+                    if (item.tex == "roof/chimney" && smoking[City.BuildingOf[i]] < 14 && (int)(item.pos.x * 7f + item.pos.y) % 4 == 0)
+                    {
+                        smoking[City.BuildingOf[i]]++;
+                        At(Data.buildings[i].rect.center).Smoke.Add(new Stack { Pos = item.pos, Height = Data.buildings[i].storeys * Map.Storey + 22f, Size = 1f, Rate = 1.17f });
+                    }
+            foreach (var b in Data.blocks) foreach (var p in Points(b)) if (InPlay(p)) At(p).Corners.Add(p);
+            foreach (var f in Data.fences)
+            {
+                float length = (f.B - f.A).magnitude;
+                int n = Mathf.Max(1, Mathf.CeilToInt(length / 512f));
+                for (int k = 0; k < n; k++)
+                {
+                    Vector2 a = Vector2.Lerp(f.A, f.B, k / (float)n), b = Vector2.Lerp(f.A, f.B, (k + 1f) / n);
+                    Put(Map.Grow(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)), 10f), (a + b) * .5f)
+                        .Fences.Add(new FencePiece { A = a, B = b, Kind = f.Kind, U = length * k / n });
+                }
+            }
+        }
+
+        static Rect Box(float[] v, int a, int b, int c) => Rect.MinMaxRect(
+            Mathf.Min(v[a * 2], Mathf.Min(v[b * 2], v[c * 2])), Mathf.Min(v[a * 2 + 1], Mathf.Min(v[b * 2 + 1], v[c * 2 + 1])),
+            Mathf.Max(v[a * 2], Mathf.Max(v[b * 2], v[c * 2])), Mathf.Max(v[a * 2 + 1], Mathf.Max(v[b * 2 + 1], v[c * 2 + 1])));
+
+        /// <summary>A cell's whole scenery as numbers. Runs on any thread.</summary>
+        MeshBatch Describe(Cell c)
+        {
+            var batch = new MeshBatch();
+            Ground(batch, c);
+            foreach (int i in c.Buildings) { batch.Host = i + 1; Building(batch, i); }
+            batch.Host = 0;
+            Props(batch, c);
+            Lamps(batch, c);
+            Fences(batch, c);
+            Shadows(batch, c);
+            foreach (int t in c.Feet) batch.Triangle(new Look(null, Lit.Unlit, own: "feet"), Z.Order(Z.Steam + 1), Data.fog_feet.v, null, t, t + 1, t + 2, White, Data.fog_feet.a);
+            foreach (int t in c.Cover) batch.Triangle(new Look(null, Lit.Unlit, own: "fog"), Z.Order(Z.Steam + 1, 1), Data.fog_cover, null, t, t + 1, t + 2, White);
+            return batch;
+        }
+
+        void Upload(Cell c)
+        {
+            if (c.Root == null)
+            {
+                c.Root = new GameObject("Streets").transform;
+                c.Root.SetParent(root, false);
+            }
+            var r = c.Work.Result.UploadOne(c.Root);
+            if (r.sharedMaterial.name is not ("fog" or "feet")) return;
+            c.Fog.Add(r);
+            r.enabled = foggy;
+        }
+
+        void Finish(Cell c)
+        {
+            while (!c.Work.Result.Done) Upload(c);
+            c.Work = null;
+            c.Ready = true;
+            Standing.Add(c);
+            Made++;
+        }
+
+        void Stand(Cell c)
+        {
+            if (c.Ready) return;
+            c.Work ??= Task.Run(() => Describe(c));
+            Finish(c);
+        }
+
+        void Drop(Cell c)
+        {
+            MeshBatch.Destroy(c.Root);
+            c.Root = null;
+            c.Fog.Clear();
+            c.Ready = false;
+            Standing.Remove(c);
+        }
+
+        /// <summary>Danny is suddenly somewhere else: everything round him, now.</summary>
+        public void Show(Rect view)
+        {
+            Rect near = Map.Grow(view, Ahead);
+            foreach (var c in cells) if (c.Any && !c.Started && c.Reach.Overlaps(near)) { var cell = c; c.Work = Task.Run(() => Describe(cell)); }
+            foreach (var c in cells) if (c.Any && c.Reach.Overlaps(near)) Stand(c);
+        }
+
+        /// <summary>Every frame: the streets ahead are got ready, those left behind are cleared away.</summary>
+        public void Stream(Rect view, Vector2 velocity)
+        {
+            if (seenLast == null || (view.center - seenLast.Value).magnitude > 600f) { Show(view); Jumped = true; }
+            seenLast = view.center;
+            watch.Restart();
+            Vector2 lead = velocity * Lead;
+            Rect near = Map.Grow(view, Ahead), keep = Map.Grow(view, Behind);
+            near = Rect.MinMaxRect(near.xMin + Mathf.Min(0, lead.x), near.yMin + Mathf.Min(0, lead.y), near.xMax + Mathf.Max(0, lead.x), near.yMax + Mathf.Max(0, lead.y));
+            int working = 0;
+            Cell next = null, finish = null, drop = null;
+            float nextD = float.MaxValue, finishD = float.MaxValue;
+            foreach (var c in cells)
+            {
+                if (!c.Any) continue;
+                if (c.Ready)
+                {
+                    if (!c.Reach.Overlaps(keep) && !c.Reach.Overlaps(near)) drop = c;
+                    continue;
+                }
+                if (c.Work != null && !c.Work.IsCompleted) working++;
+                bool seen = c.Reach.Overlaps(view);
+                if (seen) { Late++; Stand(c); continue; }   // never a hole in the street, whatever it costs
+                if (c.Work == null && !c.Reach.Overlaps(near)) continue;
+                float d = MapMath.Distance(c.Reach, view.center);
+                if (c.Work == null) { if (d < nextD) { nextD = d; next = c; } }
+                else if (c.Work.IsCompleted && d < finishD) { finishD = d; finish = c; }
+            }
+            if (next != null && working < AtOnce) next.Work = Task.Run(() => Describe(next));
+            if (finish != null)
+            {
+                while (!finish.Work.Result.Done && watch.Elapsed.TotalMilliseconds < Budget) Upload(finish);
+                if (finish.Work.Result.Done) Finish(finish);
+            }
+            else if (drop != null) Drop(drop);
+            double ms = watch.Elapsed.TotalMilliseconds;
+            WorstMs = System.Math.Max(WorstMs, ms);
+            TotalMs += ms;
+        }
+
+        /// <summary>The most of a frame that goes into new streets, in milliseconds.</summary>
+        const double Budget = .7;
+
+        public void SetFog(bool on)
+        {
+            if (on == foggy) return;
+            foggy = on;
+            foreach (var c in Standing) foreach (var r in c.Fog) r.enabled = on;
+            foreach (var c in cells) if (c.Root != null && !c.Ready) foreach (var r in c.Fog) r.enabled = on;
         }
 
         // ------------------------------------------------------------------ ground
 
         static readonly Color White = Color.white;
 
-        void Ground(MeshBatch batch)
+        void Ground(MeshBatch batch, Cell cell)
         {
-            for (int k = 0; k < Data.ground.Length; k++)
+            foreach (var t in cell.Ground)
             {
-                var g = Data.ground[k];
-                batch.Triangles(Art.World(g.tex, Lit.Street), Z.Order(g.z, k), root, g.v, g.uv, g.i, g.color);
+                var g = Data.ground[t.Layer];
+                batch.Triangle(new Look(g.tex, Lit.Street), Z.Order(g.z, g.sub), g.v, g.uv, t.A, t.B, t.C, g.color);
             }
-            foreach (var d in Data.decals)
+            // the kerb is round, the road's layout is square: asphalt goes under the corners
+            foreach (var p in cell.Corners)
             {
+                var c = Points(Round(p, 20f));
+                batch.Quad(new Look("city/asphalt", Lit.Street), Z.Order(Z.Ground - 1), c, new float[4], System.Array.ConvertAll(c, q => q / 256f), new[] { White });
+            }
+            foreach (int i in cell.Decals)
+            {
+                var d = Data.decals[i];
                 Color c = d.kind == "decals/puddle" ? new Color(1, 1, 1, .85f) : White;
-                batch.Sprite(Art.World(d.kind, Lit.Street), Z.Order(Z.Decal), root, d.pos, Art.Size(d.kind) * d.scale, d.rot, 0, c);
+                batch.Sprite(new Look(d.kind, Lit.Street), Z.Order(Z.Decal), d.pos, Art.Size(d.kind) * d.scale, d.rot, 0, c);
             }
-            var grime = Art.World("decals/grime", Lit.Street);
-            foreach (var g in Data.grime)
-                batch.Sprite(grime, Z.Order(Z.Decal + 1), root, g.pos, Vector2.one * 26f * g.scale, g.rot, 0, new Color(.95f, .93f, .9f), 0,
-                    new Rect(g.frame / 12f, 0, 1 / 12f, 1));
+            var grime = new Look("decals/grime", Lit.Street);
+            foreach (int i in cell.Grime)
+            {
+                var g = Data.grime[i];
+                batch.Sprite(grime, Z.Order(Z.Decal + 1), g.pos, Vector2.one * 26f * g.scale, g.rot, 0, new Color(.95f, .93f, .9f), 0, new Rect(g.frame / 12f, 0, 1 / 12f, 1));
+            }
         }
 
         // ------------------------------------------------------------------ buildings
@@ -88,7 +333,6 @@ namespace Chicago
         void Building(MeshBatch batch, int index)
         {
             var b = Data.buildings[index];
-            Transform parent = hostRoots.TryGetValue(index, out var own) ? own : root;
             float height = b.storeys * Map.Storey;
             int wall = Z.Order(Z.Wall, b.storeys), wallGlow = Z.Order(Z.WallGlow, b.storeys), roof = Z.Order(Z.Roof + b.storeys);
             foreach (var f in b.faces)
@@ -101,18 +345,18 @@ namespace Chicago
                     Vector2[] p = { f.a, f.b, f.b, f.a }, uv = { new(f.u0, v), new(u1, v), new(u1, v - .5f), new(f.u0, v - .5f) };
                     float[] h = { h0, h0, h1, h1 };
                     Color lo = new(t0, t0, t0), hi = new(t1, t1, t1);
-                    batch.Quad(Art.World(f.tex, Lit.Street, cull: true), wall, parent, p, h, uv, new[] { lo, lo, hi, hi });
+                    batch.Quad(new Look(f.tex, Lit.Street, cull: true), wall, p, h, uv, new[] { lo, lo, hi, hi });
                     if (!string.IsNullOrEmpty(f.lit))
-                        batch.Quad(Art.World(f.lit, Lit.Unlit, Glow.Windows, true, true), wallGlow, parent, p, h, uv, new[] { White }, b.window_t);
+                        batch.Quad(new Look(f.lit, Lit.Unlit, Glow.Windows, true, true), wallGlow, p, h, uv, new[] { White }, b.window_t);
                 }
                 foreach (float t in f.escapes)
                 {
                     Vector2 size = Art.Size("props/fire_escape"), at = Vector2.Lerp(f.a, f.b, t) + f.n * size.y * .5f;
                     for (int k = 1; k < b.storeys; k++)
-                        batch.Sprite(Art.World("props/fire_escape", Lit.Roof), roof, parent, at, size, MapMath.Angle(-f.n) + Mathf.PI * .5f, k * Map.Storey + 2f, White);
+                        batch.Sprite(new Look("props/fire_escape", Lit.Roof), roof, at, size, MapMath.Angle(-f.n) + Mathf.PI * .5f, k * Map.Storey + 2f, White);
                 }
             }
-            foreach (var d in b.doorways) Doorway(batch, parent, wall + 8, wallGlow + 8, d, b.window_t);
+            foreach (var d in b.doorways) Doorway(batch, wall + 8, wallGlow + 8, d, b.window_t);
 
             // the roof, the parapet's shadow on it, the parapet and what stands on top
             Rect r = b.rect;
@@ -120,7 +364,7 @@ namespace Chicago
             Color edge = new(.95f, .95f, 1f), dark = new(0, 0, .03f, .5f), clear = new(0, 0, .03f, 0);
             float[] top = { height, height, height, height };
             var c = Points(r);
-            batch.Quad(Art.World(b.roof, Lit.Roof), roof + 1, parent, c, top, System.Array.ConvertAll(c, p => p / 256f), new[] { tint });
+            batch.Quad(new Look(b.roof, Lit.Roof), roof + 1, c, top, System.Array.ConvertAll(c, p => p / 256f), new[] { tint });
             if (b.parapet)
             {
                 var s = Points(Map.Grow(r, -16f));
@@ -129,32 +373,31 @@ namespace Chicago
                 {
                     int j = (i + 1) % 4;
                     float u = (c[i] - c[j]).magnitude / 64f;
-                    batch.Quad(Art.World(null, Lit.Roof), roof + 2, parent, new[] { c[i], c[j], s[j], s[i] }, top, null, new[] { dark, dark, clear, clear });
-                    batch.Quad(Art.World("roofs/parapet", Lit.Roof), roof + 3, parent, new[] { c[i], c[j], inner[j], inner[i] }, top,
+                    batch.Quad(new Look(null, Lit.Roof), roof + 2, new[] { c[i], c[j], s[j], s[i] }, top, null, new[] { dark, dark, clear, clear });
+                    batch.Quad(new Look("roofs/parapet", Lit.Roof), roof + 3, new[] { c[i], c[j], inner[j], inner[i] }, top,
                         new[] { new Vector2(0, 0), new Vector2(u, 0), new Vector2(u, 1), new Vector2(0, 1) }, new[] { edge });
                 }
             }
             foreach (var item in b.items)
             {
-                batch.Sprite(Art.World(item.tex, Lit.Roof), roof + 4, parent, item.pos, item.size, item.rot, height + item.lift, edge);
+                batch.Sprite(new Look(item.tex, Lit.Roof), roof + 4, item.pos, item.size, item.rot, height + item.lift, edge);
                 if (!string.IsNullOrEmpty(item.lit))
-                    batch.Sprite(Art.World(item.lit, Lit.Unlit, Glow.Windows, true), roof + 5, parent, item.pos, item.size, item.rot, height + item.lift, White, b.window_t);
-                if (item.tex == "roof/chimney" && Chimneys.Count < 14 && (int)(item.pos.x * 7f + item.pos.y) % 4 == 0) Chimneys.Add((item.pos, height + 22f));
+                    batch.Sprite(new Look(item.lit, Lit.Unlit, Glow.Windows, true), roof + 5, item.pos, item.size, item.rot, height + item.lift, White, b.window_t);
             }
         }
 
-        static void Doorway(MeshBatch batch, Transform parent, int order, int glow, DoorwayData d, float moment)
+        static void Doorway(MeshBatch batch, int order, int glow, DoorwayData d, float moment)
         {
             const float tall = 31f;
-            var wall = Art.World(null, Lit.Street, cull: true);
+            var wall = new Look(null, Lit.Street, cull: true);
             Vector2 wide = (d.b - d.a).normalized * 3f, a = d.a, b = d.b;
             Vector2[] P(Vector2 p, Vector2 q) => new[] { p, q, q, p };
             float[] H(float h) => new[] { 0, 0, h, h };
-            batch.Quad(wall, order, parent, P(a - wide, b + wide), H(tall + 3f), null, new[] { new Color(.3f, .2f, .13f) });
-            batch.Quad(wall, order + 1, parent, P(a, b), H(tall), null, new[] { d.lit ? new Color(.16f, .1f, .06f) : new Color(.34f, .22f, .13f) });
+            batch.Quad(wall, order, P(a - wide, b + wide), H(tall + 3f), null, new[] { new Color(.3f, .2f, .13f) });
+            batch.Quad(wall, order + 1, P(a, b), H(tall), null, new[] { d.lit ? new Color(.16f, .1f, .06f) : new Color(.34f, .22f, .13f) });
             if (!d.lit) return;
             Color warm = new(1, .72f, .4f, .75f), dim = new(1, .6f, .3f, .25f);
-            batch.Quad(Art.World(null, Lit.Unlit, Glow.Windows, true, true), glow, parent, P(a, b), H(tall), null, new[] { warm, warm, dim, dim }, moment);
+            batch.Quad(new Look(null, Lit.Unlit, Glow.Windows, true, true), glow, P(a, b), H(tall), null, new[] { warm, warm, dim, dim }, moment);
         }
 
         static Vector2[] Points(Rect r) => new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax) };
@@ -163,47 +406,91 @@ namespace Chicago
 
         static readonly HashSet<string> Shopfronts = new() { "brick_brown", "club", "garage" };
 
-        void Props(MeshBatch batch)
+        void Props(MeshBatch batch, Cell cell)
         {
-            var halo = Art.World("fx/glow", Lit.Unlit, Glow.Lamps, true);
-            foreach (var p in Data.props)
+            var halo = new Look("fx/glow", Lit.Unlit, Glow.Lamps, true);
+            foreach (int i in cell.Props)
             {
+                var p = Data.props[i];
                 bool raised = p.height > 0;
-                batch.Sprite(Art.World(p.kind, Lit.Street), Z.Order(raised ? Z.Raised : Z.Prop), root, p.pos, Art.Size(p.kind), p.rot, p.height, White);
+                batch.Sprite(new Look(p.kind, p.kind is "props/el_deck" or "props/rail_bridge" ? Lit.Roof : Lit.Street), Z.Order(raised ? Z.Raised : Z.Prop), p.pos, Art.Size(p.kind), p.rot, p.height, White);
                 if (raised && Art.Has(p.kind + "_lit"))
-                    batch.Sprite(Art.World(p.kind + "_lit", Lit.Unlit, Glow.Lamps, true), Z.Order(Z.RaisedGlow), root, p.pos, Art.Size(p.kind), p.rot, p.height, White);
+                    batch.Sprite(new Look(p.kind + "_lit", Lit.Unlit, Glow.Lamps, true), Z.Order(Z.RaisedGlow), p.pos, Art.Size(p.kind), p.rot, p.height, White);
                 if (p.light == null) continue;
-                batch.Sprite(halo, Z.Order(Z.RaisedGlow), root, p.pos, Vector2.one * 46f, 0, 0, p.light.Value);
-                Lights.Add(new LightSource { Pos = p.pos, Color = p.light.Value, Energy = .9f, Radius = 110f });
+                batch.Sprite(halo, Z.Order(raised ? Z.RaisedGlow : Z.Raised, raised ? 0 : -1), p.pos, Vector2.one * 46f, 0, 0, p.light.Value);
             }
-            foreach (var b in Data.buildings)
+            foreach (int i in cell.Buildings)
             {
+                var b = Data.buildings[i];
                 if (!Shopfronts.Contains(b.facade) || b.front == Vector2.zero) continue;
                 Vector2 along = MapMath.Orthogonal(b.front), size = b.rect.size;
                 float length = Mathf.Abs(Vector2.Dot(along, size));
                 Vector2 mid = b.rect.center + b.front * Mathf.Abs(Vector2.Dot(b.front, size)) * .5f;
                 int n = Mathf.Max(1, (int)(length / 110f));
                 for (int k = 0; k < n; k++)
-                    batch.Sprite(halo, Z.Order(Z.LightPool), root, mid + along * (((k + .5f) / n - .5f) * length) + b.front * 15f,
+                    batch.Sprite(halo, Z.Order(Z.LightPool), mid + along * (((k + .5f) / n - .5f) * length) + b.front * 15f,
                         new Vector2(length / n * 1.15f, 50f), MapMath.Angle(along), 0, new Color(1, .75f, .45f, b.facade == "club" ? .55f : .36f));
             }
         }
 
-        void Lamps(MeshBatch batch)
+        void Lamps(MeshBatch batch, Cell cell)
         {
-            var glow = Art.World("fx/glow", Lit.Unlit, Glow.Lamps, true);
-            foreach (var p in Data.lamps)
+            var glow = new Look("fx/glow", Lit.Unlit, Glow.Lamps, true);
+            foreach (int i in cell.LampPosts)
             {
-                batch.Sprite(Art.World("props/lamp_base", Lit.Street), Z.Order(Z.Prop), root, p, Art.Size("props/lamp_base"), 0, 0, White);
-                batch.Sprite(Art.World("props/lamp_head", Lit.Street), Z.Order(Z.Raised), root, p, Art.Size("props/lamp_head"), 0, LampHeight, White);
-                batch.Sprite(glow, Z.Order(Z.RaisedGlow), root, p, Vector2.one * 84f, 0, LampHeight + 1f, new Color(1, .85f, .6f, .6f));
-                batch.Sprite(glow, Z.Order(Z.RaisedGlow), root, p, Vector2.one * 26f, 0, LampHeight + 2f, new Color(1, .95f, .8f));
-                Lights.Add(new LightSource { Pos = p, Color = new Color(1, .79f, .5f), Energy = Data.lamp_energy, Radius = 215f });
+                Vector2 p = Data.lamps[i];
+                batch.Sprite(new Look("props/lamp_base", Lit.Street), Z.Order(Z.Prop), p, Art.Size("props/lamp_base"), 0, 0, White);
+                batch.Sprite(new Look("props/lamp_head", Lit.Street), Z.Order(Z.Raised), p, Art.Size("props/lamp_head"), 0, LampHeight, White);
+                batch.Sprite(glow, Z.Order(Z.RaisedGlow), p, Vector2.one * 84f, 0, LampHeight + 1f, new Color(1, .85f, .6f, .6f));
+                batch.Sprite(glow, Z.Order(Z.RaisedGlow), p, Vector2.one * 26f, 0, LampHeight + 2f, new Color(1, .95f, .8f));
             }
-            foreach (var p in Data.alley_lamps)
+            foreach (int i in cell.AlleyLamps)
+                batch.Sprite(glow, Z.Order(Z.RaisedGlow), Data.alley_lamps[i], Vector2.one * 34f, 0, 46f, new Color(1, .92f, .75f, .9f));
+        }
+
+        // ------------------------------------------------------------------ fences
+
+        /// <summary>Boards, chain-link or iron railings: the upright faces lean like the walls, the rail and the posts lie on top.</summary>
+        void Fences(MeshBatch batch, Cell cell)
+        {
+            foreach (var f in cell.Fences)
             {
-                batch.Sprite(glow, Z.Order(Z.RaisedGlow), root, p, Vector2.one * 34f, 0, 46f, new Color(1, .92f, .75f, .9f));
-                Lights.Add(new LightSource { Pos = p, Color = new Color(1, .88f, .68f), Energy = 1f, Radius = 150f });
+                Vector2 a = f.A, b = f.B, along = (b - a).normalized, side = MapMath.Orthogonal(along);
+                float length = (b - a).magnitude, u0 = f.U / 64f, u1 = (f.U + length) / 64f;
+                Color foot = new(.78f, .78f, .8f), top = new(1.12f, 1.1f, 1.08f);
+                batch.Quad(new Look("fences/" + f.Kind, Lit.Street), Z.Order(Z.Wall), new[] { a, b, b, a }, new[] { 0, 0, FenceHeight, FenceHeight },
+                    new Vector2[] { new(u0, 1), new(u1, 1), new(u1, 0), new(u0, 0) }, new[] { foot, foot, top, top });
+                int order = Z.Order(Z.Prop + 1);
+                void Line(float width, Color c, int sub, float off = 0) =>
+                    batch.Sprite(new Look(null, Lit.Street), order + sub, (a + b) * .5f + side * off, new Vector2(length, width), MapMath.Angle(along), 0, c);
+                void Posts(float every, float half, Color c, bool edged)
+                {
+                    for (float t = Mathf.Ceil(f.U / every) * every - f.U; t <= length + .5f; t += every)
+                    {
+                        if (edged) batch.Sprite(new Look(null, Lit.Street), order + 3, a + along * t, Vector2.one * (half * 2f + 1f), 0, 0, new Color(.08f, .06f, .05f));
+                        batch.Sprite(new Look(null, Lit.Street), order + 4, a + along * t, Vector2.one * (half * 2f - (edged ? 1f : 0)), 0, 0, c);
+                    }
+                }
+                switch (f.Kind)
+                {
+                    case "chain":
+                        Line(9f, new Color(.05f, .05f, .06f, .8f), 0);
+                        Line(5f, new Color(.62f, .66f, .68f, .6f), 1);
+                        Line(2f, new Color(.86f, .89f, .9f), 2);
+                        Posts(48f, 3.4f, new Color(.9f, .92f, .94f), false);
+                        break;
+                    case "iron":
+                        Line(6f, new Color(.04f, .04f, .05f, .85f), 0);
+                        Line(2.2f, new Color(.32f, .34f, .38f), 1);
+                        Posts(64f, 4f, new Color(.66f, .64f, .6f), true);
+                        break;
+                    default:
+                        Line(14f, new Color(.05f, .035f, .025f, .9f), 0);
+                        Line(7f, new Color(.42f, .32f, .22f), 1);
+                        Line(1.8f, new Color(.86f, .72f, .52f), 2, -3f);
+                        Posts(32f, 5f, new Color(.6f, .47f, .33f), true);
+                        break;
+                }
             }
         }
 
@@ -231,22 +518,48 @@ namespace Chicago
 
         void Solids()
         {
-            for (int i = 0; i < Data.buildings.Length; i++)
-                if (!hostRoots.ContainsKey(i)) Box(solids, Data.buildings[i].rect.center, Data.buildings[i].rect.size);
+            for (int i = 0; i < Data.buildings.Length; i++) Footprints[i] = Box(solids, Data.buildings[i].rect.center, Data.buildings[i].rect.size);
             foreach (var p in Data.props)
                 if (p.box != null) Box(solids, p.pos, p.box.Value, p.rot);
                 else if (p.radius > 0) Circle(solids, p.pos, p.radius.Value);
             foreach (var p in Data.lamps) Circle(solids, p, 5f);
             foreach (var q in Data.quays) Box(solids, (q[0] + q[1]) * .5f, new Vector2((q[1] - q[0]).magnitude, 6f), MapMath.Angle(q[1] - q[0]));
-            // the ward ends here for now: the roads out are closed at the edge of the map
-            Rect r = Data.play_area;
-            Box(solids, new Vector2(r.center.x, r.yMin - 20f), new Vector2(r.width + 80f, 40f));
-            Box(solids, new Vector2(r.center.x, r.yMax + 20f), new Vector2(r.width + 80f, 40f));
-            Box(solids, new Vector2(r.xMin - 20f, r.center.y), new Vector2(40f, r.height + 80f));
-            Box(solids, new Vector2(r.xMax + 20f, r.center.y), new Vector2(40f, r.height + 80f));
+            foreach (var f in Data.fences) Box(solids, (f.A + f.B) * .5f, new Vector2((f.B - f.A).magnitude, 8f), MapMath.Angle(f.B - f.A));
+            foreach (var d in City.Districts)
+            {
+                Rect r = d.play_area;
+                Edge(new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(0, -1));
+                Edge(new Vector2(r.xMin, r.yMax), new Vector2(r.xMax, r.yMax), new Vector2(0, 1));
+                Edge(new Vector2(r.xMin, r.yMin), new Vector2(r.xMin, r.yMax), new Vector2(-1, 0));
+                Edge(new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(1, 0));
+            }
         }
 
-        // ------------------------------------------------------------------ shadows and fog
+        /// <summary>The end of the city: a wall along the edge of a district, open wherever another district goes on.</summary>
+        void Edge(Vector2 a, Vector2 b, Vector2 away)
+        {
+            float length = (b - a).magnitude, from = -1;
+            Vector2 along = (b - a) / length;
+            const float step = 10f;
+            for (float t = 0; t <= length + step; t += step)
+            {
+                bool open = t > length || InPlay(a + along * t + away * 20f);
+                if (!open && from < 0) from = t;
+                if (!open || from < 0) continue;
+                float to = Mathf.Min(t, length);
+                Vector2 mid = a + along * ((from + to) * .5f) + away * 20f;
+                Box(solids, mid, new Vector2(Mathf.Abs(along.x) * (to - from) + Mathf.Abs(away.x) * 40f, Mathf.Abs(along.y) * (to - from) + Mathf.Abs(away.y) * 40f));
+                from = -1;
+            }
+        }
+
+        bool InPlay(Vector2 p)
+        {
+            foreach (var d in City.Districts) if (d.play_area.Contains(p)) return true;
+            return false;
+        }
+
+        // ------------------------------------------------------------------ shadows
 
         static readonly Vector2 ShadowDir = new(.55f, .835f);
         public static Vector2 ShadowDirection => ShadowDir;
@@ -260,40 +573,34 @@ namespace Chicago
             return Mathf.Lerp(.45f, 1f, Mathf.Sqrt(near) / 190f);
         }
 
-        void BuildShadows()
+        static readonly Look Plain = new(null, Lit.Unlit, own: "shadow"), Blob = new("soft_shadow", Lit.Unlit, own: "shadow");
+
+        /// <summary>How dark everything's shadow is now.</summary>
+        public static void SetShade(float alpha)
         {
-            var batch = new MeshBatch();
-            var plain = Art.World("building_shadow", Texture2D.whiteTexture, Lit.Unlit, own: "shadow");
-            var blob = Art.World("prop_shadow", Art.SoftShadow, Lit.Unlit, own: "shadow");
-            batch.Triangles(plain, Z.Order(Z.Shadow), root, Data.shadow_mesh.v, null, null, new Color(0, 0, .02f), Data.shadow_mesh.a);
-            foreach (var p in Data.props)
+            Art.World(Plain).SetColor(ColorId, new Color(1, 1, 1, alpha));
+            Art.World(Blob).SetColor(ColorId, new Color(1, 1, 1, alpha));
+        }
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+
+        void Shadows(MeshBatch batch, Cell cell)
+        {
+            foreach (int t in cell.Shadow) batch.Triangle(Plain, Z.Order(Z.Shadow), Data.shadow_mesh.v, null, t, t + 1, t + 2, new Color(0, 0, .02f), Data.shadow_mesh.a);
+            foreach (int i in cell.Props)
             {
+                var p = Data.props[i];
                 Vector2 size = p.box ?? Vector2.one * ((p.radius ?? 0) * 2f);
                 if (size == Vector2.zero || p.height > 0) continue;
-                batch.Sprite(blob, Z.Order(Z.Shadow, 1), root, p.pos + ShadowDir * (Mathf.Min(size.x, size.y) * .3f + 3f), size * 1.2f + new Vector2(6, 6),
+                batch.Sprite(Blob, Z.Order(Z.Shadow, 1), p.pos + ShadowDir * (Mathf.Min(size.x, size.y) * .3f + 3f), size * 1.2f + new Vector2(6, 6),
                     p.rot, 0, new Color(1, 1, 1, .75f * UnderLamp(p.pos)));
             }
-            Shadows = batch.Build().ToArray();
-        }
-
-        void BuildFog()
-        {
-            var shader = Shader.Find("Chicago/Fog");
-            var banks = new Material(shader) { mainTexture = Art.Texture("fx/fog") };
-            var feet = new Material(shader) { mainTexture = Art.Texture("fx/fog") };
-            feet.SetFloat("_Feet", 1);
-            var batch = new MeshBatch();
-            batch.Triangles(feet, Z.Order(Z.Steam + 1), root, Data.fog_feet.v, null, null, White, Data.fog_feet.a);
-            FogFeet = batch.Build().ToArray();
-            batch.Triangles(banks, Z.Order(Z.Steam + 1, 1), root, Data.fog_cover, null, null, White);
-            Fog = batch.Build().ToArray();
         }
 
         // ------------------------------------------------------------------ places
 
         public bool IsOpenGround(Vector2 p, float radius)
         {
-            if (!Data.play_area.Contains(p)) return false;
+            if (!InPlay(p)) return false;
             foreach (var w in Data.water) if (Map.Grow(w, radius).Contains(p)) return false;
             foreach (var b in Data.buildings) if (Map.Grow(b.rect, radius).Contains(p)) return false;
             return true;
@@ -309,7 +616,7 @@ namespace Chicago
             int across = 0;
             foreach (var s in Data.streets)
             {
-                if (!s.rect.Contains(p)) continue;
+                if (!s.rect.Contains(p) || (one != null && s.name == one.name)) continue;
                 if (across++ == 0) one = s;
                 else two = s;
             }
@@ -330,7 +637,7 @@ namespace Chicago
                 bestD = d;
                 best = s;
             }
-            return best?.name ?? Data.name;
+            return best?.name ?? City.At(p).name;
         }
     }
 }
