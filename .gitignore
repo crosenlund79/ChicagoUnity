@@ -142,3 +142,63 @@ crashlytics-build.properties
 /[Aa]ssets/Fadnn - Moduler 1920s Buildings Pack.meta
 /[Aa]ssets/Plugins/AllIn1Assets/
 /[Aa]ssets/Plugins/AllIn1Assets.meta
+
+# >>> FrogBox Unity Pack (managed block; edits inside are replaced on upgrade) >>>
+# Unity generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+# Keep asset .meta files (only ignore those of ignored assets)
+!/[Aa]ssets/**/*.meta
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/[Ss]treamingAssets/aa/*
+# IDE / generated project files
+.vs/
+.idea/
+.gradle/
+ExportedObj/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+# Player outputs
+*.apk
+*.aab
+*.unitypackage
+*.app
+# FrogBox local files
+/.frogbox/conflicts/
+/.frogbox/backup/
+# Local Claude settings
+.claude/settings.local.json
+CLAUDE.local.md
+# Credentials - never commit
+.env
+.env.*
+*.keystore
+*.jks
+*.ulf
+# <<< FrogBox Unity Pack <<<

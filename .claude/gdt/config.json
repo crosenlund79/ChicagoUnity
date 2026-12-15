@@ -1,0 +1,7 @@
+{
+  "schema": "frogbox.gdt.config/2",
+  "enabled": true,
+  "public_name": "Chicago 1932",
+  "project_id": "p-1f972ca95e",
+  "tracker_repo": "crosenlund79/GameDevTracker"
+}
