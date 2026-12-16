@@ -15,8 +15,9 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-16 | Lindqvist and Lefty use existing account voices, and "Bjarne" was made for another project, so the owner may want voices of their own. | U003 audio |
 | 2026-12-16 | In the U003 smoke run a drive-by crew made a pass near Danny without firing in 150 s (the U002.5 crew check fires after about 75 s). The police check now forces the gunner's trigger. Worth a look at a normal frame rate. | U003 verification |
 | 2026-12-16 | 0° bakes still not made: the baker needs Godot, which is cloud-only. A cloud session could bake them, along with real gesture frames (drink, cheer, slump, sit, a knockdown) to replace the overlay gestures U004 draws over the existing frames. | U004 character art |
-| 2026-12-16 | The poker table's late man (Moe or Frankie) only sits down once the evening has gone on. Before that, four play. | U004 gambling |
+| 2026-12-16 | The card table's late man (Moe or Frankie) takes a seat only when a player goes bust, as in the original's Poker Night. Until then four play, so a short session may never see the fifth temper. | U004 gambling |
 | 2026-12-16 | The street scenes' quieter lines, the made-up city stories and the departing guests have no recordings. | U004 audio |
 | 2026-12-16 | Performance with nightlife, scenes and the onlookers was not measured: the screen was locked during the session (LogonUI running), and a locked screen runs builds at about 3 FPS. | U004 verification |
 | 2026-12-16 | Drive-by firing reliability, faces for the emergency vehicles' crews and the squad car's men, and traffic stops on Marlowe Avenue are still open from U003. | U004 (U003 backlog review) |
 | 2026-12-16 | The rooms' radios read the paper's front page aloud as text only; telephones and the Owl's jukebox are not usable. | U004 interactions |
+| 2026-12-16 | With the screen locked (about 3 FPS) the default smoke run fails the same timing checks on the U003 release (8) and on U004 (7): walk speed, the intro's skip, a push, a reload, the crash dent. Run them again unlocked. | U004 verification |
