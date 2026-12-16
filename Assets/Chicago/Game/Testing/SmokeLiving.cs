@@ -31,6 +31,7 @@ namespace Chicago
                 "voice/street/fight_fight", "voice/street/carnations_carnations_for_your_best_girl", "voice/job/pettibone_up_on_the_table_let_s_see_what_they_did_to_you_t", "fight/block", "fight/fall" };
             var missing = wanted.Where(w => game.Sounds.Clip(w) == null).ToList();
             Check("the U004 recordings are in the build", missing.Count == 0, string.Join(", ", missing));
+            yield return Persistence();
             yield return LivingExtras();
             InputSystem.RemoveDevice(keys);
             InputSystem.RemoveDevice(mouse);
@@ -155,6 +156,46 @@ namespace Chicago
             car.Place(kerb, car.Heading);
             yield return Wait(.8f);
             Check("back at the kerb, the grudge is squared", !m.Grudge && m.Returned, $"{m.Knows} returned {m.Returned}");
+        }
+
+        /// <summary>U004's state survives a save and a load; a save without any of it (as U003 wrote them) still loads.</summary>
+        IEnumerator Persistence()
+        {
+            var r = game.Rackets;
+            int hands = r.Gambling.Poker.Hands, told = r.GossipTold.Values.Sum(l => l.Count);
+            string lefty = r.LeftyCar.Knows, flowers = r.Scenes.TryGetValue("flowers", out var f) ? f.Outcome : "";
+            Danny.Danny.Condition.Hurt("left_arm", 45);
+            int untreated = Danny.Danny.Condition.Untreated = 2;
+            bool written = game.Save(3);
+            game.ToTitle();
+            yield return Wait(.5f);
+            game.Load(SaveGame.Read(3));
+            yield return Wait(.5f);
+            r = game.Rackets;
+            Check("U004's state survives a save and a load", written && r.Gambling.Poker.Hands == hands && r.GossipTold.Values.Sum(l => l.Count) == told && r.LeftyCar.Knows == lefty
+                && (r.Scenes.TryGetValue("flowers", out var f2) ? f2.Outcome : "") == flowers && Danny.Danny.Condition.Untreated == untreated && Danny.Danny.Condition.Damage["left_arm"] >= 40,
+                $"hands {r.Gambling.Poker.Hands}, told {told}, lefty '{r.LeftyCar.Knows}', flowers '{flowers}', untreated {Danny.Danny.Condition.Untreated}");
+            // an older save: the same file with every U004 field taken out
+            var path = System.IO.Path.Combine(SaveGame.Folder, "slot3.json");
+            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(path));
+            var rk = (Newtonsoft.Json.Linq.JObject)j["Rackets"];
+            foreach (var k in new[] { "Gambling", "GossipTold", "PaperNight", "Scenes", "LeftyCar" }) rk.Remove(k);
+            j.Remove("Untreated");
+            j.Remove("Dressed");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(SaveGame.Folder, "slot4.json"), j.ToString());
+            var old = SaveGame.Read(4);
+            game.ToTitle();
+            yield return Wait(.5f);
+            if (old != null) game.Load(old);
+            yield return Wait(.5f);
+            Check("a save from before U004 loads", old != null && game.Mode == Game.Modes.Playing && game.Rackets.Gambling != null && game.Rackets.LeftyCar.Knows == "", $"{game.Mode}");
+            var spot = game.Rooms.Get("back_room").Data.spots.First(x => x.id == "poker");
+            Danny.Danny.Place(spot.pos, 0);
+            yield return Wait(.3f);
+            yield return Press();
+            yield return Wait(.4f);
+            Check("and the card table opens after it", game.CardScreen.Open);
+            yield return Key1(Key.Escape);
         }
 
         IEnumerator Key1(Key k) { yield return Type(.08f, k); }
