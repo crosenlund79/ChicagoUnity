@@ -278,7 +278,15 @@ namespace Chicago
             }
             if (shouter == null || Time.time - shoutedAt < 2.5f || !Shouts.TryGetValue(what, out var lines)) return;
             shoutedAt = Time.time;
-            hud.Say(shouter, lines[Random.Range(0, lines.Length)]);
+            Aloud(shouter, lines[Random.Range(0, lines.Length)]);
+        }
+
+        /// <summary>U004: words over somebody's head, and their recording if there is one (voice/street/&lt;slug&gt;).</summary>
+        void Aloud(Person who, string text)
+        {
+            hud.Say(who, text);
+            string v = "voice/street/" + Talk.Slug(text);
+            if (sounds.Clip(v) != null) sounds.PlayAt(v, who.Pos, -4f, 1f, 650f, Bus.Voice);
         }
 
         Stand NearStand() => stands.FirstOrDefault(s => (s.Pos - Player.Pos).magnitude < 52f);

@@ -136,7 +136,7 @@ namespace Chicago
         void Wire()
         {
             Nightlife.Minute = () => Clock.Minute;
-            Nightlife.Say = (who, line) => hud.Say(who, line);
+            Nightlife.Say = (who, line) => Aloud(who, line);
             sounds.Walled = p => Rooms.At(p) != Rooms.Current;
             Player.Notice += hud.Notice;
             Player.Entered += c => sounds.Play("vehicles/door", -4f);

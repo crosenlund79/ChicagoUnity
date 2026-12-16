@@ -1,0 +1,1093 @@
+{
+ "model": "eleven_multilingual_v2",
+ "lines": [
+  {
+   "file": "voice/poker/irv_greet_1",
+   "text": "Mercer. Sit, sit. Mind the ashtray.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_fold_1",
+   "text": "Too rich for a careful man.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_raise_1",
+   "text": "I'll make it a little dearer.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_bluff_1",
+   "text": "Numbers don't lie. Mostly.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_win_1",
+   "text": "Into the ledger it goes.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_lose_1",
+   "text": "Hm. A rounding error.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_complain_1",
+   "text": "The odds on that were eleven to one. Eleven!",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_danny_1",
+   "text": "You play loose for a man in your line, Mercer.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_streak_1",
+   "text": "Three hands running. I'm writing this down.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_short_1",
+   "text": "I'm nearly down to my carfare.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_dfold_1",
+   "text": "Prudent. I'd have done the same.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_bwin_1",
+   "text": "I had nothing. Don't tell anyone.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/irv_dbig_1",
+   "text": "That's a week's wages you just raked in.",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "irv",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_greet_1",
+   "text": "Oh, it's Rourke's boy. Deal him in, then.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_fold_1",
+   "text": "Bah. Take it.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_raise_1",
+   "text": "Raise. Let's see some spine.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_raise_2",
+   "text": "That's my money talking.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_bluff_1",
+   "text": "Go on. Call me. I dare ya.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_win_1",
+   "text": "Come to papa!",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_lose_1",
+   "text": "Lousy cards all night.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_complain_1",
+   "text": "On the river? Somebody's dealing from the bottom!",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_danny_1",
+   "text": "Rourke pay you to rob honest workingmen too?",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_streak_1",
+   "text": "Every hand. Every lousy hand.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_short_1",
+   "text": "Don't look at my stack. Look at your cards.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_dfold_1",
+   "text": "That's right, Mercer. Run along.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_bwin_1",
+   "text": "Had you beat with nothing. Nothing!",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/red_dbig_1",
+   "text": "Enjoy it. It won't last.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "red",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_greet_1",
+   "text": "Room for one more! Climb aboard, Mercer.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_fold_1",
+   "text": "Next stop, the next hand!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_raise_1",
+   "text": "All aboard - raise!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_bluff_1",
+   "text": "I got a feeling about this one.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_win_1",
+   "text": "Lucky Pete rides again!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_lose_1",
+   "text": "Easy come, easy go.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_complain_1",
+   "text": "Aw, that's a crime, that is.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_danny_1",
+   "text": "Mercer, you're a regular card shark!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_streak_1",
+   "text": "The luck's just changing trains, that's all.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_short_1",
+   "text": "Last fare of the night. Let it ride!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_dfold_1",
+   "text": "Aw, you're no fun, Mercer.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_bwin_1",
+   "text": "Seven-deuce, gents. Seven-deuce!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/pete_dbig_1",
+   "text": "Look at him go! Somebody buy that man a drink.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "pete",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_greet_1",
+   "text": "Ah. The famous Dimes. Don't let me interrupt.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_fold_1",
+   "text": "Not with these, no.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_raise_1",
+   "text": "So, a little more.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_bluff_1",
+   "text": "Who knows? Maybe I have it.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_win_1",
+   "text": "A good night after all.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_lose_1",
+   "text": "Such is life.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_complain_1",
+   "text": "I should have stayed on the streetcar.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_danny_1",
+   "text": "You I should have watched closer.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_streak_1",
+   "text": "Such a night. My mother warned me.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_short_1",
+   "text": "Don't worry. I'll still tip the doorman. A penny.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_dfold_1",
+   "text": "Sensible. For a gangster.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_bwin_1",
+   "text": "What did I have? Now nobody knows.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/moe_dbig_1",
+   "text": "Wonderful. Buy yourself a better tie.",
+   "voice": "CwhRBWXzGAHq8TQ4Fs17",
+   "cast": "moe",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_greet_1",
+   "text": "Danny Mercer. My uncle speaks well of Rourke. Sit down.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_fold_1",
+   "text": "Not worth my time.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_raise_1",
+   "text": "Let's make it interesting.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_bluff_1",
+   "text": "You don't want to see these.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_win_1",
+   "text": "Thank you, gentlemen.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_lose_1",
+   "text": "Enjoy it. I'll have it back by midnight.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_complain_1",
+   "text": "Rotten luck. It happens to the best of us.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_danny_1",
+   "text": "Nice hand. I'll remember it.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_streak_1",
+   "text": "A little dry spell. Nothing more.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_short_1",
+   "text": "I've been lower. I came back.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_dfold_1",
+   "text": "Smart man. I had you.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_bwin_1",
+   "text": "Never needed the cards.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/poker/frankie_dbig_1",
+   "text": "Well played. Don't get used to it.",
+   "voice": "cjVigY5qzO86Huf0OWal",
+   "cast": "frankie",
+   "role": "poker",
+   "priority": 1
+  },
+  {
+   "file": "voice/gaming/leo_bets",
+   "text": "Place your bets, ladies and gentlemen.",
+   "voice": "IGRoDkfYV2Frq7Ly0PRu",
+   "cast": "leo",
+   "role": "croupier",
+   "priority": 1
+  },
+  {
+   "file": "voice/gaming/leo_nomore",
+   "text": "No more bets.",
+   "voice": "IGRoDkfYV2Frq7Ly0PRu",
+   "cast": "leo",
+   "role": "croupier",
+   "priority": 1
+  },
+  {
+   "file": "voice/job/pettibone_up_on_the_table_let_s_see_what_they_did_to_you_t",
+   "text": "Up on the table. Let's see what they did to you this time.",
+   "voice": "JBFqnCBsd6RMkjVDRZzb",
+   "cast": "doc",
+   "role": "medical",
+   "priority": 2
+  },
+  {
+   "file": "voice/job/pettibone_there_the_holes_are_closed_the_scrapes_you_can_s",
+   "text": "There. The holes are closed. The scrapes you can sleep off - I'm not charging a man for a scraped knee.",
+   "voice": "JBFqnCBsd6RMkjVDRZzb",
+   "cast": "doc",
+   "role": "medical",
+   "priority": 2
+  },
+  {
+   "file": "voice/job/pettibone_hold_still_there_all_of_it_head_to_foot_same_thi",
+   "text": "Hold still... there. All of it, head to foot. Same thing I tell a bulldog: no running for a week. You won't listen either.",
+   "voice": "JBFqnCBsd6RMkjVDRZzb",
+   "cast": "doc",
+   "role": "medical",
+   "priority": 2
+  },
+  {
+   "file": "voice/job/pettibone_lie_down_before_you_fall_down_now_don_t_argue_wi",
+   "text": "Lie down before you fall down. Now. Don't argue with me, I've put down bigger animals than you.",
+   "voice": "JBFqnCBsd6RMkjVDRZzb",
+   "cast": "doc",
+   "role": "medical",
+   "priority": 2
+  },
+  {
+   "file": "voice/job/cop_much_obliged_i_m_a_little_short_sighted_at_night",
+   "text": "Much obliged. I'm a little short-sighted at night.",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "cast": "cop",
+   "role": "cop",
+   "priority": 2
+  },
+  {
+   "file": "voice/job/cop_short_this_week_so_s_my_eyesight_mercer",
+   "text": "Short this week? So's my eyesight, Mercer.",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "cast": "cop",
+   "role": "cop",
+   "priority": 2
+  },
+  {
+   "file": "voice/job/cop_next_week_it_s_a_little_more_coal_s_gone_up",
+   "text": "Next week it's a little more. Coal's gone up.",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "cast": "cop",
+   "role": "cop",
+   "priority": 2
+  },
+  {
+   "file": "voice/news/extra_breadline_grows",
+   "text": "Extra! Breadline grows!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/extra_cafe_shot_up",
+   "text": "Extra! Cafe shot up!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/extra_dance_marathon_day_four",
+   "text": "Extra! Dance marathon, day four!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/extra_murder_at_doyle_s",
+   "text": "Extra! Murder at Doyle's!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/extra_stockyards_hiring",
+   "text": "Extra! Stockyards hiring!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_bank_holds_firm",
+   "text": "Paper! Bank holds firm!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_beating_at_doyle_s",
+   "text": "Paper! Beating at Doyle's!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_big_game_in_riverside",
+   "text": "Paper! Big game in Riverside!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_bijou_goes_dark",
+   "text": "Paper! Bijou goes dark!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_fare_fight_goes_on",
+   "text": "Paper! Fare fight goes on!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_freighter_lost_in_the_fog",
+   "text": "Paper! Freighter lost in the fog!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_hit_and_run",
+   "text": "Paper! Hit and run!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_new_lamps_for_riverside",
+   "text": "Paper! New lamps for Riverside!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_police_round_up",
+   "text": "Paper! Police round-up!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_smash_up",
+   "text": "Paper! Smash-up!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_street_brawl",
+   "text": "Paper! Street brawl!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/news/paper_trouble_at_the_yards",
+   "text": "Paper! Trouble at the yards!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "newsboy",
+   "role": "newsboy",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/evening",
+   "text": "Evening.",
+   "voice": "vdrfprs7rlxmbCHQ3A06",
+   "cast": "augie",
+   "role": "owl",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/what_ll_it_be",
+   "text": "What'll it be?",
+   "voice": "vdrfprs7rlxmbCHQ3A06",
+   "cast": "augie",
+   "role": "owl",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/the_usual",
+   "text": "The usual?",
+   "voice": "vdrfprs7rlxmbCHQ3A06",
+   "cast": "augie",
+   "role": "owl",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/evening_folks_table_by_the_band",
+   "text": "Evening, folks. Table by the band?",
+   "voice": "vdrfprs7rlxmbCHQ3A06",
+   "cast": "augie",
+   "role": "owl",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/coats_on_the_rack_gents",
+   "text": "Coats on the rack, gents.",
+   "voice": "vdrfprs7rlxmbCHQ3A06",
+   "cast": "augie",
+   "role": "owl",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/last_call_folks_drink_up",
+   "text": "Last call, folks. Drink up.",
+   "voice": "vdrfprs7rlxmbCHQ3A06",
+   "cast": "augie",
+   "role": "owl",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/hey_hey_that_s_my_car",
+   "text": "Hey! HEY! That's my car!",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "cast": "lefty",
+   "role": "lefty",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/that_s_my_car_mercer_you_re_a_dead_man",
+   "text": "That's my car, Mercer! You're a dead man!",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "cast": "lefty",
+   "role": "lefty",
+   "priority": 3
+  },
+  {
+   "file": "voice/street/fight_fight",
+   "text": "Fight! Fight!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "boy",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/hey_somebody_get_a_cop",
+   "text": "Hey! Somebody get a cop!",
+   "voice": "EXAVITQu4vr4xnSDxMaL",
+   "cast": "lady",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/go_on_give_it_to_him",
+   "text": "Go on, give it to him!",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "worker",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/ooh",
+   "text": "Ooh!",
+   "voice": "cgSgspJ2msm6clMCkdW9",
+   "cast": "girl",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/right_in_the_kisser",
+   "text": "Right in the kisser!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "gent",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/hit_him_back",
+   "text": "Hit him back!",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "worker",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/that_s_the_stuff",
+   "text": "That's the stuff!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "gent",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/down_he_goes",
+   "text": "Down he goes!",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "worker",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/somebody_get_a_doctor",
+   "text": "Somebody get a doctor.",
+   "voice": "XrExE9yKIg1WjnnlVkGX",
+   "cast": "older_lady",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/get_down",
+   "text": "Get down!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "gent",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/somebody_s_shooting",
+   "text": "Somebody's shooting!",
+   "voice": "EXAVITQu4vr4xnSDxMaL",
+   "cast": "lady",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/get_inside",
+   "text": "Get inside!",
+   "voice": "XrExE9yKIg1WjnnlVkGX",
+   "cast": "older_lady",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/somebody_call_an_ambulance",
+   "text": "Somebody call an ambulance!",
+   "voice": "EXAVITQu4vr4xnSDxMaL",
+   "cast": "lady",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/they_got_him",
+   "text": "They got him!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "boy",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/what_d_he_do",
+   "text": "What'd he do?",
+   "voice": "cgSgspJ2msm6clMCkdW9",
+   "cast": "girl",
+   "role": "onlooker",
+   "priority": 4
+  },
+  {
+   "file": "voice/street/shine_mister_nickel_a_shine",
+   "text": "Shine, mister? Nickel a shine!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "boy",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/shine_em_up_best_shine_on_the_avenue",
+   "text": "Shine 'em up! Best shine on the avenue!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "boy",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/carnations_carnations_for_your_best_girl",
+   "text": "Carnations! Carnations for your best girl!",
+   "voice": "XrExE9yKIg1WjnnlVkGX",
+   "cast": "older_lady",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/a_dime_a_bloom_make_her_smile_tonight",
+   "text": "A dime a bloom! Make her smile tonight!",
+   "voice": "XrExE9yKIg1WjnnlVkGX",
+   "cast": "older_lady",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/brothers_the_saloon_is_the_devil_s_own_parlour",
+   "text": "Brothers! The saloon is the devil's own parlour!",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "old",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/says_you_pal",
+   "text": "Says you, pal!",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "worker",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/every_bottle_in_this_city_is_a_widow_s_tear",
+   "text": "Every bottle in this city is a widow's tear!",
+   "voice": "pqHfZKP75CvOlQylNhV4",
+   "cast": "old",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/then_pour_me_a_tear_preacher",
+   "text": "Then pour me a tear, preacher!",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "worker",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/rags_here_rags",
+   "text": "Rags! Here, Rags!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "boy",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/find_the_lady_find_the_lady_every_one_a_winner",
+   "text": "Find the lady, find the lady. Every one a winner.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "gent",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/my_wallet_stop_stop_thief",
+   "text": "My wallet! Stop! Stop, thief!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "gent",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/mister_a_dime_for_a_cup_of_coffee",
+   "text": "Mister? A dime for a cup of coffee?",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "worker",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/you_said_eight_o_clock_harold_eight",
+   "text": "You said eight o'clock, Harold. Eight!",
+   "voice": "EXAVITQu4vr4xnSDxMaL",
+   "cast": "lady",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/the_streetcar_dot_the_streetcar_broke_down",
+   "text": "The streetcar, Dot. The streetcar broke down.",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "gent",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/dot_dorothy_wait",
+   "text": "Dot! Dorothy, wait!",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "gent",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/move_along_you_no_loitering_on_my_beat",
+   "text": "Move along, you. No loitering on my beat.",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "cast": "cop",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/all_right_caruso_home_with_you",
+   "text": "All right, Caruso. Home with you.",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "cast": "cop",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/that_s_thirty_cents_mister",
+   "text": "That's thirty cents, mister.",
+   "voice": "N2lVS1w4EtoT3dr4eOWO",
+   "cast": "worker",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/thirty_for_four_blocks",
+   "text": "Thirty! For four blocks?",
+   "voice": "iP95p4xoKVk53GoZ742B",
+   "cast": "gent",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/this_here_s_my_corner",
+   "text": "This here's my corner!",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "boy",
+   "role": "scene",
+   "priority": 5
+  },
+  {
+   "file": "voice/street/says_who",
+   "text": "Says who?",
+   "voice": "bIHbv24MWmeRgasZH58o",
+   "cast": "boy",
+   "role": "scene",
+   "priority": 5
+  }
+ ]
+}

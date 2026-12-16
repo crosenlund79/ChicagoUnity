@@ -67,7 +67,7 @@ namespace Chicago
             Lefty.Brain.Provoke(Player.Pos);
             Lefty.Brain.Grudge = true;
             hud.Notice(how == "saw_taken" ? "Lefty Moran saw you take his car!" : "Lefty Moran sees you in his car!");
-            hud.Say(Lefty.Body, how == "saw_taken" ? "Hey! HEY! That's my car!" : "That's my car, Mercer! You're a dead man!");
+            Aloud(Lefty.Body, how == "saw_taken" ? "Hey! HEY! That's my car!" : "That's my car, Mercer! You're a dead man!");
         }
 
         /// <summary>A new night: the copper's story reaches Lefty; a car not at the kerb is missed; a grudge held.</summary>

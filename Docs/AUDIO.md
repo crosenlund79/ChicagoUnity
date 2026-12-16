@@ -56,3 +56,65 @@ No voice was cloned, and no voice ID was guessed from a name: each ID was read f
   - Eddie's wares line, which already has a recording (`voice/eddie_sales`).
   
   Pages without a recording simply play silent.
+
+## U004 (2026-12-16)
+
+### Reused from the original, copied unchanged (`template_` prefix dropped)
+
+- `poker/{cards,chips,pot,reveal,shuffle}`, `gaming/{chair,chips_stack,glass,laugh,murmur,shuffle}`,
+  `roulette/{ball_drop,ball_rest,chips,cue,lose,spin,win}`, `slots/{bell,coin,hold,lamp,lever,reels,release,stop}`, and
+  `house/{telephone,murmur,door_upstairs}`. These are the original's synthesised gaming sounds (numpy and ffmpeg).
+- The existing `ambience/gaming_room`, `ambience/club_crowd` and `music/copper_owl_jazz` carry the back rooms and the
+  clubs. Nothing new was needed there.
+- None of the original's voices covered the new content (the card table, Leo, the newsboys, the street), so those were
+  generated. No recording of the owner's was altered.
+
+### Made for U004 (ElevenLabs)
+
+- **Lines:** `Tools/voices/u004_script.py` builds `Tools/voices/u004_lines.json` (136 lines, in priority order) and
+  `Tools/voices/generate_u004.py` records them. It uses the same model (`eleven_multilingual_v2`) and the same processing as
+  U003: mono OGG at 44.1 kHz, silence trimmed, peaks at −3 dBFS. Every line is logged in
+  `Tools/voices/u004_generation_log.json`.
+  - `voice/poker/*` (66 lines: every line the card players can say)
+  - `voice/gaming/leo_{bets,nomore}`
+  - `voice/job/pettibone_*` (4)
+  - `voice/job/cop_*`: the three beat-copper lines U003 left unrecorded
+  - `voice/news/*` (17 newsboy calls)
+  - `voice/street/*`: the Owl's host (6), Lefty about his car (2), onlookers (15) and street scenes (21)
+- **Sound effects:** `fight/block` (1.0 s) and `fight/fall` (1.5 s), from the sound-generation endpoint, with the same
+  processing.
+- **Levels:** the highest peak in the new voices is −2.5 dBFS, so nothing clips. Mean levels run from −25 dB (quiet asides)
+  to −13 dB (shouts). In the game, voices play on the Voice bus at the levels the rest of the street uses (−4 to −6 dB,
+  placed and fading with distance).
+
+### Casting (exact voice IDs; nothing guessed by name, no other project's voices, no cloned people)
+
+| Who | Voice | ID |
+| --- | --- | --- |
+| Irv Feldman | Bill (premade) | `pqHfZKP75CvOlQylNhV4` |
+| Red Gallagher | Callum (premade) | `N2lVS1w4EtoT3dr4eOWO` |
+| Lucky Pete | Chris (premade) | `iP95p4xoKVk53GoZ742B` |
+| Moe Brandt | Roger (premade) | `CwhRBWXzGAHq8TQ4Fs17` |
+| Frankie Dunn | Eric (premade) | `cjVigY5qzO86Huf0OWal` |
+| Leo Varga (croupier) | Maxim (library) | `IGRoDkfYV2Frq7Ly0PRu` |
+| Doc Pettibone | George (premade) | `JBFqnCBsd6RMkjVDRZzb` |
+| Newsboys, boys | Will (the original's newsboy) | `bIHbv24MWmeRgasZH58o` |
+| Augie | the project's Augie | `vdrfprs7rlxmbCHQ3A06` |
+| Beat copper | Brian (as U003) | `nPczCjzI2devNBz1zQrb` |
+| Lefty Moran | Adam (as U003) | `pNInz6obpgDQGcFmaJgB` |
+| Street men | Callum, Chris, Bill, Roger | as above |
+| Street women | Sarah, Matilda, Jessica | `EXAVITQu4vr4xnSDxMaL`, `XrExE9yKIg1WjnnlVkGX`, `cgSgspJ2msm6clMCkdW9` |
+
+### Consumption (budget: 5,000 credits for TTS and sound effects together)
+
+- **TTS:** 136 lines, 4,138 characters billed by the per-request character count. The generator was run with a
+  4,400 cap.
+- **Sound effects:** 2 generations; their `character-cost` headers read 11 and 17.
+- **Total by the per-request counts:** 4,166, under the 5,000 budget.
+- **Account counter:** 73,338 before. It read 74,024 straight after the TTS run and 75,161 a minute later, which shows
+  how far it lags behind the per-request counts. The per-request counts are the figure to go by.
+- **No change to the account:** no credits bought, no overage, no subscription or permission change. The key was read
+  from the user environment and never printed, logged or committed.
+- **Still without a voice:** the street scenes' quieter lines (asides, the women's gossip, the monte mark), the paper's
+  district-specific stories, and the Owl's departing guests. Pages without a recording play silent, with the words on
+  screen.

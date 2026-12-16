@@ -27,6 +27,10 @@ namespace Chicago
             yield return Nightlife();
             yield return CityTalk();
             yield return Speedster();
+            string[] wanted = { "voice/poker/irv_greet_1", "voice/poker/red_complain_1", "voice/gaming/leo_bets", "voice/news/paper_fare_fight_goes_on",
+                "voice/street/fight_fight", "voice/street/carnations_carnations_for_your_best_girl", "voice/job/pettibone_up_on_the_table_let_s_see_what_they_did_to_you_t", "fight/block", "fight/fall" };
+            var missing = wanted.Where(w => game.Sounds.Clip(w) == null).ToList();
+            Check("the U004 recordings are in the build", missing.Count == 0, string.Join(", ", missing));
             yield return LivingExtras();
             InputSystem.RemoveDevice(keys);
             InputSystem.RemoveDevice(mouse);
