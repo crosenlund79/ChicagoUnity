@@ -24,7 +24,10 @@ namespace Chicago
     public class CityView
     {
         public const float LampHeight = 72f, FenceHeight = 32f;
-        const float CellSize = 1024f, Big = 1400f, Ahead = 750f, Lead = 1.7f, Behind = 1500f;
+        const float CellSize = 1024f, Big = 1400f, Behind = 1500f;
+        /// <summary>How far ahead the street is made, and how many seconds of driving more: further on the wide streets, where cars go faster.</summary>
+        const float Ahead = 750f;
+        static float Lead => Widening.On ? 2.3f : 1.7f;
         const int AtOnce = 3;
 
         internal struct Corner3 { public int Layer, A, B, C; }
@@ -270,7 +273,7 @@ namespace Chicago
                 bool seen = c.Reach.Overlaps(view);
                 if (seen) { Late++; Stand(c); continue; }   // never a hole in the street, whatever it costs
                 if (c.Work == null && !c.Reach.Overlaps(near)) continue;
-                float d = MapMath.Distance(c.Reach, view.center);
+                float d = MapMath.Distance(c.Reach, view.center + lead * .5f);   // U002.5: what lies ahead of a moving car first
                 if (c.Work == null) { if (d < nextD) { nextD = d; next = c; } }
                 else if (c.Work.IsCompleted && d < finishD) { finishD = d; finish = c; }
             }

@@ -16,6 +16,9 @@ namespace Chicago
         public float Panic;
         /// <summary>Seconds it has stood still, and the seconds left of backing up.</summary>
         public float Waited, Back;
+        /// <summary>Going round a car that stands in the lane: which, and for how long more at most.</summary>
+        public Car Passing;
+        public float Over;
         public bool Extra;
         public bool Runs(float minute) => Spec.hours == null || (minute >= Spec.hours[0] && minute < Spec.hours[1]);
     }
@@ -62,7 +65,7 @@ namespace Chicago
             var loop = data.drive_loops[t.loop];
             Motors.Add(new Motor
             {
-                Extra = extra, Spec = t, Type = vehicles[t.type], Driver = new TrafficDriver(loop, t.segment),
+                Extra = extra, Spec = t, Type = vehicles[t.type], Driver = new TrafficDriver(loop, t.segment) { Reach = Widening.On ? vehicles[t.type].@params.min_turn_radius * .85f : 0 },
                 Start = Vector2.Lerp(loop[t.segment], loop[(t.segment + 1) % loop.Length], t.at)
             });
         }
@@ -132,7 +135,7 @@ namespace Chicago
         bool HasRoom(int i)
         {
             Vector2 p = roads.All[i].Pos;
-            for (int k = 0; k < Motors.Count; k++) if (k != i && roads.All[k].On && (roads.All[k].Pos - p).sqrMagnitude < 110f * 110f) return false;
+            for (int k = 0; k < Motors.Count; k++) if (k != i && roads.All[k].On && (roads.All[k].Pos - p).sqrMagnitude < 110f * 110f * TrafficDriver.Size * TrafficDriver.Size) return false;
             return true;
         }
 
@@ -189,6 +192,7 @@ namespace Chicago
             {
                 m.Car = spare.Pop();
                 m.Car.Active = true;
+                m.Car.Repair();   // another car out of the same garage
                 m.Car.Place(v.Pos, heading);
             }
             else
@@ -199,9 +203,22 @@ namespace Chicago
             m.Car.Driven = true;
             m.Car.Model.Velocity = MapMath.FromAngle(heading) * v.Speed;
             m.Driver.Next = (piece + 1) % m.Driver.Route.Length;
-            m.Panic = m.Waited = m.Back = 0;
+            m.Panic = m.Waited = m.Back = m.Over = 0;
+            m.Passing = null;
+            m.Driver.Shift = 0;
             Changed = true;
             return true;
+        }
+
+        /// <summary>Its car is left where it stands (a wreck); the motor is off the roads until it comes back out of sight.</summary>
+        public void Abandon(Motor m)
+        {
+            int i = Motors.IndexOf(m);
+            var v = roads.All[i];
+            v.On = v.Near = false;
+            roads.All[i] = v;
+            m.Car = null;
+            Changed = true;
         }
 
         void PutAway(Motor m)
@@ -278,8 +295,8 @@ namespace Chicago
         public void Ahead(Vector2 p, float heading, float speed, List<Obstacle> into)
         {
             into.Clear();
-            Vector2 to = p + MapMath.FromAngle(heading) * (90f + speed * speed / (2f * TrafficDriver.PlanBrake));
-            const float wide = 64f;   // the widest obstacle and the driver's own clearance
+            Vector2 to = p + MapMath.FromAngle(heading) * (TrafficDriver.Look + speed * speed / (2f * TrafficDriver.PlanBrake));
+            float wide = 64f * TrafficDriver.Size;   // the widest obstacle and the driver's own clearance
             int x0 = X(Mathf.Min(p.x, to.x) - wide), x1 = X(Mathf.Max(p.x, to.x) + wide), y0 = Y(Mathf.Min(p.y, to.y) - wide), y1 = Y(Mathf.Max(p.y, to.y) + wide);
             for (int y = y0; y <= y1; y++)
                 for (int x = x0; x <= x1; x++)

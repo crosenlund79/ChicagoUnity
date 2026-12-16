@@ -19,6 +19,13 @@ namespace Chicago
         const int Slow = 4, Slower = 8;
 
         public readonly List<Pedestrian> Walkers = new(), Locals = new();
+        /// <summary>Cars that are not traffic and not parked: the crews' (U002.5).</summary>
+        public readonly List<Car> Extra = new();
+        /// <summary>Cars wrecked on the street tonight: they stay where they stopped, on the map of what happened, until morning.</summary>
+        public readonly List<Car> Wrecks = new();
+        /// <summary>A car came to a stop wrecked (traffic, a crew's): the incident record hears of it.</summary>
+        public event Action<Car> Wrecked;
+        const int MostWrecks = 16;
         public readonly Crowd Crowd;
         public readonly TrafficFlow Flow;
         /// <summary>Somebody says something worth overhearing.</summary>
@@ -118,6 +125,8 @@ namespace Chicago
             cars.Clear();
             foreach (var m in Flow.Motors) if (m.Car != null) cars.Add(m.Car);
             foreach (var d in deliveries) cars.Add(d.Car);
+            cars.AddRange(Extra);
+            cars.AddRange(Wrecks);
             return cars;
         }
 
@@ -148,7 +157,9 @@ namespace Chicago
         {
             foreach (var p in Walkers) p.Reset();
             foreach (var p in Locals) { p.Reset(); p.Body.Active = p.OutAt(minute); }
-            foreach (var d in deliveries) d.Car.Active = d.Out(minute);
+            foreach (var d in deliveries) { d.Car.Active = d.Out(minute); d.Car.Repair(); }
+            foreach (var w in Wrecks) w.Destroy();
+            Wrecks.Clear();
             Flow.Reset(View, minute);
             Crowd.Begin(View, minute, rain, danny.Pos);
             recount = 0;
@@ -227,10 +238,22 @@ namespace Chicago
             {
                 var c = m.Car;
                 if (c == null) continue;
+                if (c.Damage.EngineDead)
+                {
+                    // a traffic car that will not go any more: the driver leaves it where it is, a wreck for the night
+                    Flow.Abandon(m);
+                    c.Release();
+                    c.Driven = false;
+                    Wreck(c);
+                    continue;
+                }
                 bool scared = m.Panic > 0;
                 if (scared) { m.Panic -= dt; ahead.Clear(); }
                 else blocked.Ahead(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead);
-                m.Driver.Decide(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead, c, !scared && CrossingBusy(m), out c.Steer, out c.Throttle, out c.Brake);
+                Overtake(m, dt);
+                if (m.Passing != null) ahead.RemoveAll(o => o.Owner == m.Passing);
+                m.Driver.Decide(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead, c, !scared && m.Passing == null && CrossingBusy(m), out c.Steer, out c.Throttle, out c.Brake);
+                if (m.Passing != null && c.Speed > 80f * TrafficDriver.Pace) c.Throttle = false;
                 if (scared) { c.Throttle = true; c.Brake = false; }
                 else if (BacksUp(m, dt)) { c.Throttle = false; c.Brake = true; c.Steer = -c.Steer; }
             }
@@ -248,13 +271,46 @@ namespace Chicago
             if (m.Back <= 0 && m.Waited > 6f + m.Spec.loop % 5 + m.Spec.paint % 3 * 1.5f)
             {
                 m.Waited = 0;
-                var other = InTheWay(c, 1f, 170f);
+                var other = InTheWay(c, 1f, 170f * TrafficDriver.Size);
                 if (other == null || OffLane(m) || (other.Owner == "traffic" && other.Speed < 5f && Mathf.Abs(MapMath.AngleDifference(c.Heading, other.Heading)) > .5f)) m.Back = 1.6f;
             }
             if (m.Back <= 0) return false;
             m.Back -= dt;
-            if (!Clear(c, -1f, 90f)) m.Back = 0;
+            if (!Clear(c, -1f, 90f * TrafficDriver.Size)) m.Back = 0;
             return m.Back > 0;
+        }
+
+        /// <summary>
+        /// U002.5: a car that stands in the lane and will not go (parked badly, wrecked, broken down, its driver gone) is
+        /// gone round by the other lane once that is clear ahead, and the driver rejoins their own lane past it.
+        /// Never at a crossing, and never round a car that waits in a queue.
+        /// </summary>
+        void Overtake(Motor m, float dt)
+        {
+            var c = m.Car;
+            var d = m.Driver;
+            Vector2 fwd = MapMath.FromAngle(c.Heading), left = new(fwd.y, -fwd.x);
+            if (m.Passing != null)
+            {
+                m.Over -= dt;
+                var o = m.Passing;
+                bool past = Vector2.Dot(o.Pos - c.Pos, fwd) < -(o.Type.size.x * .5f + c.Type.size.x * .5f + 12f);
+                if (past || m.Over <= 0 || !o.Active) { m.Passing = null; }
+                else { d.Shift = Mathf.MoveTowards(d.Shift, TrafficDriver.Overtake, 70f * dt); return; }
+            }
+            d.Shift = Mathf.MoveTowards(d.Shift, 0, 45f * dt);   // back into the lane
+            if (m.Waited < 2.5f || m.Back > 0 || d.Shift > 1f) return;
+            var blocker = InTheWay(c, 1f, 200f * TrafficDriver.Size);
+            if (blocker == null || blocker.Speed > 3f || (blocker.Owner == "traffic" && blocker.Driven && !blocker.Damage.EngineDead)) return;
+            foreach (var box in data.junctions) if (Map.Grow(box, 60f).Contains(c.Pos) || Map.Grow(box, 20f).Contains(blocker.Pos)) return;
+            // the other lane clear for a good way ahead: nothing coming, nothing standing
+            Vector2 lane = c.Pos + left * TrafficDriver.Overtake;
+            float reach = (blocker.Pos - c.Pos).magnitude + 260f * TrafficDriver.Size;
+            foreach (var v in movers) { Vector2 rel = v.Pos - lane; float along = Vector2.Dot(rel, fwd); if (along > -40f && along < reach + 200f && Mathf.Abs(Vector2.Dot(rel, left)) < 45f * TrafficDriver.Size) return; }
+            foreach (var o in Cars()) { if (o == c || o == blocker || !o.Active) continue; Vector2 rel = o.Pos - lane; float along = Vector2.Dot(rel, fwd); if (along > -30f && along < reach && Mathf.Abs(Vector2.Dot(rel, left)) < 40f * TrafficDriver.Size) return; }
+            m.Passing = blocker;
+            m.Over = 8f;
+            m.Waited = 0;
         }
 
         static bool OffLane(Motor m)
@@ -268,7 +324,7 @@ namespace Chicago
         {
             Vector2 f = MapMath.FromAngle(c.Heading) * way, rel = o.Pos - c.Pos;
             float along = Vector2.Dot(rel, f);
-            return o.Owner != c && along > 0 && along < reach && Mathf.Abs(Vector2.Dot(rel, MapMath.Orthogonal(f))) < o.Radius + 21f;
+            return o.Owner != c && along > 0 && along < reach && Mathf.Abs(Vector2.Dot(rel, MapMath.Orthogonal(f))) < o.Radius + TrafficDriver.Clearance;
         }
 
         Car InTheWay(Car c, float way, float reach)
@@ -290,6 +346,41 @@ namespace Chicago
             return true;
         }
 
+        /// <summary>A wreck for the night; the oldest out of sight is towed when there are many.</summary>
+        public void Wreck(Car c)
+        {
+            if (!Wrecks.Contains(c)) Wrecks.Add(c);
+            Flow.Changed = true;
+            Wrecked?.Invoke(c);
+            if (Wrecks.Count <= MostWrecks) return;
+            Rect sight = Map.Grow(View, Margin);
+            int old = Wrecks.FindIndex(w => !sight.Contains(w.Pos));
+            if (old < 0) return;
+            Wrecks[old].Destroy();
+            Wrecks.RemoveAt(old);
+        }
+
+        /// <summary>Every wreck towed away (tests that clear the roads).</summary>
+        public void Tow()
+        {
+            foreach (var w in Wrecks) w.Destroy();
+            Wrecks.Clear();
+            Flow.Changed = true;
+        }
+
+        /// <summary>A wreck as saved: back where it stopped, as broken as it was.</summary>
+        public Car Restore(VehicleData type, int paint, Vector2 pos, float heading, float[] damage)
+        {
+            var c = new Car(parent, type, paint, pos, heading, "wreck");
+            c.SetDamage(damage);
+            Wrecks.Add(c);
+            Flow.Changed = true;
+            return c;
+        }
+
+        /// <summary>What a driver with somewhere of their own to go must not run into (the crews).</summary>
+        public void Obstacles(Vector2 pos, float heading, float speed, List<Obstacle> into) => blocked.Ahead(pos, heading, speed, into);
+
         void Block(Car c)
         {
             if (!c.Active) return;
@@ -306,7 +397,10 @@ namespace Chicago
         bool CrossingBusy(Motor m)
         {
             var c = m.Car;
-            Vector2 probe = c.Pos + MapMath.FromAngle(c.Heading) * 70f;
+            // U002.5: far enough ahead that a driver who must wait stops with the whole car short of the crossing, where a
+            // long truck turning across it has room (a nose in the crossing stopped both for good at Front and Kessler)
+            float going = Mathf.Max(0, c.Model.ForwardSpeed);
+            Vector2 probe = c.Pos + MapMath.FromAngle(c.Heading) * Mathf.Max(70f * TrafficDriver.Size, c.Type.size.x * .5f + 16f * TrafficDriver.Size + going * going / (2f * TrafficDriver.PlanBrake));
             foreach (var box in data.junctions)
             {
                 if (box.Contains(c.Pos) || !box.Contains(probe)) continue;
@@ -315,7 +409,7 @@ namespace Chicago
                 float mine = (c.Pos - box.center).sqrMagnitude;
                 foreach (var o in Flow.Motors)
                     if (o != m && o.Car != null && o.Waited < 3f && !box.Contains(o.Car.Pos) && (o.Car.Pos - box.center).sqrMagnitude < mine
-                        && box.Contains(o.Car.Pos + MapMath.FromAngle(o.Car.Heading) * 70f) && Mathf.Abs(MapMath.AngleDifference(c.Heading, o.Car.Heading)) > .5f) return true;
+                        && box.Contains(o.Car.Pos + MapMath.FromAngle(o.Car.Heading) * 70f * TrafficDriver.Size) && Mathf.Abs(MapMath.AngleDifference(c.Heading, o.Car.Heading)) > .5f) return true;
             }
             return false;
         }
@@ -342,6 +436,16 @@ namespace Chicago
         public void Draw(CityView city, CityCamera camera, LightField light)
         {
             foreach (var p in Everyone()) p.Body.Draw(city, camera, light);
+            // a smoker in every few who stand about: the glow of the cigarette, a breath of smoke
+            float t = Time.time;
+            foreach (var p in Crowd.People)
+            {
+                if (!p.Body.Active || p.Body.Down || p.Brain.Kind != "stand" || p.Citizen % 3 != 0) continue;
+                Vector2 hand = p.Body.Pos + MapMath.FromAngle(p.Body.Facing + .7f) * 9f;
+                float draw = Mathf.Repeat(t * .25f + p.Citizen * .37f, 1f);
+                light.Add(hand, 14f, new Color(1f, .45f, .15f), draw < .12f ? .9f : .3f);
+                if (draw > .14f && draw < .14f + Time.deltaTime * .25f) Car.Fx?.Wisp(hand);
+            }
         }
 
         public void Dispose()

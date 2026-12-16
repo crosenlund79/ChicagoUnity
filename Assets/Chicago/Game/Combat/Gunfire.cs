@@ -8,7 +8,7 @@ namespace Chicago
     /// <summary>Rounds in the air, what stops them, and the flash, tracers, sparks and dust.</summary>
     public class Gunfire
     {
-        struct Round { public Vector2 Pos, Dir; public float Speed, Left; public Person Shooter; }
+        struct Round { public Vector2 Pos, Dir; public float Speed, Left; public Person Shooter; public Car Vehicle; }
         struct Puff { public Vector2 Pos; public float Age, Rot; public bool Spark; }
 
         const float FlashTime = .07f;
@@ -21,6 +21,12 @@ namespace Chicago
         Vector2 flashAt;
         float flashRot, flash;
         public event Action<Vector2, float> Shot;
+        /// <summary>Somebody fired: who, from where, and from which car if any (the incident record listens).</summary>
+        public event Action<Person, Vector2, Car> Fired;
+        /// <summary>A round struck: whose, what (a Person, a Car, or null for the street), where.</summary>
+        public event Action<Person, object, Vector2> Struck;
+        /// <summary>A round through a car's side: the car, the side (true: its left, the driver's), where, which way, whose.</summary>
+        public event Action<Car, bool, Vector2, Vector2, Person> Occupant;
 
         public Gunfire(Transform parent, Sounds sounds)
         {
@@ -40,26 +46,47 @@ namespace Chicago
             var rules = shooter.Gun.Rules;
             Vector2 muzzle = shooter.Pos + MapMath.Rotate(rules.Muzzle, shooter.Facing), dir = aim - muzzle;
             if ((aim - shooter.Pos).magnitude < rules.Muzzle.magnitude + 4f || dir.magnitude < 1f) dir = MapMath.FromAngle(shooter.Facing);
-            float spread = (rules.spread_degrees + shooter.Condition.AimSpread) * Mathf.Deg2Rad;
+            Launch(shooter, shooter.Pos, muzzle, dir, rules.spread_degrees + shooter.Condition.AimSpread, null);
+        }
+
+        /// <summary>
+        /// A shot out of a car's window (U002.5): the muzzle at the window, the round flying clear of the car it leaves,
+        /// the spread the moving car adds on top of the gun's own.
+        /// </summary>
+        public void FireFrom(Person shooter, Car vehicle, Vector2 muzzle, Vector2 aim, float extraSpreadDegrees)
+        {
+            var rules = shooter.Gun.Rules;
+            Vector2 dir = aim - muzzle;
+            if (dir.magnitude < 1f) dir = MapMath.FromAngle(vehicle.Heading);
+            Launch(shooter, vehicle.Pos, muzzle, dir, rules.spread_degrees + shooter.Condition.AimSpread + extraSpreadDegrees, vehicle);
+        }
+
+        void Launch(Person shooter, Vector2 body, Vector2 muzzle, Vector2 dir, float spreadDegrees, Car vehicle)
+        {
+            var rules = shooter.Gun.Rules;
+            float spread = spreadDegrees * Mathf.Deg2Rad;
             dir = MapMath.Rotate(dir.normalized, R(-spread, spread));
             flashAt = muzzle;
             flashRot = MapMath.Angle(dir);
             flash = FlashTime;
             sounds.PlayAt(rules.sound, muzzle, 0, R(.96f, 1.04f), 2200f);
-            Shot?.Invoke(shooter.Pos, rules.noise_radius);
+            Shot?.Invoke(muzzle, rules.noise_radius);
+            Fired?.Invoke(shooter, muzzle, vehicle);
             // the barrel itself pushed into a wall: the round goes into the wall
-            if (First(shooter.Pos, muzzle, shooter, PhysicsLayers.WorldMask, out var blocked)) Strike(blocked, dir);
-            else rounds.Add(new Round { Pos = muzzle, Dir = dir, Speed = rules.bullet_speed, Left = rules.bullet_range, Shooter = shooter });
+            if (First(body, muzzle, shooter, vehicle, PhysicsLayers.WorldMask, out var blocked)) Strike(blocked, dir, shooter);
+            else rounds.Add(new Round { Pos = muzzle, Dir = dir, Speed = rules.bullet_speed, Left = rules.bullet_range, Shooter = shooter, Vehicle = vehicle });
         }
 
-        bool First(Vector2 from, Vector2 to, Person shooter, int mask, out RaycastHit2D best)
+        bool First(Vector2 from, Vector2 to, Person shooter, Car vehicle, int mask, out RaycastHit2D best)
         {
             best = default;
             int n = Physics2D.Linecast(Map.ToUnity(from), Map.ToUnity(to), Motion.Filter(mask), hits);
             float d = float.MaxValue;
             for (int i = 0; i < n; i++)
             {
-                if (hits[i].distance >= d || ActorLink.OwnerOf(hits[i].collider) == shooter) continue;
+                if (hits[i].distance >= d) continue;
+                object owner = ActorLink.OwnerOf(hits[i].collider);
+                if (owner == shooter || (vehicle != null && owner == vehicle)) continue;
                 d = hits[i].distance;
                 best = hits[i];
             }
@@ -73,7 +100,7 @@ namespace Chicago
                 var r = rounds[i];
                 float travel = Mathf.Min(r.Speed * dt, r.Left);
                 Vector2 to = r.Pos + r.Dir * travel;
-                if (First(r.Pos, to, r.Shooter, PhysicsLayers.All, out var hit)) { Strike(hit, r.Dir); rounds.RemoveAt(i); continue; }
+                if (First(r.Pos, to, r.Shooter, r.Vehicle, PhysicsLayers.All, out var hit)) { Strike(hit, r.Dir, r.Shooter); rounds.RemoveAt(i); continue; }
                 r.Pos = to;
                 r.Left -= travel;
                 if (r.Left <= 0) rounds.RemoveAt(i);
@@ -81,23 +108,29 @@ namespace Chicago
             }
         }
 
-        void Strike(RaycastHit2D hit, Vector2 dir)
+        void Strike(RaycastHit2D hit, Vector2 dir, Person shooter)
         {
             Vector2 at = Map.FromUnity(hit.point), normal = new(hit.normal.x, -hit.normal.y);
             object owner = ActorLink.OwnerOf(hit.collider);
             if (owner is Person person)
             {
                 person.HitByBullet(at, dir);
+                Struck?.Invoke(shooter, person, at);
                 sounds.PlayAt("fight/punch_landed", at, -6f, R(.9f, 1.1f));
                 return;
             }
             puffs.Add(new Puff { Pos = at + normal * 2f, Spark = true, Rot = R(0, 6.28f) });
             if (owner is Car car)
             {
-                car.HitByBullet(dir);
+                car.HitByBullet(at, dir);
+                Struck?.Invoke(shooter, car, at);
+                // through a door or a side window: now and then the round finds whoever sits on that side
+                Vector2 local = MapMath.Rotate(at - car.Pos, -car.Heading);
+                if (Mathf.Abs(local.x) < car.Type.size.x * .3f && Mathf.Abs(local.y) > car.Type.size.y * .3f && rng.NextDouble() < .3) Occupant?.Invoke(car, local.y < 0, at, dir, shooter);
                 sounds.PlayAt("vehicles/impact_car", at, -9f, R(1.5f, 1.8f));
                 return;
             }
+            Struck?.Invoke(shooter, null, at);
             puffs.Add(new Puff { Pos = at + normal * 6f, Rot = MapMath.Angle(normal) });
             sounds.PlayAt("weapons/bullet_impact", at, -3f, R(.9f, 1.15f));
         }

@@ -33,7 +33,7 @@ namespace Chicago
             yield return View("terrace_day", 1650, -2500, 720, "clear");
             yield return View("underpass", 3300, -1150, 1260, "clear");
             yield return View("corner", -1640, -380, 1260, "clear");
-            game.Stage(new Vector2(-3000, 560), 1260, "clear");
+            game.Stage(Widening.Point(-3000, 560), 1260, "clear");
             yield return Wait(.5f);
             yield return MapShots();
         }
@@ -62,7 +62,7 @@ namespace Chicago
         /// <summary>Every room: in by its door and out again, a look at the ones with a name, and everything there is to say in it.</summary>
         IEnumerator AllRooms()
         {
-            game.Stage(new Vector2(2230, 600), 1260, "clear");
+            game.Stage(Widening.Point(2230, 600), 1260, "clear");
             int entered = 0, shut = 0, spots = 0, pages = 0;
             string bad = "";
             foreach (var place in game.Rooms.Places.ToArray())
@@ -129,7 +129,7 @@ namespace Chicago
             Check("everybody has something to say", bad == "", $"{game.Rooms.Places.Count} rooms, {spots} spots, {pages} answers;{bad}");
 
             // up Madame Lavigne's stairs and down again
-            game.Stage(new Vector2(2230, 600), 1320, "clear");
+            game.Stage(Widening.Point(2230, 600), 1320, "clear");
             var house = game.Rooms.Get("bohemia");
             Danny.Danny.Place(house.Data.spots.First(s => s.id == "bohemia_up").pos, 0);
             yield return Wait(.6f);
@@ -204,11 +204,13 @@ namespace Chicago
                     foreach (var m in game.Life.Traffic) if (m.Car != null) moved.Add(m);
                     if (still > 6f)   // this pilot sees no traffic: a car he ran into is his own fault, anything else is the city's
                     {
-                        bool bumped = game.Life.Cars().Any(o => (o.Pos - car.Pos).magnitude < 110f);
+                        bool bumped = game.Life.Cars().Any(o => (o.Pos - car.Pos).magnitude < 110f * TrafficDriver.Size);
                         if (bumped) people += $" bumped at {car.Pos};"; else stuck += $" loop {l} at {car.Pos};";
                         game.Life.Flow.Clear();
+                        game.Life.Tow();
                         still = 0;
                         car.Place(car.Pos + MapMath.FromAngle(car.Heading) * 60f, car.Heading);
+                        car.Repair();   // since U002.5 a blind pilot's rammings wreck the car, and a dead engine is not the city's fault
                     }
                 }
                 people += $" loop {l}: {travelled:0} of {length:0} px, {moved.Count} cars met;";
@@ -220,7 +222,7 @@ namespace Chicago
             Check("the streets are there before the car", game.Streets.Late == late, $"{game.Streets.Made - made} cells built, {game.Streets.Late - late} late, dearest {game.Streets.WorstMs:0.00} ms");
 
             // people who live in one quarter are met in another
-            game.Stage(new Vector2(-1600, 560), 1260, "clear");
+            game.Stage(Widening.Point(-1600, 560), 1260, "clear");
             var folk = game.Life.Crowd.Residents.People;
             var lanes = new int[folk.Count];
             for (int i = 0; i < lanes.Length; i++) lanes[i] = Quarter(folk.All[i].Pos);
@@ -247,10 +249,10 @@ namespace Chicago
         /// <summary>What is done in one district is still done after a visit to another, and after a save.</summary>
         IEnumerator Crossing()
         {
-            game.Stage(new Vector2(2230, 600), 1300, "rain");
+            game.Stage(Widening.Point(2230, 600), 1300, "rain");
             game.Weather.Force("");
             var car = game.Parked.Find(c => c.Owner == "danny");
-            car.Place(new Vector2(1650, -2300), 1.2f);
+            car.Place(Widening.Point(1650, -2300), 1.2f);
             var novak = game.Rooms.Get("grocery").People["novak"];
             for (int i = 0; i < 12 && !novak.Down; i++) novak.HitByBullet(novak.Pos, Vector2.right);
             yield return Wait(4.6f);
@@ -273,7 +275,7 @@ namespace Chicago
             yield return Wait(.3f);
             var s = SaveGame.Read(3);
             Check("saved and loaded in another district", written && s.District == "market" && game.Rooms.Current?.Data.id == "golden_lantern" && (Danny.Pos - at).magnitude < 3f && game.Rackets.Money == 777, $"{s.District}, {Danny.Pos}");
-            Check("the car is where it was left", (game.Parked.Find(c => c.Owner == "danny").Pos - new Vector2(1650, -2300)).magnitude < 30f, $"{game.Parked.Find(c => c.Owner == "danny").Pos}");
+            Check("the car is where it was left", (game.Parked.Find(c => c.Owner == "danny").Pos - Widening.Point(1650, -2300)).magnitude < 30f, $"{game.Parked.Find(c => c.Owner == "danny").Pos}");
             Check("the weather is the same", Mathf.Abs(game.Weather.Rain - rain) < .05f, $"{rain:0.00} and {game.Weather.Rain:0.00}");
             Check("who fell is still gone, across town", gone && !game.Rooms.Get("grocery").People["novak"].Active);
             Check("and the lights are still off", game.Rooms.Get(lit).Dark, lit);

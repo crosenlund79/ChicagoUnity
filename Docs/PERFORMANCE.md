@@ -1,3 +1,31 @@
+# U002.5: wide streets, damage and drive-bys
+
+Measured 16 December on this laptop (Quadro P520, 2 GB; 4 cores), release builds in a 1600x900 window with vsync on, so
+60 FPS is the ceiling. **Only partly measured:** at about 02:15 the laptop's screen locked, and a locked Windows session
+gives the game a few frames a second (the same build that measured 53-60 FPS before measured 3-4 after). Everything after
+that is void, including both full benchmark runs (`-bench`, wide and `-narrow`); they must be run again with the screen
+unlocked. What was measured before:
+
+| Scene (same build, same day) | Original widths (`-narrow`) | Wide streets |
+|---|---|---|
+| Calloway Street by day | 47 FPS | 53 FPS |
+| Kessler and Marlowe, 50 cars | 41 FPS | 60 FPS |
+| Outside the Copper Owl, 120 people | 32 FPS | 57 FPS |
+| Two armed crews and 50 cars, 20 s | - | 46 and 60 FPS (two runs) |
+| Owl street, night, rain, vsync off (play-through speed test) | - | 135 FPS, 99 % under 12.9 ms |
+| Kessler crossing, noon / fog, vsync off | - | 119 / 122 FPS |
+
+The wide city is not slower in these: the same number of people and cars is spread over more ground, so fewer are in
+view. The narrow column ran first in each pair, which may favour the wide one a little.
+
+- **Streaming.** On the fast five-district drive one cell of street arrived late (57 ms to build in a frame). A larger
+  look-ahead in every direction made it worse (5 late), so the streaming now builds the cells ahead of a moving car first
+  and looks 2.3 s of driving ahead instead of 1.7. A run afterwards had none late, but it ran with the screen locked, so
+  this is **not verified**.
+- **Drive-bys** cost little: a crew is one more car and two people, with a path search over about 60 crossings now and
+  then. Car smoke, fire and loose parts are drawn in three meshes for the whole city.
+- Not measured yet: the benchmark's new `drive-by` and `armed cars 4` scenes.
+
 # U002: performance of the whole city
 
 ## How the city loads

@@ -24,6 +24,9 @@ namespace Chicago
         public Talk Talk { get; private set; }
         public StreetLife Life { get; private set; }
         public Rackets Rackets { get; private set; }
+        /// <summary>U002.5: the night's violence on record, and the armed crews out driving.</summary>
+        public Incidents Incidents { get; } = new();
+        public DriveBys Crews { get; private set; }
         public CityCamera View { get; private set; }
         public List<Car> Parked { get; } = new();
         public GameClock Clock { get; } = new();
@@ -44,6 +47,8 @@ namespace Chicago
         SkyView sky;
         Blood blood;
         Gunfire gunfire;
+        Dictionary<string, VehicleData> vehicles;
+        float answer = -1f, answered = -999f;
         Sounds sounds;
         public Sounds Sounds => sounds;
         Soundscape scape;
@@ -72,6 +77,11 @@ namespace Chicago
             whole = City.Load();
             data = whole.All;
             var vehicles = CityFiles.Load<Dictionary<string, VehicleData>>("vehicles");
+            Widening.Scale(vehicles);
+            TrafficDriver.Size = Widening.Cars;
+            TrafficDriver.Pace = Widening.Speed;
+            TrafficDriver.Overtake = Widening.On ? 100f : 56f;
+            if (Widening.On) { CrowdPlan.Wide = true; CrowdPlan.KeepRight = 18f; CrowdPlan.ToWall = 44f; }
             city = new CityView(whole, transform);
             Physics2D.SyncTransforms();
             View = new CityCamera(Camera.main, data.bounds);
@@ -92,6 +102,9 @@ namespace Chicago
             Ground.Build(data.bounds, city.Root, data.buildings);
             Player = new Player(danny, city, gunfire) { Cars = Parked, Interact = Interact };
             Life = new StreetLife(whole, actors, vehicles, Parked, danny);
+            this.vehicles = vehicles;
+            Car.Fx = new CarFx(actors);
+            Crews = new DriveBys(data, actors, vehicles, gunfire, Life, () => View.View);
             contacts = new Contacts(actors);
             train = new ElTrain(actors, data.el_line, sounds);
             lamps = new DynamicQuads(actors, "Car lamps", Art.World("fx/glow", Lit.Unlit, additive: true), Z.Order(Z.Raised, -1));   // under the El and the railroad bridge
@@ -126,14 +139,34 @@ namespace Chicago
             Player.GunDid += e => { if (e is GunEvent.Reload) sounds.Play("weapons/pistol_reload", -4f); };
             Life.Said += hud.Say;
             Life.Delivered += p => sounds.PlayAt("places/crate_down", p, -10f, 1f, 700f);
-            gunfire.Shot += (at, reach) => { Life.HearGunshot(at); View.Shake(3f); };
+            gunfire.Shot += (at, reach) => { Life.HearGunshot(at); View.Shake(Mathf.Lerp(3f, .5f, Mathf.Clamp01(((at - Player.Pos).magnitude - 200f) / 600f))); };
+            // the record: who fired, what was hit, who saw it, what came of it
+            Incidents.Clock = () => Clock.Minute;
+            Incidents.DistrictAt = p => whole.At(p).name;
+            Incidents.Watchers = (p, r) => { int n = 0; foreach (var w in Life.Everyone()) if (w.Body.Active && !w.Body.Down && (w.Body.Pos - p).sqrMagnitude < r * r) n++; return n; };
+            Incidents.Name(Player.Danny, "Danny");
+            gunfire.Fired += Incidents.Fired;
+            gunfire.Struck += Incidents.Struck;
+            gunfire.Struck += (shooter, what, at) =>
+            {
+                // Danny kills somebody in the street: before long their friends come for him in a car (once in a while, not every time)
+                if (shooter == Player.Danny && what is Person p && p.Down && p != Player.Danny && Rooms.Current == null && answer < 0 && Time.time - answered > 240f) answer = Time.time + 45f;
+            };
+            Life.Wrecked += c => Incidents.Wrecked(c, c.Occupant);
+            Crews.Did += (c, what) =>
+            {
+                Debug.Log($"[crew] {c.Name}: {what}");
+                if (what.StartsWith("sent")) { Incidents.Name(c.Gunner, c.Name + "'s gunman"); Incidents.Name(c.Driver, c.Name + "'s driver"); }
+                if (what.StartsWith("opens fire") && c.Target.Person == Player.Danny) hud.Notice("A car! They are shooting at you.");
+            };
             foreach (var c in Parked.Concat(Life.Cars())) Hear(c);
             Life.Flow.Made = Hear;
             void Hear(Car c)
             {
                 c.HitWall += impact => { carAudio.Knock(c, impact, false); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
                 c.HitCar += impact => { carAudio.Knock(c, impact, true); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
-                c.Struck += (p, impact) => { carAudio.Struck(p); View.Shake(Mathf.Min(impact * .03f, 8f)); };
+                c.Struck += (p, impact) => { carAudio.Struck(p); View.Shake(Mathf.Min(impact * .03f, 8f)); if (p.Down || impact > 150f) Incidents.RunDown(c, p); };
+                c.Hurt += (car, zone, heavy) => { if (heavy) sounds.PlayAt("vehicles/impact_car", car.Pos, 2f, .6f, 900f); };
             }
             foreach (var p in contacts.People) p.Fell += CarryOff;
             Rooms.Made = r =>
@@ -175,13 +208,17 @@ namespace Chicago
             Talk.Begin(rackets, from?.Met);
             blood.Clear();
             gunfire.Clear();
+            Crews.Clear();
+            Car.Fx.Clear();
+            Incidents.Restore(from?.Incidents);
+            answer = -1f;
             thunder.Clear();
             carriedOff.Clear();
             Sheet.Hide();
             Rooms.Begin(from?.Away, from?.Dark);
             contacts.Reset(Rooms.Away);
             if (Player.Car != null) Player.StepOut(data.spawn, data.spawn_facing);
-            for (int i = 0; i < Parked.Count; i++) Parked[i].Place(data.cars[i].pos, data.cars[i].rot);
+            for (int i = 0; i < Parked.Count; i++) { Parked[i].Place(data.cars[i].pos, data.cars[i].rot); Parked[i].Repair(); }
             Player.Danny.Revive();
             Player.Danny.Active = true;
             Player.Danny.Gun = new Gun(CityFiles.Load<GunRules>("pistol"));
@@ -230,7 +267,11 @@ namespace Chicago
             if (s.Rain != null) Weather.Rain = s.Rain.Value;
             if (s.Fog != null) Weather.Fog = s.Fog.Value;
             Clock.Awake = s.Awake;
-            for (int i = 0; i < Mathf.Min(s.Cars.Count, Parked.Count); i++) Parked[i].Place(new Vector2(s.Cars[i].X, s.Cars[i].Y), s.Cars[i].Heading);
+            for (int i = 0; i < Mathf.Min(s.Cars.Count, Parked.Count); i++)
+            {
+                Parked[i].Place(new Vector2(s.Cars[i].X, s.Cars[i].Y), s.Cars[i].Heading);
+                if (s.Cars[i].Damage != null) Parked[i].SetDamage(s.Cars[i].Damage);
+            }
             var danny = Player.Danny;
             danny.Gun.Ammo = s.Ammo;
             danny.Gun.Spare = s.Spare;
@@ -240,6 +281,8 @@ namespace Chicago
             Life.View = View.View;
             Life.Reset(s.Minute, Weather.Rain);
             Life.Lose(s.Fallen);
+            foreach (var w in s.Wrecks ?? new List<SaveGame.WreckState>())
+                if (w.Type != null && vehicles.TryGetValue(w.Type, out var type)) Life.Restore(type, w.Paint, new Vector2(w.X, w.Y), w.Heading, w.Damage);
             if (s.Driving >= 0 && s.Driving < Parked.Count) Player.Enter(Parked[s.Driving]);
             Rooms.Follow(Player.Pos, Player.OnFoot, true);
             sounds.Hush();
@@ -261,7 +304,9 @@ namespace Chicago
                 Met = Talk.Met.ToList(), Away = Rooms.Away.Concat(carriedOff.Select(c => c.who.Id)).Distinct().ToList(),
                 District = whole.At(Player.Pos).id, Room = Rooms.Current?.Data.id, Rain = Weather.Rain, Fog = Weather.Fog, Dark = Rooms.Dark.ToList(), Fallen = Life.Fallen().ToList()
             };
-            foreach (var c in Parked) s.Cars.Add(new SaveGame.CarState { X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading });
+            foreach (var c in Parked) s.Cars.Add(new SaveGame.CarState { X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
+            foreach (var c in Life.Wrecks) s.Wrecks.Add(new SaveGame.WreckState { Type = c.Type.id, Paint = c.Paint, X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
+            s.Incidents = Incidents.Log.ToList();
             return s.Write(slot);
         }
 
@@ -445,6 +490,7 @@ namespace Chicago
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
+            Car.Step++;
             Meter.Step.Begin();
             bool playing = Mode == Modes.Playing;
             if (playing) PassTime(dt);
@@ -457,6 +503,13 @@ namespace Chicago
             }
             else Controls.Used();
             Life.View = View.View;
+            if (playing && answer > 0 && Time.time > answer)
+            {
+                answer = -1f;
+                answered = Time.time;
+                Crews.Send(DriveBys.Of(Player.Danny, "Danny"), "the dead man's friends");
+            }
+            Crews.Tick(dt, Player.Pos);
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
             Meter.Life.End();
@@ -512,6 +565,7 @@ namespace Chicago
             light.Begin(View.View);
             Meter.Draw.Begin();
             Life.Draw(city, View, light);
+            Crews.Draw(city, View, light);
             Meter.Draw.End();
             if (Mode != Modes.Title && Mode != Modes.Opening) Player.Danny.Draw(city, View, light);
             else Player.Danny.Show(false);
@@ -519,6 +573,9 @@ namespace Chicago
             train.Draw(View, sky.Lamps, sky.Ambient);
             foreach (var c in Parked) c.Draw(View, light, lamps, glare, sky.Lamps, Weather.Rain, c.Driven);
             foreach (var c in Life.Cars()) c.Draw(View, light, lamps, glare, sky.Lamps, Weather.Rain, c.Driven);
+            foreach (var c in Parked) Car.Fx.Emit(c, dt, light);
+            foreach (var c in Life.Cars()) Car.Fx.Emit(c, dt, light);
+            Car.Fx.Draw(light, dt);
             lamps.Flush();
             glare.Flush();
             Rooms.Draw(city, View, light, Player.Danny, dt);

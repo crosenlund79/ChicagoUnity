@@ -13,13 +13,14 @@ namespace Chicago
 
         const float MphPerPx = .168f;
         const string HelpText = "ON FOOT\nW A S D   walk      Shift   run\nMouse   aim\n1   draw the .45, or put it away      0   put it away\nLeft click   shoot (gun drawn)      R   reload\n" +
-                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n\nM   the city map\nF1   this card      Esc   the menu";
+                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n1   the .45 out of the window      Mouse   aim      Left click   shoot\n\nM   the city map\nF1   this card      Esc   the menu";
 
         public readonly Canvas Canvas;
         readonly RectTransform play;
         readonly Minimap minimap;
         DistrictData quarter;
         readonly Text district, place, purse, clock, tired, prompt, car, gun, notice, speaker, line, card, subtitle, skip;
+        readonly UnityEngine.UI.Image crosshairImage;
         readonly RectTransform top, promptPanel, carPanel, gunPanel, helpPanel, talkPanel, crosshair, bars;
         readonly Image cardBack, upperBar, lowerBar, dark;
         readonly Button[] answers = new Button[4];
@@ -75,7 +76,8 @@ namespace Chicago
             }
             talkPanel.gameObject.SetActive(false);
 
-            crosshair = UiKit.Picture(root, "ui/crosshair").rectTransform;
+            crosshairImage = UiKit.Picture(root, "ui/crosshair");
+            crosshair = crosshairImage.rectTransform;
             crosshair.anchorMin = crosshair.anchorMax = Vector2.zero;
 
             bars = UiKit.Node(Canvas.transform, "Film").Fill();
@@ -133,8 +135,9 @@ namespace Chicago
             Show(notice, noticeLeft > 0);
             notice.color = UiKit.Fade(UiKit.Warm, Mathf.Clamp01(noticeLeft / .5f));
             if (helpLeft > 0 && (helpLeft -= dt) <= 0) Show(helpPanel, false);
-            bool aiming = player.OnFoot && !Talking;
+            bool aiming = (player.OnFoot || player.GunOut) && !Talking;
             Show(crosshair, aiming);
+            if (aiming) crosshairImage.color = !player.OnFoot && player.AimBlocked ? new Color(1f, .35f, .3f, .55f) : Color.white;
             crosshair.anchoredPosition = mouse / Canvas.scaleFactor;
             float ratio = player.Car != null ? player.Car.Speed / player.Car.Type.@params.max_speed : 0;
             minimap.Update(player.DrawnPos, player.Car?.DrawnHeading ?? player.Danny.Facing, ratio, dt);

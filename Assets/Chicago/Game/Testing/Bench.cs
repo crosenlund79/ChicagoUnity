@@ -29,11 +29,15 @@ namespace Chicago
             public bool Shots, Drive, Asked;   // Asked: only when named
             public int Round;                  // one of the five rounds through several districts, at full throttle: 1 to 5
             public bool Doors;                 // in and out of the Copper Owl all the time
+            public int Crews;                  // U002.5: armed crews sent at once, the first after Danny, the rest after cars and people
             public float Length;
         }
 
-        static readonly Vector2 Owl = new(2230, 600), Crossing = new(1650, 600);
-        static readonly Scene[] Scenes =
+        static Vector2 Owl => Widening.Point(2230, 600);
+        static Vector2 Crossing => Widening.Point(1650, 600);
+        static Scene[] scenes;
+        static Scene[] Scenes => scenes ??= All();
+        static Scene[] All() => new Scene[]
         {
             new() { Name = "normal night rain", At = Owl, Minute = 1260, Weather = "rain" },
             new() { Name = "normal noon", At = Crossing, Minute = 720, Weather = "clear" },
@@ -52,14 +56,16 @@ namespace Chicago
             new() { Name = "ward 2000", At = Owl, Minute = 1260, Weather = "clear", Ward = 2000 },
             new() { Name = "ward 10000", At = Owl, Minute = 1260, Weather = "clear", Ward = 10000, Asked = true },
             new() { Name = "busy 60", At = Owl, Minute = 1260, Weather = "rain", Ward = 600, Cars = 40, Asked = true },
-            new() { Name = "halloran night", At = new(-3000, 560), Minute = 1260, Weather = "rain" },
-            new() { Name = "yards night", At = new(1500, 3960), Minute = 1260, Weather = "rain" },
-            new() { Name = "market night", At = new(-2400, 3320), Minute = 1260, Weather = "rain" },
-            new() { Name = "terrace night", At = new(2780, -2545), Minute = 1260, Weather = "rain" },
-            new() { Name = "market noon", At = new(-3300, 3480), Minute = 720, Weather = "clear" },
+            new() { Name = "halloran night", At = Widening.Point(-3000, 560), Minute = 1260, Weather = "rain" },
+            new() { Name = "yards night", At = Widening.Point(1500, 3960), Minute = 1260, Weather = "rain" },
+            new() { Name = "market night", At = Widening.Point(-2400, 3320), Minute = 1260, Weather = "rain" },
+            new() { Name = "terrace night", At = Widening.Point(2780, -2545), Minute = 1260, Weather = "rain" },
+            new() { Name = "market noon", At = Widening.Point(-3300, 3480), Minute = 720, Weather = "clear" },
             new() { Name = "four districts fast", At = Owl, Minute = 1260, Weather = "rain", Round = 3, Length = 60 },
             new() { Name = "terrace fast", At = Owl, Minute = 1260, Weather = "clear", Round = 5, Length = 60 },
             new() { Name = "busy fast", At = Owl, Minute = 1260, Weather = "rain", Round = 3, Length = 60, People = 250, Cars = 50 },
+            new() { Name = "drive-by", At = Owl, Minute = 1260, Weather = "clear", People = 100, Crews = 1, Length = 20 },
+            new() { Name = "armed cars 4", At = Crossing, Minute = 1260, Weather = "clear", People = 100, Cars = 50, Crews = 4, Length = 20 },
             new() { Name = "in and out", At = Owl, Minute = 1260, Weather = "clear", Doors = true, Length = 20 },
             new() { Name = "long run", At = Owl, Minute = 1180, Weather = "rain", Round = 3, Length = 600, Asked = true },
         };
@@ -109,6 +115,14 @@ namespace Chicago
                 game.Player.Enter(car);
                 pilot = new TrafficDriver(loop, 0);
             }
+            for (int k = 0; k < s.Crews; k++)
+            {
+                DriveBys.Mark mark = null;
+                if (k == 0) mark = DriveBys.Of(game.Player.Danny, "Danny");
+                else if (k % 2 == 1 && game.Life.Cars().FirstOrDefault(c => c.Active && c.Owner == "traffic") is { } car) mark = DriveBys.Of(car, "a car");
+                else if (game.Life.Everyone().FirstOrDefault(p => p.Body.Active && !p.Body.Down) is { } who) mark = DriveBys.Of(who.Body, "a man");
+                if (mark != null) game.Crews.Send(mark, "crew " + k, 3, s.At + new Vector2((600f + 700f * (k / 2)) * (k % 2 == 0 ? 1 : -1), 0));
+            }
             yield return new WaitForSecondsRealtime(3f);
             GC.Collect();
             yield return new WaitForSecondsRealtime(.5f);
@@ -138,7 +152,7 @@ namespace Chicago
                     if (s.Round > 0 && (c.Pos - pilot.Route[pilot.Next]).magnitude > 60f + c.Speed * c.Speed / 260f) (go, stop) = (true, false);
                     game.Controls.Move = new Vector2(steer, go ? -1 : stop ? 1 : 0);
                     still = c.Speed < 8f ? still + Time.unscaledDeltaTime : 0;
-                    if (still > 2f) { still = 0; c.Place(c.Pos + (pilot.Route[pilot.Next] - c.Pos).normalized * 130f, MapMath.Angle(pilot.Route[pilot.Next] - c.Pos)); }
+                    if (still > 2f) { still = 0; c.Repair(); c.Place(c.Pos + (pilot.Route[pilot.Next] - c.Pos).normalized * 130f, MapMath.Angle(pilot.Route[pilot.Next] - c.Pos)); }
                 }
                 if (s.Doors && (knock -= Time.unscaledDeltaTime) <= 0)
                 {

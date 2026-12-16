@@ -198,7 +198,11 @@ namespace Chicago
                 tasks[i] = Task.Run(() => CityFiles.Parse<DistrictData>(text));
             }
             Task.WaitAll(tasks);
-            return new City(Array.ConvertAll(tasks, t => t.Result));
+            var districts = Array.ConvertAll(tasks, t => t.Result);
+            // U002.5: wider streets and pavements, worked on the original layout before anything else reads it
+            Widening.Prepare(districts);
+            Parallel.ForEach(districts, Widening.Apply);
+            return new City(districts);
         }
 
         City(DistrictData[] districts)
@@ -278,7 +282,7 @@ namespace Chicago
         /// </summary>
         static int[] Crossings(DistrictData a, int[] of)
         {
-            const float across = 260f;
+            float across = 260f + (Widening.On ? Widening.StreetWidth - 170f + 2 * (Widening.PavementWidth - 46f) : 0);
             var lanes = a.crowd_lanes;
             var start = new int[lanes.Length + 1];
             for (int i = 0; i < lanes.Length; i++) start[i + 1] = start[i] + lanes[i].points.Length;
@@ -315,7 +319,7 @@ namespace Chicago
                 }
             }
             int terrace = Array.IndexOf(Order, "terrace");
-            foreach (float x in new[] { 3192f, 3408f }) Pair(Nearest(new Vector2(x, -927), o => of[o] == 0).point, Nearest(new Vector2(x, -1548), o => of[o] == terrace).point);
+            foreach (float x in new[] { 3192f, 3408f }) Pair(Nearest(Widening.Point(x, -927), o => of[o] == 0).point, Nearest(Widening.Point(x, -1548), o => of[o] == terrace).point);
             return turns;
         }
 
@@ -325,7 +329,9 @@ namespace Chicago
         /// Rounds that cross from district to district. The original's drivers keep to their own quarter; these use the
         /// same lanes (28 px from the middle of a street, 45 on an avenue) and go right through the borders.
         /// </summary>
-        static readonly (Vector2[] loop, string[] types)[] Through =
+        static (Vector2[] loop, string[] types)[] Through => Array.ConvertAll(Original, t => (Widening.Points(t.loop), t.types));
+
+        static readonly (Vector2[] loop, string[] types)[] Original =
         {
             // Riverside and the yards: Marlowe, Wharf, Foundry, Dorsey
             (new Vector2[] { new(28, 645), new(3272, 645), new(3272, 3972), new(28, 3972) }, new[] { "dump_truck", "sedan", "coupe" }),
@@ -364,17 +370,19 @@ namespace Chicago
         {
             var loops = new List<Vector2[]>(a.drive_loops);
             var cars = new List<TrafficData>(a.extra_traffic);
-            for (int i = 0; i < Through.Length; i++)
+            var through = Through;
+            for (int i = 0; i < through.Length; i++)
             {
-                var (loop, types) = Through[i];
+                var (loop, types) = through[i];
                 for (int k = 0; k < types.Length; k++)
                     cars.Add(new TrafficData { type = types[k], paint = i + k * 3, loop = loops.Count, segment = k * loop.Length / types.Length, at = .25f + .17f * k });
                 loops.Add(loop);
             }
             foreach (var loop in loops)
             {
-                foreach (var c in a.cars) Skirt(loop, c.pos, 39f, 42f);
-                foreach (var set in new[] { a.locals, a.day_locals }) foreach (var w in set) if (w.route == null && w.pos is { } at) Skirt(loop, at, 34f, 37f);
+                float k = Widening.Cars;   // the lanes keep clear of the wider cars by as much more
+                foreach (var c in a.cars) Skirt(loop, c.pos, 39f * k, 42f * k);
+                foreach (var set in new[] { a.locals, a.day_locals }) foreach (var w in set) if (w.route == null && w.pos is { } at) Skirt(loop, at, 16f + 18f * k, 19f + 18f * k);
             }
             a.drive_loops = loops.ToArray();
             a.extra_traffic = cars.ToArray();

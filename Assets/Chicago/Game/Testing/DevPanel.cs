@@ -21,7 +21,7 @@ namespace Chicago
         Game game;
         GUIStyle style;
         string text = "";
-        bool shown = true;
+        bool shown = true, log;
         readonly List<float> frames = new();
         float since;
 
@@ -48,6 +48,11 @@ namespace Chicago
             if (GameInput.Pressed(Key.F6)) { Stress.Cars = Next(Cars, Stress.Cars); Fill(); }
             if (GameInput.Pressed(Key.F7)) { Stress.Ward = Next(Wards, Stress.Ward); Stress.People = 0; Fill(); }
             if (GameInput.Pressed(Key.F8)) Population.UseBurst = !Population.UseBurst;
+            // U002.5 drive-by scenarios: a crew after Danny, after somebody on the street, two crews at once; the record
+            if (GameInput.Pressed(Key.F9)) Scenario(game, 1);
+            if (GameInput.Pressed(Key.F10)) Scenario(game, 2);
+            if (GameInput.Pressed(Key.F11)) Scenario(game, 3);
+            if (GameInput.Pressed(Key.F12)) log = !log;
             frames.Add(Time.unscaledDeltaTime * 1000f);
             since += Time.unscaledDeltaTime;
             if (since < .5f) return;
@@ -57,9 +62,43 @@ namespace Chicago
                 $"step {Meter.Step.Take():0.00} ms ({Meter.Life.Take():0.00} street)    pictures {Meter.Late.Take():0.00} ms ({Meter.Draw.Take():0.00} people)\n" +
                 $"people near {life.PeopleNear}    cars near {life.CarsNear} of {life.Flow.Running} driving\n" +
                 $"background people {life.Background}    by {(Population.UseBurst ? "Burst" : "plain C#")}\n\n" +
-                $"F5  people round the view: {Say(Stress.People)}\nF6  cars in the ward: {Say(Stress.Cars)}\nF7  people in the ward: {Say(Stress.Ward)}\nF8  Burst / plain C#      F3  hide this";
+                $"crews {game.Crews.Crews.Count}: {string.Join(", ", game.Crews.Crews.ConvertAll(c => $"{c.Name} {c.State} {c.Passes}/{c.Wanted}"))}\n" +
+                $"wrecks {life.Wrecks.Count}    incidents {game.Incidents.Log.Count}\n\n" +
+                $"F5  people round the view: {Say(Stress.People)}\nF6  cars in the ward: {Say(Stress.Cars)}\nF7  people in the ward: {Say(Stress.Ward)}\nF8  Burst / plain C#      F3  hide this\n" +
+                "F9  a crew comes for Danny    F10  a crew for somebody on the street\nF11  two crews at once    F12  the night's incidents";
+            if (log) text += "\n\n" + string.Join("\n", game.Incidents.Log.ConvertAll(i => i.ToString()).TakeLast(8));
             frames.Clear();
             since = 0;
+        }
+
+        /// <summary>The reproducible drive-by scenes (also the smoke run's): 1 Danny, 2 a passer-by, 3 two crews, one after a car.</summary>
+        public static void Scenario(Game game, int which)
+        {
+            var crews = game.Crews;
+            var danny = game.Player.Danny;
+            if (which is 1 or 3) crews.Send(DriveBys.Of(danny, "Danny"), "the Halloran crew");
+            if (which == 2)
+            {
+                Pedestrian mark = null;
+                float best = float.MaxValue;
+                foreach (var p in game.Life.Everyone())
+                {
+                    float d = (p.Body.Pos - danny.Pos).magnitude;
+                    if (p.Body.Active && !p.Body.Down && d > 120f && d < best) { best = d; mark = p; }
+                }
+                if (mark != null) crews.Send(DriveBys.Of(mark.Body, "a man on the pavement"), "the North Side crew");
+            }
+            if (which == 3)
+            {
+                Car mark = null;
+                float best = float.MaxValue;
+                foreach (var c in game.Life.Cars())
+                {
+                    float d = (c.Pos - danny.Pos).magnitude;
+                    if (c.Active && c.Owner == "traffic" && d < best) { best = d; mark = c; }
+                }
+                if (mark != null) crews.Send(DriveBys.Of(mark, "a taxi driver's car"), "the Wharf crew", 3);
+            }
         }
 
         static string Say(int n) => n == 0 ? "as the hour calls for" : n.ToString();
@@ -90,7 +129,7 @@ namespace Chicago
                     int lane = rng.Next(data.crowd_lanes.Length), last = data.crowd_lanes[lane].points.Length - 1;
                     all[i] = new Citizen { Lane = lane, Hi = last, At = rng.Next(last + 1), Dir = (sbyte)(rng.Next(2) * 2 - 1), Speed = 46f, Doing = Doing.Walking, Partner = -1, Door = -1, Dice = (uint)rng.Next(1, int.MaxValue) };
                 }
-                var view = new Rect(1700, 300, 1066, 600);
+                var view = new Rect(Widening.Point(1700, 300), new Vector2(1066, 600));
                 double Time(bool burst, Action act)
                 {
                     Population.UseBurst = burst;

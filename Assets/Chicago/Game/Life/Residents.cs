@@ -289,7 +289,7 @@ namespace Chicago
                 case "lean":
                     Vector2 inward = lane.inward[i], along = (pts[Mathf.Min(i + 1, last)] - pts[Mathf.Max(i - 1, 0)]).normalized;
                     if (along == Vector2.zero) return 0;
-                    Vector2 spot = inward != Vector2.zero ? at + inward * (CrowdPlan.WallInset - CrowdPlan.Inset) : at + MapMath.Orthogonal(along) * 8f;
+                    Vector2 spot = inward != Vector2.zero ? at + inward * CrowdPlan.ToWall : at + MapMath.Orthogonal(along) * 8f;
                     if (!IsClear(spot)) return 0;
                     Vector2 outTo = inward != Vector2.zero ? -inward : MapMath.Orthogonal(along);
                     if (kind != "group")
@@ -306,6 +306,34 @@ namespace Chicago
                         made += Stand(k == 0 ? look : CrowdPlan.LookFor(rng, chunk.zone, chunk.alley, minute), s, MapMath.Angle(centre - s), says, chunk, i);
                     }
                     return made;
+                case "queue":
+                {
+                    // a line along the wall by an open door, facing it: the Owl at ten, the grocer's at six
+                    int open = DoorNear(at, minute, 220f);
+                    Vector2 wall = lane.inward[i];
+                    if (open < 0 || wall == Vector2.zero) return 0;
+                    Vector2 entrance = data.crowd_doors[open].pos, line = MapMath.Orthogonal(wall);
+                    float side = Vector2.Dot(at - entrance, line) >= 0 ? 1f : -1f;
+                    Vector2 first = MapMath.ClosestOnSegment(entrance, at - line * 400f, at + line * 400f) + wall * CrowdPlan.ToWall + line * side * 30f;
+                    int n = rng.Next(3, 6), lined = 0;
+                    for (int k = 0; k < n; k++)
+                    {
+                        Vector2 s = first + line * side * (22f * k) + wall * R(-2f, 2f);
+                        if (!IsClear(s)) break;
+                        lined += Stand(CrowdPlan.LookFor(rng, chunk.zone, false, minute), s, MapMath.Angle(-line * side + wall * .3f), k == 0 ? says : null, chunk, i);
+                    }
+                    return lined;
+                }
+                case "kerb":
+                {
+                    // at the kerb, looking along the street or across it: a news vendor by day, a smoker after dark
+                    Vector2 wall = lane.inward[i], kerb = wall != Vector2.zero ? -wall : Vector2.zero;
+                    if (kerb == Vector2.zero) return 0;
+                    Vector2 s = at + kerb * (CrowdPlan.ToWall * .8f);
+                    if (!IsClear(s)) return 0;
+                    bool vendor = CrowdPlan.HourOf(minute) is >= 7 and < 19 && rng.NextDouble() < .5;
+                    return Stand(vendor ? "characters/grocer" : look, s, MapMath.Angle(vendor ? wall : MapMath.Rotate(kerb, R(-1.2f, 1.2f))), says, chunk, i);
+                }
                 case "carry":
                     int j = Mathf.Clamp(i + rng.Next(3, 7) * way, 0, last);
                     if (j == i) return 0;

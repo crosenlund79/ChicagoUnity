@@ -22,10 +22,23 @@ namespace Chicago
         public bool Throttle, Brake, Handbrake, Driven, StrikesPeople;
         public event Action<float> HitWall, HitCar;
         public event Action<Person, float> Struck;
+        /// <summary>A round struck the bodywork: where, and which way it flew.</summary>
+        public event Action<Car, Vector2, Vector2> Shot;
+        /// <summary>The damage grew: the zone, and whether that blow totalled it.</summary>
+        public event Action<Car, int, bool> Hurt;
+        /// <summary>U002.5: the original's damage in four zones; the sedans show it part by part.</summary>
+        public readonly CarDamage Damage = new();
+        /// <summary>Smoke, fire, glass and loose parts for every car.</summary>
+        public static CarFx Fx;
+        /// <summary>Who sits at the wheel (Danny, or a crew's driver), for the rounds that come through the doors.</summary>
+        public Person Occupant;
 
         readonly Rigidbody2D body;
         readonly Transform view, shadow;
         readonly Transform[] wheels = new Transform[2];
+        readonly SpriteRenderer bodySprite;
+        readonly LayeredSedan layered;
+        bool dirty, burst;
         readonly Dictionary<Person, float> passing = new();
         readonly Func<Collider2D, bool> ignorePassing;
         readonly List<Person> going = new();
@@ -66,13 +79,22 @@ namespace Chicago
             string tyre = body == null ? "cars/wheel" : "cars/sedan_wheel";
             Vector2 wheel = type.wheel_size != Vector2.zero ? type.wheel_size : Art.Size(tyre);
             // the detailed sedan stands a little longer and wider than the plain ones
-            Vector2 axle = body == null ? new Vector2(type.front_axle_x, type.wheel_half_track) : new Vector2(25.5f, 13.5f);
+            Vector2 axle = body == null ? new Vector2(type.front_axle_x, type.wheel_half_track) : new Vector2(25.5f, 13.5f) * Widening.Cars;
             for (int s = 0; s < 2; s++)
             {
                 wheels[s] = Art.MakeSprite(view, "Wheel", Art.Whole(tyre), wheel, Z.Order(Z.Actor, 1)).transform;
                 wheels[s].localPosition = Map.ToUnity(new Vector2(axle.x, (s * 2 - 1) * axle.y), 0);
             }
-            Art.MakeSprite(view, "Body", Art.Whole(body ?? type.paints[Paint]), body == null ? type.size : Art.Size(body), Z.Order(Z.Actor, 2));
+            if (type.id == "sedan")
+            {
+                // the original's layered sedan: Danny's in its maroon, the Owl customer's black, the others in its other paints
+                int coat = body == "cars/sedan_maroon" ? 0 : body == "cars/sedan_black" ? 1 : 1 + (Paint + owner.Length) % 4;
+                layered = new LayeredSedan(view, coat, Z.Order(Z.Actor, 2));
+                foreach (var w in wheels) w.gameObject.SetActive(false);
+                layered.Refresh(Damage, pos, heading, Vector2.zero, false, null);
+            }
+            else bodySprite = Art.MakeSprite(view, "Body", Art.Whole(body ?? type.paints[Paint]), body == null ? type.size : Art.Size(body), Z.Order(Z.Actor, 2));
+            Damage.Struck += (zone, heavy) => { dirty = true; burst = true; lastZone = zone; lastHeavy = heavy; Hurt?.Invoke(this, zone, heavy); };
             ignorePassing = c => passing.Count > 0 && ActorLink.OwnerOf(c) is Person p && passing.ContainsKey(p);
             Place(pos, heading);
         }
@@ -119,7 +141,50 @@ namespace Chicago
 
         public void Release() { Steer = 0; Throttle = Brake = Handbrake = false; }
 
-        public void HitByBullet(Vector2 direction) => Model.Velocity += direction.normalized * 4f;
+        int lastZone, pairStep = -1;
+        bool lastHeavy;
+        Car pairWith;
+        /// <summary>The simulation's step: two cars in contact are hurt once a step, whichever moved into whom.</summary>
+        public static int Step;
+
+        public void HitByBullet(Vector2 at, Vector2 direction)
+        {
+            Model.Velocity += direction.normalized * 4f;
+            Damage.Shoot(CarDamage.ZoneTowards(at - Pos, Heading));
+            Shot?.Invoke(this, at, direction);
+        }
+
+        /// <summary>Back to new (a car out of the garage for another driver, a new game).</summary>
+        public void Repair()
+        {
+            Damage.Repair();
+            layered?.Mend();
+            dirty = true;
+        }
+
+        /// <summary>The damage as saved, laid on without the show.</summary>
+        public void SetDamage(float[] saved)
+        {
+            Repair();
+            Damage.Set(saved);
+            layered?.Refresh(Damage, Pos, Heading, Vector2.zero, false, Fx);
+            dirty = false;
+        }
+
+        /// <summary>Where a zone's smoke, fire or blow sits, in the car's own frame.</summary>
+        public Vector2 Spot(int zone, string what)
+        {
+            if (layered != null) return layered.Spot(zone, what);
+            Vector2 h = Type.size * .5f;
+            float into = what == "hit" ? 1f : what == "smoke" ? .8f : .74f;
+            return zone switch
+            {
+                CarDamage.Front => new Vector2(h.x * into, 0),
+                CarDamage.Rear => new Vector2(-h.x * into, 0),
+                CarDamage.Left => new Vector2(-h.x * .1f, -h.y * into),
+                _ => new Vector2(-h.x * .1f, h.y * into)
+            };
+        }
 
         public void Tick(float dt)
         {
@@ -127,7 +192,9 @@ namespace Chicago
             previousHeading = Heading;
             if (!active) return;
             if (passing.Count > 0) PassPeople(dt);
-            if (Driven) Model.Update(dt, Steer, Throttle, Brake, Handbrake);
+            Damage.Tick(Model, dt);
+            if (Driven && Damage.EngineDead) Model.Update(dt, Steer * Damage.FailureSteer, false, false, false);   // no power: it rolls on, the wheel weakening
+            else if (Driven) Model.Update(dt, Steer, Throttle, Brake, Handbrake);
             else
             {
                 if (Model.Velocity == Vector2.zero && Model.YawRate == 0) return;   // parked and still
@@ -154,13 +221,24 @@ namespace Chicago
                 {
                     float closing = -Vector2.Dot(Model.Velocity - car.Model.Velocity, normal);
                     CarModel.CarCollision(Model, car.Model, normal, Map.FromUnity(hit.point), Map.FromUnity(body.position), car.Pos);
-                    if (closing > 0) { HitCar?.Invoke(closing); car.HitCar?.Invoke(closing); }
+                    if (closing > 0)
+                    {
+                        HitCar?.Invoke(closing);
+                        car.HitCar?.Invoke(closing);
+                        // each car takes the blow on the side that struck (the one rammed where it stands), once a step
+                        if (pairStep != Step || pairWith != car) { pairStep = car.pairStep = Step; pairWith = this; car.pairWith = this; pairWith = car; Damage.Blow(CarDamage.ZoneTowards(car.Pos - Map.FromUnity(body.position), Heading), closing);
+                        car.Damage.Blow(CarDamage.ZoneTowards(Map.FromUnity(body.position) - car.Pos, car.Heading), closing); }
+                    }
                     motion = MapMath.Slide(left, normal);
                 }
                 else
                 {
                     float keep = Model.WallCollision(normal, dt);
-                    if (impact > 0 && other == null) HitWall?.Invoke(impact);
+                    if (impact > 0 && other == null)
+                    {
+                        HitWall?.Invoke(impact);
+                        Damage.Blow(CarDamage.ZoneTowards(-normal, Heading), impact);
+                    }
                     body.rotation = -Heading * Mathf.Rad2Deg;
                     motion = MapMath.Slide(left, normal) * keep;
                 }
@@ -199,19 +277,29 @@ namespace Chicago
             if (!seen) return;
             float a = DrawnHeading;
             view.SetPositionAndRotation(Map.ToUnity(p, -p.y * 1e-5f), Map.Rotation(a));
+            if (dirty)
+            {
+                dirty = false;
+                if (burst) { burst = false; Fx?.Burst(this, lastZone, lastHeavy); }
+                layered?.Refresh(Damage, Pos, Heading, Model.Velocity, true, Fx);
+                // a flat car keeps its picture; a burnt-out one is black with soot
+                if (bodySprite != null) bodySprite.color = Damage.Stage == CarDamage.Totalled ? new Color(.3f, .28f, .27f) : Damage.Stage == CarDamage.Wrecked ? new Color(.78f, .76f, .74f) : Color.white;
+            }
+            layered?.Steer(Model.WheelAngle);
             shadow.localPosition = Map.ToUnity(MapMath.Rotate(CityView.ShadowDirection * 6f, -a), 0);
             wheels[0].localRotation = wheels[1].localRotation = Map.Rotation(Model.WheelAngle);
             light.Keep(p, Type.size, a);
-            if (!lit) return;
+            if (!lit || Damage.EngineDead) return;
             float k = .35f + .65f * lampFactor;
-            light.AddBeam(At(new Vector2(Type.headlights.Length > 0 ? Type.headlights[0].x : Type.size.x * .4f, 0), p, a), a, new Color(1, .94f, .8f), 1.6f * lampFactor);
+            if (Damage.Headlamps) light.AddBeam(At(new Vector2(Type.headlights.Length > 0 ? Type.headlights[0].x : Type.size.x * .4f, 0), p, a), a, new Color(1, .94f, .8f), 1.6f * lampFactor);
             foreach (var h in Type.headlights)
             {
+                if (!Damage.Headlamps) break;
                 lamps.Add(At(h, p, a), Vector2.one * 13f, 0, new Color(1, .96f, .84f, k));
-                glare.Add(At(h + new Vector2(46, 0), p, a), new Vector2(92, 9), a, new Color(1, .92f, .78f, .32f * wet * k));
+                glare.Add(At(h + new Vector2(46, 0), p, a), new Vector2(92, 9 * Widening.Cars), a, new Color(1, .92f, .78f, .32f * wet * k));
             }
             bool braking = Braking;
-            foreach (var t in Type.taillights) lamps.Add(At(t, p, a), Vector2.one * (braking ? 22f : 14f), 0, new Color(1, .15f, .1f, (braking ? 1f : .55f) * k));
+            if (Damage.TailLamps) foreach (var t in Type.taillights) lamps.Add(At(t, p, a), Vector2.one * (braking ? 22f : 14f), 0, new Color(1, .15f, .1f, (braking ? 1f : .55f) * k));
         }
 
         public void Destroy()

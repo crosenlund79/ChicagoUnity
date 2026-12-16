@@ -9,7 +9,7 @@ namespace Chicago
         const float EyeHeight = 950f, FootZoom = 1.2f, CarSlow = 1.12f, CarFast = .9f, Follow = 7f, LookTime = .32f, MaxLook = 190f, ZoomRate = 1.6f;
 
         /// <summary>North-west of this nothing is built: no district has ground there.</summary>
-        static readonly Vector2 Corner = new(-1700f, -1300f);
+        static readonly Vector2 Corner = Widening.Point(-1700f, -1300f);
 
         public readonly Camera Camera;
         readonly Rect bounds;

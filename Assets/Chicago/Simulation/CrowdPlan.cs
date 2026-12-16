@@ -7,6 +7,12 @@ namespace Chicago.Simulation
     public static class CrowdPlan
     {
         public const float Inset = 23f, WallInset = 33f;
+        /// <summary>
+        /// U002.5, the wide pavements: people walk on the right-hand side of the lane by this much, stand this far
+        /// nearer the wall than the lane (the lane runs down the middle now), and the pavement holds more that stands about.
+        /// </summary>
+        public static float KeepRight, ToWall = WallInset - Inset;
+        public static bool Wide;
         const float Per1000 = 4f;
 
         static readonly Dictionary<string, float[]> Hours = new()
@@ -79,6 +85,13 @@ namespace Chicago.Simulation
                 case "nightlife": w["couple"] = 2.6f; w["group"] = 1.8f; w["wait"] = 1.2f; w["visit"] = 1.4f; w["brisk"] = 1; break;
                 case "residential": w["lean"] = .9f; w["group"] = 1.2f; w["visit"] = 1; break;
                 default: w["brisk"] = 3.5f; w["carry"] = 1.6f; w["couple"] = .2f; w["visit"] = .3f; w["group"] = 1.2f; break;
+            }
+            if (Wide && !alley)
+            {
+                // room on the pavement for those who stop: queues at open doors, vendors and smokers at the kerb
+                w["group"] *= 1.5f;
+                w["queue"] = zone is "commercial" or "nightlife" ? (h >= 18 || h < 2 ? 1.1f : .5f) : .15f;
+                w["kerb"] = zone == "nightlife" ? (night ? 1.2f : .5f) : zone == "commercial" ? .9f : .45f;
             }
             if (rush) w["brisk"] += 3;
             if (night)

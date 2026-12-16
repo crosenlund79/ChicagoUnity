@@ -57,6 +57,9 @@ namespace Chicago
             looks.Clear();
             softShadow = beam = null;
             specs = CityFiles.Load<Dictionary<string, SpriteSpec>>("specs");
+            // U002.5: every picture of a vehicle at the vehicles' new size (bodies, tyres, scenery cars, a parking bay)
+            foreach (var (name, spec) in specs)
+                if (Widening.IsVehicleProp(name) || name == "decals/parking_bay") spec.display_size *= Widening.Cars;
             worldShader = Shader.Find("Chicago/World");
             spriteShader = Shader.Find("Chicago/Sprite");
             spriteLit = new Material(spriteShader);

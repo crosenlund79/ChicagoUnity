@@ -9,7 +9,7 @@ namespace Chicago
         const float Reach = 44f, Facing = Mathf.PI * .5f, Seen = 1400f;
         static readonly (string id, string look, Vector2 at)[] Who =
         {
-            ("dutch", "characters/dutch", new Vector2(1315, 3889)), ("feeney", "characters/feeney", new Vector2(-1985, 455))
+            ("dutch", "characters/dutch", Widening.Point(1315, 3889)), ("feeney", "characters/feeney", Widening.Point(-1985, 455))
         };
 
         public readonly List<Person> People = new();

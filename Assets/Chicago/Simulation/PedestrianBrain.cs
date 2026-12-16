@@ -174,7 +174,7 @@ namespace Chicago.Simulation
         {
             if (Kind == "stand") return Stand(me);
             if (Route.Length < 2) return new Intent { Look = me };
-            Vector2 target = Route[Index];
+            Vector2 target = Route[Index] + Keep();
             if ((me - target).magnitude < 6f)
             {
                 if (Turn?.Invoke(Index) is { } over)
@@ -192,7 +192,7 @@ namespace Chicago.Simulation
                     PauseFor(target + (target - Route[next]) * .2f, rest);
                 }
                 Index = next;
-                target = Route[Index];
+                target = Route[Index] + Keep();
             }
             else if (Kind == "drunk" && rng.NextDouble() < .006 * steps)
                 PauseFor(me + MapMath.Orthogonal(target - me) * (rng.Next(2) == 0 ? 1 : -1), Range(2f, 4.5f));
@@ -201,6 +201,17 @@ namespace Chicago.Simulation
             Vector2 go = (target - me).normalized;
             if (Kind == "drunk") go = MapMath.Rotate(go, Mathf.Sin(clock * 1.3f) * .55f + Mathf.Sin(clock * .37f) * .25f);
             return new Intent { Dir = go, Speed = Pace(Kind), Look = me + go * 60f };
+        }
+
+        /// <summary>Two-way pavements: each keeps to the right of the way they go (more or less, by temper).</summary>
+        Vector2 Keep()
+        {
+            if (CrowdPlan.KeepRight <= 0 || Route.Length < 2 || Kind == "carry") return Vector2.zero;
+            int from = Mathf.Clamp(Index - Dir, 0, Route.Length - 1);
+            Vector2 d = Route[Index] - Route[from];
+            if (from == Index || d.sqrMagnitude < 1f) return Vector2.zero;
+            d.Normalize();
+            return new Vector2(-d.y, d.x) * (CrowdPlan.KeepRight * (.6f + .12f * phase));
         }
 
         Intent Stand(Vector2 me)

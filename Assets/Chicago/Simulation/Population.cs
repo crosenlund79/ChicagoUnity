@@ -138,7 +138,7 @@ namespace Chicago.Simulation
             if (Count == 0) return;
             int from = (int)((long)Count * slice / Slices), to = (int)((long)Count * (slice + 1) / Slices);
             slice = (slice + 1) % Slices;
-            var job = new WalkJob { People = All, Points = Lanes.Points, Along = Lanes.Along, Start = Lanes.Start, Turns = Turns, LaneOf = laneOf, From = from, To = to, Dt = dt * Slices };
+            var job = new WalkJob { People = All, Points = Lanes.Points, Along = Lanes.Along, Start = Lanes.Start, Turns = Turns, LaneOf = laneOf, From = from, To = to, Dt = dt * Slices, Keep = CrowdPlan.KeepRight };
             // straight away on this thread: handing so little work to another would cost more than doing it
             if (UseBurst) job.Run();
             else job.Execute();
@@ -171,7 +171,7 @@ namespace Chicago.Simulation
             [ReadOnly] public NativeArray<float> Along;
             [ReadOnly] public NativeArray<int> Start, Turns, LaneOf;
             public int From, To;
-            public float Dt;
+            public float Dt, Keep;
 
             public void Execute()
             {
@@ -205,6 +205,11 @@ namespace Chicago.Simulation
                 else if (roll < (c.Gait == Gait.Drunk ? .36f : c.Gait == Gait.Carry ? 0 : .09f) * Dt) c.Rest = 1.5f + roll * 10f;   // as often as they stop in sight
                 int j = s + Mathf.Clamp((int)c.At, c.Lo, c.Hi - 1);
                 c.Pos = Vector2.Lerp(Points[j], Points[j + 1], c.At - (j - s));
+                if (Keep > 0 && c.Gait != Gait.Carry)
+                {
+                    Vector2 d = (Points[j + 1] - Points[j]) * c.Dir;
+                    if (d.sqrMagnitude > 1f) { d.Normalize(); c.Pos += new Vector2(-d.y, d.x) * Keep; }
+                }
             }
 
             /// <summary>Passing a point where one can cross over to another quarter's pavement: over they go, or on.</summary>
@@ -284,7 +289,7 @@ namespace Chicago.Simulation
         public void Step(float dt)
         {
             if (!All.IsCreated || All.Length == 0) return;
-            var job = new DriveJob { Cars = All, Points = Loops.Points, Along = Loops.Along, Start = Loops.Start, Dt = dt };
+            var job = new DriveJob { Cars = All, Points = Loops.Points, Along = Loops.Along, Start = Loops.Start, Dt = dt, Size = TrafficDriver.Size, Pace = TrafficDriver.Pace };
             if (Population.UseBurst) job.Run();
             else job.Execute();
         }
@@ -312,7 +317,7 @@ namespace Chicago.Simulation
             [ReadOnly] public NativeArray<Vector2> Points;
             [ReadOnly] public NativeArray<float> Along;
             [ReadOnly] public NativeArray<int> Start;
-            public float Dt;
+            public float Dt, Size, Pace;
 
             public void Execute()
             {
@@ -323,17 +328,17 @@ namespace Chicago.Simulation
                     int from = Start[v.Loop], last = Start[v.Loop + 1] - 1, k = from;
                     float length = Along[last];
                     while (k < last - 1 && Along[k + 1] <= v.S) k++;
-                    float corner = Along[k + 1] - v.S, want = Mathf.Lerp(TurnSpeed, Cruise, Mathf.Clamp01(corner / CornerSlowdown));
+                    float corner = Along[k + 1] - v.S, want = Mathf.Lerp(TurnSpeed * Pace, Cruise * Pace, Mathf.Clamp01(corner / (CornerSlowdown * Size)));
                     int a = v.Ahead;
                     for (int tries = 0; tries < Cars.Length && a != i && !Cars[a].On; tries++) a = Cars[a].Ahead;
                     if (a != i)
                     {
-                        float gap = Mathf.Repeat(Cars[a].S - v.S, length) - Gap;
-                        want = Mathf.Min(want, Mathf.Sqrt(Mathf.Max(0, 2f * TrafficDriver.PlanBrake * gap)));
+                        float gap = Mathf.Repeat(Cars[a].S - v.S, length) - Gap * Size;
+                        want = Mathf.Min(want, Mathf.Sqrt(Mathf.Max(0, 2f * 170f * Pace * gap)));
                         want = Mathf.Min(want, Mathf.Max(0, gap) / Dt);
                     }
                     if (v.Held) want = 0;
-                    v.Speed = want < v.Speed ? want : Mathf.MoveTowards(v.Speed, want, 95f * Dt);
+                    v.Speed = want < v.Speed ? want : Mathf.MoveTowards(v.Speed, want, 95f * Pace * Dt);
                     v.S = Mathf.Repeat(v.S + v.Speed * Dt, length);
                     while (k < last - 1 && Along[k + 1] <= v.S) k++;
                     if (v.S < Along[k]) k = from;

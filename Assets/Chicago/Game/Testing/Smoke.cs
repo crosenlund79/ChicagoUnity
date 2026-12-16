@@ -32,7 +32,7 @@ namespace Chicago
             folder = args[i + 1];
             viewsOnly = args.Contains("views");
             livingOnly = args.Contains("living");
-            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd");
+            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby");
             Directory.CreateDirectory(folder);
             new GameObject("Smoke").AddComponent<Smoke>();
         }
@@ -45,7 +45,7 @@ namespace Chicago
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("title");
             SaveGame.Folder = Path.Combine(folder, "saves");
-            if (part != null) { yield return part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
+            if (part != null) { yield return part == "compare" ? Compare() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
             if (livingOnly) { yield return Living(); Note("DONE"); Application.Quit(); yield break; }
             if (!viewsOnly) yield return Devices();
             game.Scripted = true;
@@ -70,7 +70,7 @@ namespace Chicago
 
         IEnumerator View(string name, float x, float y, float minute, string weather)
         {
-            game.Stage(new Vector2(x, y), minute, weather);
+            game.Stage(Widening.Point(x, y), minute, weather);
             yield return Wait(1.2f);
             float t = Time.realtimeSinceStartup;
             int frames = Time.frameCount;
@@ -140,7 +140,7 @@ namespace Chicago
         /// <summary>People and cars change between a body and a number only where nobody sees it, and nobody is lost.</summary>
         IEnumerator Living()
         {
-            game.Stage(new Vector2(2230, 600), 1260, "clear");
+            game.Stage(Widening.Point(2230, 600), 1260, "clear");
             var life = game.Life;
             var ward = life.Crowd.Residents.People;
             var car = game.Parked.Find(c => c.Owner == "danny");
@@ -188,18 +188,18 @@ namespace Chicago
             }
             Time.timeScale = 1f;
             Keys.Move = Vector2.zero;
-            Danny.StepOut(new Vector2(2230, 600), 0);
+            Danny.StepOut(Widening.Point(2230, 600), 0);
             Check("nobody appears or vanishes in view", came + went == 0 && met > 30, $"{met} people met on the drive, {came} in, {went} out;{where}");
             Check("no car appears or vanishes in view", carsCame + carsWent == 0 && carsMet > 2, $"{carsMet} cars met, {carsCame} in, {carsWent} out");
             Check("everybody is counted once", wrong == 0, $"{total} residents");
 
-            game.Stage(new Vector2(2230, 600), 1260, "clear");
+            game.Stage(Widening.Point(2230, 600), 1260, "clear");
             yield return Wait(1f);
             var marked = life.Crowd.People.Where(p => p.Brain.Kind == "stroll" && p.Visit == null && p.Pair == null).Take(8)
                 .Select(p => (p.Citizen, Looks: p.Body.Appearance, p.Body.Pos, p.Body)).ToList();
             foreach (var m in marked) m.Body.Condition.Damage["left_arm"] = 20;
-            game.View.Snap(new Vector2(-500, 2000));
-            Danny.Danny.Place(new Vector2(-500, 2000), 0);
+            game.View.Snap(Widening.Point(-500, 2000));
+            Danny.Danny.Place(Widening.Point(-500, 2000), 0);
             yield return Wait(12f);
             // some of them have gone in at a door by now, as people do: follow one who is still out
             var (who, looks, left, _) = marked.FirstOrDefault(m => ward.All[m.Citizen].Doing == Doing.Walking);
@@ -231,10 +231,10 @@ namespace Chicago
             {
                 Stress.People = 500;
                 Stress.Cars = 100;
-                game.Stage(new Vector2(2230, 600), 1260, "clear");
+                game.Stage(Widening.Point(2230, 600), 1260, "clear");
                 yield return Wait(1f);
                 Stress.Clear();
-                game.Stage(new Vector2(2230, 600), 1260, "clear");
+                game.Stage(Widening.Point(2230, 600), 1260, "clear");
                 yield return Wait(1f);
                 var all = FindObjectsByType<Transform>(FindObjectsInactive.Include);
                 counts.Add(all.Length);
@@ -267,11 +267,11 @@ namespace Chicago
         /// <summary>The traffic at one busy crossing of every quarter, by night and at noon.</summary>
         IEnumerator Crossings()
         {
-            foreach (var at in new Vector2[] { new(1650, 600), new(-2650, 560), new(1650, 2800), new(-2650, 2800), new(3300, -2540) })
+            foreach (var at in new Vector2[] { Widening.Point(1650, 600), Widening.Point(-2650, 560), Widening.Point(1650, 2800), Widening.Point(-2650, 2800), Widening.Point(3300, -2540) })
                 foreach (float minute in new[] { 1260f, 720f }) yield return Streets(at, minute);
         }
 
-        IEnumerator Streets() => Streets(new Vector2(1650, 600), 1260);
+        IEnumerator Streets() => Streets(Widening.Point(1650, 600), 1260);
 
         IEnumerator Streets(Vector2 at, float minute)
         {
@@ -293,7 +293,8 @@ namespace Chicago
                     float off = float.MaxValue;
                     var r = m.Driver.Route;
                     for (int i = 0; i < r.Length; i++) off = Mathf.Min(off, (MapMath.ClosestOnSegment(m.Car.Pos, r[i], r[(i + 1) % r.Length]) - m.Car.Pos).magnitude);
-                    worst[m] = Mathf.Max(worst.TryGetValue(m, out var w) ? w : 0, off);
+                    if (m.Passing == null && m.Driver.Shift < 5f) worst[m] = Mathf.Max(worst.TryGetValue(m, out var w) ? w : 0, off);   // going round a wreck is not leaving the lane
+                    else worst.TryAdd(m, 0);
                     still[m] = (still.TryGetValue(m, out var s) ? s : 0) + (m.Car.Speed < 5f ? dt : 0);
                     if (m.Waited > 5.8f && m.Waited - dt <= 5.8f) Note($"     waits: {m.Spec.type}/{m.Spec.loop} at {m.Car.Pos}, heading {m.Car.Heading * Mathf.Rad2Deg:0}");
                     travelled[m] = (travelled.TryGetValue(m, out var t) ? t : 0) + m.Car.Speed * dt;
@@ -302,7 +303,7 @@ namespace Chicago
             Time.timeScale = 1f;
             foreach (var m in game.Life.Traffic)
                 if (m.Car != null && m.Car.Speed < 5f) Note($"     still: {m.Spec.type}/{m.Spec.loop} at {m.Car.Pos}, heading {m.Car.Heading * Mathf.Rad2Deg:0}, next {m.Driver.Route[m.Driver.Next]}, throttle {m.Car.Throttle}, brake {m.Car.Brake}");
-            Check("traffic keeps to its lanes", worst.All(w => w.Value < (w.Key.Spec.type == "dump_truck" ? 70f : 60f))   // the truck swings wide
+            Check("traffic keeps to its lanes", worst.All(w => w.Value < (w.Key.Spec.type == "dump_truck" ? 70f : 60f) * TrafficDriver.Size)   // the truck swings wide; the cars are larger since U002.5
                  && still.Values.All(s => s < 35f), string.Join(" ", worst.Select(w => $"{w.Key.Spec.type}/{w.Key.Spec.loop}: {w.Value:0} px off, {travelled[w.Key]:0} px, still {still[w.Key]:0} s;")));
             int moved = game.Life.Everyone().Count(p => p.Body.Active && p.Body.Speed > 8f);
             Check("people walk", moved > 4, moved + " walking");
@@ -408,7 +409,7 @@ namespace Chicago
 
         IEnumerator OnFoot()
         {
-            game.Stage(new Vector2(2420, 560), 1260, "clear");
+            game.Stage(Widening.Point(2420, 560), 1260, "clear");
             yield return Wait(.3f);
             Vector2 from = Danny.Pos;
             yield return Go(Vector2.right, 1f);
@@ -427,7 +428,7 @@ namespace Chicago
 
         IEnumerator Shooting()
         {
-            game.Stage(new Vector2(2100, 470), 1260, "clear");
+            game.Stage(Widening.Point(2100, 470), 1260, "clear");
             yield return Wait(.5f);
             var gun = Danny.Danny.Gun;
             Look(Danny.Pos + new Vector2(100, 0));
@@ -454,7 +455,7 @@ namespace Chicago
             int fleeing = game.Life.Everyone().Count(p => p.Body.Active && p.Brain.State == PedestrianBrain.States.Flee);
             Check("people run from gunfire", fleeing > 0, fleeing + " running");
             yield return Shot("after_shooting");
-            Danny.Danny.Place(new Vector2(2330, 452), -Mathf.PI * .5f);
+            Danny.Danny.Place(Widening.Point(2330, 452), -Mathf.PI * .5f);
             var inside = game.Rooms.Get("copper_owl").People.Values.Sum(p => p.Condition.Total);
             Look(Danny.Pos + new Vector2(0, -100));
             Keys.FirePressed = true;
@@ -477,7 +478,7 @@ namespace Chicago
             Check("E gets in the car", Danny.Car == car);
             // an empty road: this is about the car, not the traffic
             game.Life.Flow.Clear();
-            car.Place(new Vector2(1700, 630), 0);
+            car.Place(Widening.Point(1700, 630), 0);
             Keys.Move = new Vector2(0, -1);
             string touched = "";
             car.HitCar += v => touched += $" car {car.Pos}";
@@ -496,10 +497,10 @@ namespace Chicago
             yield return Wait(2.5f);
             Check("it drives and slides", top > 250f && slip > 20f, $"top {top * .168f:0} mph, before the handbrake {before * .168f:0}, slip {slip:0}, turned {Vector2.Angle(heading, MapMath.FromAngle(car.Heading)):0} degrees;{touched}");
             // into the Copper Owl's front at speed
-            car.Place(new Vector2(2230, 700), -Mathf.PI * .5f);
+            car.Place(Widening.Point(2230, 439) + new Vector2(0, 300), -Mathf.PI * .5f);
             Keys.Move = new Vector2(0, -1);
             yield return Wait(2.2f);
-            Check("a house stops it", car.Pos.y > 439f + 20f, $"stopped at {car.Pos}, {car.Speed:0} px/s");
+            Check("a house stops it", car.Pos.y > Widening.Point(2230, 439).y + 20f, $"stopped at {car.Pos}, {car.Speed:0} px/s");
             yield return Shot("crash");
             Keys.Move = Vector2.zero;
             // and another car
@@ -511,7 +512,7 @@ namespace Chicago
             Check("cars push cars", (other.Pos - was).magnitude > 3f, $"pushed {(other.Pos - was).magnitude:0} px");
             Keys.Move = Vector2.zero;
             yield return Wait(.3f);
-            car.Place(new Vector2(2450, 640), 0);
+            car.Place(Widening.Point(2450, 640), 0);
             yield return Press();
             yield return Wait(1f);
             Check("E gets out again", Danny.OnFoot && Danny.Danny.Active, $"{(Danny.Pos - car.Pos).magnitude:0} px from the car");
@@ -574,7 +575,7 @@ namespace Chicago
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
-            foreach (var (name, at, minute, weather) in new[] { ("owl street, night, rain", new Vector2(2230, 600), 1260f, "rain"), ("crossing, noon", new Vector2(1650, 600), 720f, "clear"), ("crossing, fog", new Vector2(1650, 600), 1260f, "fog") })
+            foreach (var (name, at, minute, weather) in new[] { ("owl street, night, rain", Widening.Point(2230, 600), 1260f, "rain"), ("crossing, noon", Widening.Point(1650, 600), 720f, "clear"), ("crossing, fog", Widening.Point(1650, 600), 1260f, "fog") })
             {
                 game.Stage(at, minute, weather);
                 yield return Wait(1.5f);
@@ -589,17 +590,17 @@ namespace Chicago
         IEnumerator Saving()
         {
             game.Rackets.Money = 4321;
-            Danny.Danny.Place(new Vector2(2200, 700), 1f);
+            Danny.Danny.Place(Widening.Point(2200, 700), 1f);
             yield return Wait(.2f);
             float minute = game.Clock.Minute;
             bool written = game.Save(1);
             game.Rackets.Money = 1;
-            Danny.Danny.Place(new Vector2(1900, 700), 0);
+            Danny.Danny.Place(Widening.Point(1900, 700), 0);
             game.ToTitle();
             yield return Wait(.5f);
             game.Load(SaveGame.Latest());
             yield return Wait(.3f);
-            Check("save and load", written && game.Rackets.Money == 4321 && (Danny.Pos - new Vector2(2200, 700)).magnitude < 2f && Mathf.Abs(game.Clock.Minute - minute) < 2f, $"{Rackets.Dollars(game.Rackets.Money)} at {Danny.Pos}, {game.Clock.Text}");
+            Check("save and load", written && game.Rackets.Money == 4321 && (Danny.Pos - Widening.Point(2200, 700)).magnitude < 2f && Mathf.Abs(game.Clock.Minute - minute) < 2f, $"{Rackets.Dollars(game.Rackets.Money)} at {Danny.Pos}, {game.Clock.Text}");
             var bed = game.Rooms.Get("home").Data.spots.First(s => s.id == "bed");
             Danny.Danny.Place(bed.pos, 0);
             yield return Wait(.3f);

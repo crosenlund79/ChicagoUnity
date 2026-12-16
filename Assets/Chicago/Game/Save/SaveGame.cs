@@ -10,7 +10,8 @@ namespace Chicago
     /// <summary>One night as it stands, written as readable JSON. Slot 0 is the game's own save.</summary>
     public class SaveGame
     {
-        public class CarState { public float X, Y, Heading; }
+        public class CarState { public float X, Y, Heading; public float[] Damage; }
+        public class WreckState { public string Type; public int Paint; public float X, Y, Heading; public float[] Damage; }
 
         public const int Slots = 3, Current = 1;
         static readonly JsonSerializerSettings Settings = new() { ObjectCreationHandling = ObjectCreationHandling.Replace, Formatting = Formatting.Indented };
@@ -28,6 +29,11 @@ namespace Chicago
         public float? Rain, Fog;
         /// <summary>Rooms whose lights are off, and the streets' own people who fell tonight.</summary>
         public List<string> Dark = new(), Fallen = new();
+        /// <summary>U002.5: 1 for the wide streets. An older save's places are moved onto them as it is read.</summary>
+        public int Layout;
+        /// <summary>U002.5: the cars wrecked on the street tonight, and the night's incidents.</summary>
+        public List<WreckState> Wrecks = new();
+        public List<Incident> Incidents = new();
 
         static string folder;
         public static string Folder { get => folder ?? Path.Combine(Application.persistentDataPath, "saves"); set => folder = value; }
@@ -40,6 +46,7 @@ namespace Chicago
             try
             {
                 When = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+                Layout = Widening.On ? 1 : 0;
                 Directory.CreateDirectory(Folder);
                 string path = File(slot), fresh = path + ".new";
                 System.IO.File.WriteAllText(fresh, JsonConvert.SerializeObject(this, Settings));
@@ -62,13 +69,24 @@ namespace Chicago
             try
             {
                 var s = JsonConvert.DeserializeObject<SaveGame>(System.IO.File.ReadAllText(path), Settings);
-                return s?.Rackets != null && s.Version == Current ? s : null;
+                if (s?.Rackets == null || s.Version != Current) return null;
+                if (s.Layout == 0 && Widening.On) s.Widen();
+                return s;
             }
             catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
             {
                 Debug.LogWarning($"Cannot read {path}: {e.Message}");
                 return null;
             }
+        }
+
+        /// <summary>A save from before U002.5: Danny and the cars, from the narrow streets onto the wide ones.</summary>
+        void Widen()
+        {
+            var at = Widening.Point(X, Y);
+            (X, Y) = (at.x, at.y);
+            foreach (var c in Cars) { var p = Widening.Point(c.X, c.Y); (c.X, c.Y) = (p.x, p.y); }
+            Layout = 1;
         }
 
         /// <summary>The save written last, or null.</summary>

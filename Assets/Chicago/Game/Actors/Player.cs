@@ -36,19 +36,26 @@ namespace Chicago
         public Vector2 DrawnPos => Car?.DrawnPos ?? Danny.DrawnPos;
         public Vector2 Velocity => Car?.Model.Velocity ?? Danny.Velocity;
         public float Heading => Car?.Heading ?? Danny.Facing;
-        public bool GunOut => OnFoot && Danny.Gun.IsDrawn;
+        public bool GunOut => Danny.Gun.IsDrawn;
+        /// <summary>From the wheel the mouse points where no window gives a line (ahead, behind, or the gun is away).</summary>
+        public bool AimBlocked { get; private set; }
+        /// <summary>The window Danny fires from, and how wild a shot from it is just now (degrees).</summary>
+        public Vector2 Window { get; private set; }
+        public float Sway { get; private set; }
+        float swayTime, warned;
 
         /// <summary>After a menu or a talk, a held button must be let go before it can fire.</summary>
         public void LockFire() => fireLock = true;
 
         public void Tick(GameInput input, Vector2 aim, bool busy, float dt)
         {
-            if (Car != null) Drive(input);
+            if (Car != null) { if (busy) Car.Release(); else Drive(input, aim); }
             else if (busy) { Danny.Move = Vector2.zero; Danny.Running = false; }
             else Walk(input, aim);
             input.Used();
             Danny.Tick(dt);
             if (Car == null) StepGun(aim, dt);
+            else StepCarGun(aim, dt);
         }
 
         void Walk(GameInput input, Vector2 aim)
@@ -114,14 +121,27 @@ namespace Chicago
             leaving = false;
             c.Release();
             c.Driven = c.StrikesPeople = true;
-            Holster();
+            c.Occupant = Danny;
             Danny.Active = false;
             Entered?.Invoke(c);
         }
 
-        void Drive(GameInput input)
+        void Drive(GameInput input, Vector2 aim)
         {
             leaving |= input.Interact;
+            // the .45 from behind the wheel (U002.5): the same keys as on foot, the car's keys unchanged
+            fireLock &= input.Fire;
+            var gun = Danny.Gun;
+            if (input.Slot == 0) Holster();
+            else if (input.Slot == 1) { if (gun.IsDrawn) Holster(); else gun.Draw(); }
+            else if (input.Slot > 1) Notice?.Invoke("Nothing in that pocket.");
+            if (input.Reload && gun.IsDrawn) gun.StartReload();
+            Aim(aim);
+            if (input.FirePressed && gun.IsDrawn && !fireLock)
+            {
+                if (AimBlocked) { if (Time.time - warned > 2f) { warned = Time.time; Notice?.Invoke("No line from the wheel that way: lean out to the side."); } }
+                else gun.Trigger();
+            }
             if (leaving)
             {
                 // both pedals: the car brakes to a stop whichever way it rolls
@@ -135,6 +155,52 @@ namespace Chicago
             Car.Throttle = input.Move.y < -.3f;
             Car.Brake = input.Move.y > .3f;
             Car.Handbrake = input.Handbrake;
+        }
+
+        // ------------------------------------------------------------------ shooting from the wheel
+
+        /// <summary>
+        /// Danny drives on the left. Out of his own window he can shoot anywhere to that side, leaning out a little ahead
+        /// and behind; across the seat and out of the other window, only to that side and less well. Not through the
+        /// windscreen, the roof or the back window.
+        /// </summary>
+        public static bool FiringArc(Car c, Vector2 aim, out Vector2 window, out float penalty)
+        {
+            Vector2 local = MapMath.Rotate(aim - c.Pos, -c.Heading), half = c.Type.size * .5f;
+            float angle = Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg;
+            bool near = angle < 0;
+            window = c.Pos + MapMath.Rotate(new Vector2(half.x * .05f, (near ? -1 : 1) * (half.y + 3f)), c.Heading);
+            penalty = near ? 0 : 5f;
+            float a = Mathf.Abs(angle);
+            return near ? a >= 18f && a <= 165f : a >= 30f && a <= 150f;
+        }
+
+        /// <summary>A moving 1930s car is no gun platform: speed, turning, the handbrake and a knock all throw the shot.</summary>
+        void Aim(Vector2 aim)
+        {
+            var c = Car;
+            swayTime += Time.fixedDeltaTime;
+            bool ok = FiringArc(c, aim, out var window, out float penalty);
+            Window = window;
+            float speed = c.Speed / Mathf.Max(1f, c.Type.@params.max_speed);
+            Sway = 2.5f + penalty + 11f * speed + 9f * Mathf.Min(1f, Mathf.Abs(c.Model.YawRate) + Mathf.Abs(c.Model.SteerLevel) * speed)
+                + (c.Handbrake ? 6f : 0) + (c.Damage.SinceHit < .6f ? 8f : 0) + (Mathf.Abs(c.Model.Slip) > 30f ? 5f : 0);
+            AimBlocked = !ok;
+        }
+
+        void StepCarGun(Vector2 aim, float dt)
+        {
+            foreach (var e in Danny.Gun.Step(dt))
+            {
+                if (e == GunEvent.Fired)
+                {
+                    // the hand rides the car's bumps: the point aimed at wanders with the speed
+                    float speed = Car.Speed / Mathf.Max(1f, Car.Type.@params.max_speed);
+                    Vector2 wobble = new Vector2(Mathf.Sin(swayTime * 7.1f) * Mathf.Sin(swayTime * 2.3f), Mathf.Sin(swayTime * 5.3f + 1f)) * (24f * speed);
+                    gunfire.FireFrom(Danny, Car, Window, aim + wobble, Sway);
+                }
+                GunDid?.Invoke(e);
+            }
         }
 
         bool Exit()
@@ -153,7 +219,7 @@ namespace Chicago
         {
             var c = Car;
             Car = null;
-            if (c != null) { c.Release(); c.Driven = c.StrikesPeople = false; }
+            if (c != null) { c.Release(); c.Driven = c.StrikesPeople = false; c.Occupant = null; }
             Danny.Place(at, facing);
             Danny.Active = true;
             if (c != null) Left?.Invoke(c);
