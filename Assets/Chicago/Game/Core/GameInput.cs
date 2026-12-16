@@ -13,6 +13,8 @@ namespace Chicago
         public Vector2 Mouse;
         public bool Sprint, Handbrake, Fire;
         public bool Interact, FirePressed, Reload;
+        /// <summary>U003: Tab, from one gun to the other.</summary>
+        public bool Switch;
         /// <summary>A number key just pressed, or -1.</summary>
         public int Slot = -1;
 
@@ -38,6 +40,7 @@ namespace Chicago
             Handbrake = k.spaceKey.isPressed;
             Interact |= k.eKey.wasPressedThisFrame;
             Reload |= k.rKey.wasPressedThisFrame;
+            Switch |= k.tabKey.wasPressedThisFrame;
             for (int i = 0; i <= 9; i++) if (Number(k, i)) Slot = i;
         }
 
@@ -47,7 +50,7 @@ namespace Chicago
         /// <summary>The presses have been dealt with.</summary>
         public void Used()
         {
-            Interact = FirePressed = Reload = false;
+            Interact = FirePressed = Reload = Switch = false;
             Slot = -1;
         }
 

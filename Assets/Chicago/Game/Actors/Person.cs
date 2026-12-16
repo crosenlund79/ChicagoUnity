@@ -259,8 +259,10 @@ namespace Chicago
 
         void Baked(bool lying)
         {
-            string want = lying ? "_down" : Gun != null && Gun.IsDrawn && Art.Has("people/" + Appearance + "_aim") ? "_aim" : "";
-            int cols = want == "_down" ? 1 : want == "_aim" ? 9 : 10, frame = 0;
+            string want = lying ? "_down" : Gun != null && Gun.IsDrawn && Gun.Rules.automatic && Art.Has("people/" + Appearance + "_tommy") ? "_tommy"
+                : Gun != null && Gun.IsDrawn && Art.Has("people/" + Appearance + "_aim") ? "_aim" : "";
+            bool aiming = want is "_aim" or "_tommy";
+            int cols = want == "_down" ? 1 : aiming ? 9 : 10, frame = 0;
             if (!lying)
             {
                 int col = walked >= 0 ? 1 + (int)(walked / (Cycle * (Running ? 1.45f : 1f)) * 8f) % 8 : Seated && want == "" ? 9 : 0;
@@ -270,12 +272,12 @@ namespace Chicago
             if (frame != shown || want != sheet)
             {
                 figure.sprite = Art.Frame("people/" + Appearance + want, cols, lying ? 1 : 16, frame);
-                if (want != sheet || shown == int.MinValue) Art.Scale(figure, Vector2.one * ((want == "" ? 80f : want == "_aim" ? 96f : 128f) * Texel));
+                if (want != sheet || shown == int.MinValue) Art.Scale(figure, Vector2.one * ((want == "" ? 80f : aiming ? 96f : 128f) * Texel));
                 shown = frame;
                 sheet = want;
             }
             figure.transform.localRotation = lying ? Map.Rotation(Facing - Mathf.PI * .5f) : Quaternion.identity;
-            float up = want == "" ? -6.92f : want == "_aim" ? -17.92f : 0;
+            float up = want == "" ? -6.92f : aiming ? -17.92f : 0;
             Vector2 at = lying ? MapMath.FromAngle(Facing) * -5f : new Vector2(0, up * Texel);
             figure.transform.localPosition = Map.ToUnity(at, 0);
         }

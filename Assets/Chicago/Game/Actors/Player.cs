@@ -18,6 +18,10 @@ namespace Chicago
         /// <summary>E on foot: a door or somebody to talk to comes before the car.</summary>
         public Func<bool> Interact = () => false;
         public List<Car> Cars;
+        /// <summary>U003: Danny's own .45, and Eddie's Thompson while it is on loan (null otherwise). Danny.Gun is the one in his hand.</summary>
+        public Gun Pistol, Thompson;
+        /// <summary>U003: E at a car of the street's with its driver at the wheel (the carjacking), when no door or talk came first.</summary>
+        public Func<bool> StreetCar = () => false;
 
         readonly CityView city;
         readonly Gunfire gunfire;
@@ -69,18 +73,39 @@ namespace Chicago
                 if (Interact()) return;
                 var c = EnterableCar();
                 if (c != null) { Enter(c); return; }
+                if (StreetCar()) return;
             }
             fireLock &= input.Fire;
-            var gun = Danny.Gun;
             if (input.Slot == 0) Holster();
-            else if (input.Slot == 1)
-            {
-                if (gun.IsDrawn) Holster();
-                else gun.Draw();
-            }
-            else if (input.Slot > 1) Notice?.Invoke("Nothing in that pocket.");
+            else if (input.Slot == 1) Take(Pistol);
+            else if (input.Slot == 2) { if (Thompson != null) Take(Thompson); else Notice?.Invoke("Nothing in that pocket. Eddie rents out a Thompson, in the back of Lindqvist Hardware."); }
+            else if (input.Slot > 2) Notice?.Invoke("Nothing in that pocket.");
+            if (input.Switch && Thompson != null) Take(Danny.Gun == Thompson ? Pistol : Thompson, true);
+            var gun = Danny.Gun;
             if (input.Reload && gun.IsDrawn) gun.StartReload();
             if (input.FirePressed && gun.IsDrawn && !fireLock) gun.Trigger();
+            gun.Held = input.Fire && gun.IsDrawn && !fireLock;
+        }
+
+        /// <summary>Takes a gun in hand (the other goes under the coat), or puts it away if it is the one already out.</summary>
+        void Take(Gun g, bool draw = false)
+        {
+            if (g == null) return;
+            if (Danny.Gun == g && g.IsDrawn && !draw) { Holster(); return; }
+            if (Danny.Gun != g)
+            {
+                Danny.Gun.Holster();
+                Danny.Gun = g;
+                Notice?.Invoke(g == Thompson ? "The Thompson in your hands." : "Your .45 in your hand.");
+            }
+            g.Draw();
+        }
+
+        /// <summary>Eddie's Thompson comes under Danny's coat, or goes back (the .45 in hand again).</summary>
+        public void Carry(Gun thompson)
+        {
+            if (thompson == null && Danny.Gun == Thompson) { Danny.Gun.Holster(); Danny.Gun = Pistol; }
+            Thompson = thompson;
         }
 
         public void Holster()
@@ -131,10 +156,13 @@ namespace Chicago
             leaving |= input.Interact;
             // the .45 from behind the wheel (U002.5): the same keys as on foot, the car's keys unchanged
             fireLock &= input.Fire;
+            // from the wheel only the .45 (the Thompson wants both hands)
+            if (Danny.Gun != Pistol) { Danny.Gun.Holster(); Danny.Gun = Pistol; }
             var gun = Danny.Gun;
             if (input.Slot == 0) Holster();
             else if (input.Slot == 1) { if (gun.IsDrawn) Holster(); else gun.Draw(); }
-            else if (input.Slot > 1) Notice?.Invoke("Nothing in that pocket.");
+            else if (input.Slot == 2) Notice?.Invoke("Not the Thompson from behind the wheel. The .45 (1).");
+            else if (input.Slot > 2) Notice?.Invoke("Nothing in that pocket.");
             if (input.Reload && gun.IsDrawn) gun.StartReload();
             Aim(aim);
             if (input.FirePressed && gun.IsDrawn && !fireLock)

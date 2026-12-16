@@ -34,6 +34,9 @@ namespace Chicago
         /// <summary>U002.5: the cars wrecked on the street tonight, and the night's incidents.</summary>
         public List<WreckState> Wrecks = new();
         public List<Incident> Incidents = new();
+        /// <summary>U003: whether the police were after Danny, where, and which gun was in his hand (null in older saves).</summary>
+        public LawState Law;
+        public class LawState { public bool Hunted; public float X, Y; public string Holding = ""; }
 
         static string folder;
         public static string Folder { get => folder ?? Path.Combine(Application.persistentDataPath, "saves"); set => folder = value; }

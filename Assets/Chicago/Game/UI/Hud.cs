@@ -19,7 +19,7 @@ namespace Chicago
         readonly RectTransform play;
         readonly Minimap minimap;
         DistrictData quarter;
-        readonly Text district, place, purse, clock, tired, prompt, car, gun, notice, speaker, line, card, subtitle, skip;
+        readonly Text district, place, purse, clock, tired, wanted, objective, prompt, car, gun, notice, speaker, line, card, subtitle, skip;
         readonly UnityEngine.UI.Image crosshairImage;
         readonly RectTransform top, promptPanel, carPanel, gunPanel, helpPanel, talkPanel, crosshair, bars;
         readonly Image cardBack, upperBar, lowerBar, dark;
@@ -43,10 +43,14 @@ namespace Chicago
             district = UiKit.Label(top, "", 13, UiKit.Copper);
             place = UiKit.Label(top, "", 21, UiKit.Cream);
             purse = UiKit.Label(top, "", 16, UiKit.Dim);
+            objective = UiKit.Label(top, "", 15, UiKit.Gilt);
+            objective.gameObject.SetActive(false);
 
             var clockPanel = UiKit.Panel(root, "Clock", -2, TextAnchor.UpperCenter).At(new Vector2(.5f, 1), new Vector2(0, 12));
             clock = UiKit.Label(clockPanel, "", 19, UiKit.Cream, null, TextAnchor.MiddleCenter);
             tired = UiKit.Label(clockPanel, "TIRED - GET SOME SLEEP", 14, UiKit.Tired, null, TextAnchor.MiddleCenter);
+            wanted = UiKit.Label(clockPanel, "", 15, UiKit.Hex("ff8a70"), null, TextAnchor.MiddleCenter);
+            wanted.gameObject.SetActive(false);
 
             promptPanel = UiKit.Panel(root, "Prompt").At(new Vector2(.5f, 0), new Vector2(0, -26));
             prompt = UiKit.Label(promptPanel, "", 19, UiKit.Cream);
@@ -145,6 +149,15 @@ namespace Chicago
             Card(dt);
         }
 
+        /// <summary>U003: how the police stand (nothing, looking, after him, armed), and the objective Danny follows.</summary>
+        public void Law(string police, string followed)
+        {
+            Show(wanted, police != "");
+            Set(wanted, police);
+            Show(objective, followed != "");
+            Set(objective, followed);
+        }
+
         public void Notice(string text) { notice.text = text; noticeLeft = 2.6f + text.Length * .015f; }
         public void ToggleHelp() { helpLeft = -1; Show(helpPanel, !helpPanel.gameObject.activeSelf); }
         public void ShowHelp(float seconds) { helpLeft = seconds; Show(helpPanel, true); }
@@ -155,7 +168,7 @@ namespace Chicago
         {
             Show(talkPanel, page != null);
             if (page == null) return;
-            speaker.text = page.Speaker.ToUpperInvariant();
+            speaker.text = page.Tone == null ? page.Speaker.ToUpperInvariant() : $"{page.Speaker.ToUpperInvariant()}   <i><color=#a89a80>{page.Tone}</color></i>";
             line.text = page.Told ? page.Text : "“" + page.Text + "”";
             for (int i = 0; i < answers.Length; i++)
             {

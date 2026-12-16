@@ -10,7 +10,7 @@ namespace Chicago
     /// The one object in the scene. It builds the city from its data, runs the parts in a fixed order
     /// (rules 60 times a second, pictures every frame) and starts, saves and loads a night.
     /// </summary>
-    public class Game : MonoBehaviour, Menus.IHost
+    public partial class Game : MonoBehaviour, Menus.IHost
     {
         public enum Modes { Title, Opening, Playing, Paused, Map }
 
@@ -106,6 +106,7 @@ namespace Chicago
             Car.Fx = new CarFx(actors);
             Crews = new DriveBys(data, actors, vehicles, gunfire, Life, () => View.View);
             contacts = new Contacts(actors);
+            MakeLaw(actors);
             train = new ElTrain(actors, data.el_line, sounds);
             lamps = new DynamicQuads(actors, "Car lamps", Art.World("fx/glow", Lit.Unlit, additive: true), Z.Order(Z.Raised, -1));   // under the El and the railroad bridge
             glare = new DynamicQuads(actors, "Wet glare", Art.World("fx/reflection", Lit.Unlit, additive: true), Z.Order(Z.Reflection, 2));
@@ -175,6 +176,7 @@ namespace Chicago
                 Present(r);
             };
             void CarryOff(Person who) => carriedOff.Add((Time.time + 4f, who));
+            WireLaw();
         }
 
         /// <summary>Who keeps hours of their own is in the room only then; nobody comes or goes before Danny's eyes.</summary>
@@ -222,6 +224,7 @@ namespace Chicago
             Player.Danny.Revive();
             Player.Danny.Active = true;
             Player.Danny.Gun = new Gun(CityFiles.Load<GunRules>("pistol"));
+            BeginLaw(from);
             Put(data.spawn, data.spawn_facing);
             Life.View = View.View;
             Life.Reset(minute, Weather.Rain);
@@ -273,8 +276,8 @@ namespace Chicago
                 if (s.Cars[i].Damage != null) Parked[i].SetDamage(s.Cars[i].Damage);
             }
             var danny = Player.Danny;
-            danny.Gun.Ammo = s.Ammo;
-            danny.Gun.Spare = s.Spare;
+            Player.Pistol.Ammo = s.Ammo;
+            Player.Pistol.Spare = s.Spare;
             if (s.Hurt != null) foreach (var h in s.Hurt) danny.Condition.Damage[h.Key] = h.Value;
             if (s.Room != null && Rooms.PlaceOf(s.Room) is { Upstairs: true }) Rooms.Floor(s.Room, true);
             Put(new Vector2(s.X, s.Y), s.Facing);
@@ -307,6 +310,7 @@ namespace Chicago
             foreach (var c in Parked) s.Cars.Add(new SaveGame.CarState { X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
             foreach (var c in Life.Wrecks) s.Wrecks.Add(new SaveGame.WreckState { Type = c.Type.id, Paint = c.Paint, X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
             s.Incidents = Incidents.Log.ToList();
+            SaveLaw(s);
             return s.Write(slot);
         }
 
@@ -376,6 +380,7 @@ namespace Chicago
             if (spot != null) { Use(spot, Rooms.Current); return true; }
             var contact = Rooms.Current == null ? contacts.Near(Player.Danny.Pos) : null;
             if (contact != null) { Talk.With(contact.Id, null); return true; }
+            if (LawInteract()) return true;
             var door = Rooms.DoorAt(Player.Danny.Pos);
             if (door == null) return false;
             var d = door.Value;
@@ -424,6 +429,8 @@ namespace Chicago
             if (spot != null) { ring = Rooms.Current.People.TryGetValue(spot.id, out var p) ? p.Pos : spot.pos; return Rooms.Say("E   ", Rooms.Current.Dark && spot.id.StartsWith("lights/") ? "Switch the lights on" : spot.prompt); }
             var contact = Rooms.Current == null ? contacts.Near(Player.Danny.Pos) : null;
             if (contact != null) { ring = contact.Pos; return contact.Id == "dutch" ? "E   Talk to Dutch" : "E   Talk to Mr. Feeney"; }
+            string law = LawPrompt(out var lawRing);
+            if (law != "") { ring = lawRing; return law; }
             var door = Rooms.DoorAt(Player.Danny.Pos);
             if (door != null) { atDoor = door.Value.Outside ? door.Value.Room : null; return Rooms.Say("E   ", door.Value.Prompt); }
             var car = Player.EnterableCar();
@@ -458,6 +465,7 @@ namespace Chicago
             Rackets.EndNight();
             Clock.TurnOver();
             Weather.BeginNight(Rackets.Night, Clock.Minute, true);
+            NewNightLaw();
         }
 
         void PassTime(float dt)
@@ -497,7 +505,7 @@ namespace Chicago
             Vector2 aim = View.ScreenToMap(Controls.Mouse);
             if (playing)
             {
-                bool busy = Talk.Going || hud.Covered;
+                bool busy = Talk.Going || hud.Covered || LawBusy;
                 if (Talk.Going) Talk.Tick(Controls);
                 Player.Tick(Controls, aim, busy || Talk.Going, dt);
             }
@@ -510,6 +518,7 @@ namespace Chicago
                 Crews.Send(DriveBys.Of(Player.Danny, "Danny"), "the dead man's friends");
             }
             Crews.Tick(dt, Player.Pos);
+            TickLaw(dt, playing);
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
             Meter.Life.End();
@@ -533,6 +542,7 @@ namespace Chicago
         void Update()
         {
             if (!Scripted) Controls.Sample();
+            LawKeys();
             if (Mode == Modes.Map)
             {
                 var mouse = UnityEngine.InputSystem.Mouse.current;
@@ -566,6 +576,7 @@ namespace Chicago
             Meter.Draw.Begin();
             Life.Draw(city, View, light);
             Crews.Draw(city, View, light);
+            DrawLaw();
             Meter.Draw.End();
             if (Mode != Modes.Title && Mode != Modes.Opening) Player.Danny.Draw(city, View, light);
             else Player.Danny.Show(false);
@@ -589,6 +600,7 @@ namespace Chicago
             light.Render(sky.Ambient, View.Camera.pixelWidth, View.Camera.pixelHeight);
             if (Mode is Modes.Playing or Modes.Paused)
                 hud.Refresh(whole.At(Player.Pos), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, dt);
+            RefreshLaw();
             Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot;
 
             Vector2 ear = Mode is Modes.Title or Modes.Opening ? View.Eye : Player.DrawnPos;

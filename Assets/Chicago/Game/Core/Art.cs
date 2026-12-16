@@ -86,7 +86,7 @@ namespace Chicago
             for (int k = 0; k < splats.Length; k++) { Splat(k); yield return null; }
             var names = new HashSet<string>(specs.Keys);
             foreach (var b in data.buildings) foreach (var f in b.faces) { names.Add(f.tex); names.Add(f.lit); }
-            foreach (var who in Appearances.All()) foreach (var pose in new[] { "", "_down", "_aim" }) names.Add("people/" + who + pose);
+            foreach (var who in Appearances.All()) foreach (var pose in new[] { "", "_down", "_aim", "_tommy" }) names.Add("people/" + who + pose);
             var going = new List<(string name, ResourceRequest request)>();
             foreach (var name in names)
             {

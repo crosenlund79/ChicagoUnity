@@ -13,6 +13,9 @@ namespace Chicago.Simulation
         public float fire_interval = .28f, reload_time = 1.5f, draw_time = .18f, trigger_buffer = .3f;
         public float bullet_speed = 1600f, bullet_range = 640f, spread_degrees = 1.2f, noise_radius = 720f;
         public float[] muzzle_offset = { 23f, 3f };
+        /// <summary>U003: Eddie's Thompson keeps firing while the trigger is held, and climbs off the aim.</summary>
+        public bool automatic;
+        public float recoil_degrees, recoil_max, recoil_recovery = 10f;
         public Vector2 Muzzle => new(muzzle_offset[0], muzzle_offset[1]);
     }
 
@@ -26,6 +29,10 @@ namespace Chicago.Simulation
         public readonly GunRules Rules;
         public States State;
         public int Ammo, Spare;
+        /// <summary>The trigger is held down (an automatic keeps firing).</summary>
+        public bool Held;
+        /// <summary>How far the recoil has thrown the aim off, in degrees (added to the spread).</summary>
+        public float Kick;
         float timer, cooldown, pull = -1f;
         readonly List<GunEvent> events = new();
 
@@ -41,7 +48,7 @@ namespace Chicago.Simulation
             pull = -1f;
         }
 
-        public void Holster() { State = States.Holstered; pull = -1f; }
+        public void Holster() { State = States.Holstered; pull = -1f; Held = false; }
 
         public void Trigger()
         {
@@ -66,6 +73,8 @@ namespace Chicago.Simulation
         {
             events.Clear();
             cooldown = Mathf.Max(0, cooldown - dt);
+            Kick = Mathf.Max(0, Kick - Rules.recoil_recovery * dt);
+            if (Rules.automatic && Held && State == States.Ready && Ammo > 0 && pull < 0) pull = dt;   // held down: the next round as soon as the last has cleared
             if (pull >= 0) pull -= dt;
             if (State == States.Drawing)
             {
@@ -91,6 +100,7 @@ namespace Chicago.Simulation
             {
                 Ammo--;
                 cooldown = Rules.fire_interval;
+                Kick = Mathf.Min(Rules.recoil_max, Kick + Rules.recoil_degrees);
                 events.Add(GunEvent.Fired);
             }
             if (Ammo == 0 && StartReload()) events.Add(GunEvent.Reload);

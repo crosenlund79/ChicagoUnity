@@ -49,7 +49,13 @@ namespace Chicago
         public RoomRecord[] rooms;
         public string[] local_talk;
         public Vector2[] el_line;
+        /// <summary>U003: the beat cop's two ends of his beat, and the posts he keeps at their hours.</summary>
+        public Vector2[] police_beat;
+        public PostData[] police_posts;
     }
+
+    /// <summary>A copper's post at an hour (game minutes): where he stands, what he faces, what he says to passers-by.</summary>
+    public class PostData { public Vector2 pos, face; public float from, until; public string line; }
 
     /// <summary>A fence from a to b; boards unless it says chain or iron.</summary>
     public class FenceData { public Vector2 A, B; public string Kind = "boards"; }

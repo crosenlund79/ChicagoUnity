@@ -239,7 +239,8 @@ namespace Chicago
             foreach (var e in d.exits) e.rect = R(e.rect);
             foreach (var set in new[] { d.quays, d.rails, d.walk_routes, d.drive_loops }) if (set != null) foreach (var line in set) Ps(line);
             foreach (var p in d.props) p.pos = P(p.pos);
-            Ps(d.lamps); Ps(d.alley_lamps); Ps(d.steam_vents); Ps(d.crowd_keep_clear); Ps(d.el_line);
+            Ps(d.lamps); Ps(d.alley_lamps); Ps(d.steam_vents); Ps(d.crowd_keep_clear); Ps(d.el_line); Ps(d.police_beat);
+            if (d.police_posts != null) foreach (var pp in d.police_posts) { pp.pos = P(pp.pos); pp.face = P(pp.face); }
             foreach (var x in d.decals) x.pos = P(x.pos);
             foreach (var g in d.grime) g.pos = P(g.pos);
             foreach (var set in new[] { d.walkers, d.locals, d.day_locals }) if (set != null) foreach (var w in set) if (w.pos is { } at) w.pos = P(at);

@@ -48,7 +48,17 @@ namespace Chicago.Simulation
         public int Total { get { int t = 0; foreach (var v in Damage.Values) t += v; return t; } }
         public bool IsFatal => Damage["head"] >= 75 || Damage["torso"] >= 90 || Total >= 200;
 
-        int Level(string region) { int d = Damage[region]; return d >= 75 ? 3 : d >= 40 ? 2 : d >= 1 ? 1 : 0; }
+        public const int Fine = 0, Hurt1 = 1, Wounded = 2, Critical = 3;
+        public int Level(string region) { int d = Damage[region]; return d >= 75 ? 3 : d >= 40 ? 2 : d >= 1 ? 1 : 0; }
+        /// <summary>The worst level anywhere on the body.</summary>
+        public int Worst { get { int w = 0; foreach (var r in Regions) w = Mathf.Max(w, Level(r)); return w; } }
+        public bool IsHurt => Total > 0;
+
+        /// <summary>Dressed in a hurry after going down (the original's patch_up): alive and on his feet, still sore.</summary>
+        public void PatchUp()
+        {
+            foreach (var r in Regions) Damage[r] = Mathf.Min(Damage[r], r == "head" ? 45 : r == "torso" ? 55 : 60);
+        }
 
         public float SpeedFactor => Mathf.Max(1f - LegPenalty[Level("left_leg")] - LegPenalty[Level("right_leg")], .45f);
         public float AimSpread => RightArmSpread[Level("right_arm")] + LeftArmSpread[Level("left_arm")];

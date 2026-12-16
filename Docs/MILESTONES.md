@@ -5,7 +5,18 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-None approved.
+### U003 - The Underworld
+- Status: Approved (2026-12-16), branch `claude/chicago-unity-u003-underworld` from `claude/chicago-unity-u0025-streets`
+- Scope: police and witnesses (beat cops, sight and sound, delayed reports, heat, pursuit, search, escape, arrest,
+  bribery) across the five districts; car theft and carjacking; Eddie's Thompson; NPC reactions; the mission framework
+  and Rourke's Lindqvist job (Lefty Moran) first, then Rosie's cafe, Freight Doesn't Walk, Dutch's crate and the Bijou
+  reel, After the Last Song; protection, extortion, bootlegging, Rourke's share, skimming; taxi, delivery, freight
+  work, rumours and leads; the Journal and map markers; missing dialogue and sound effects through ElevenLabs (up to
+  5,000 credits); saves for all of it.
+- Out of scope: city or graphics redesign, pixel art, purchased Asset Store packages, the 0° character art.
+- Acceptance (owner tests): accept Rourke's job, choose an approach, commit a crime, face the law, report back; the
+  world remembers after save and load.
+- Build required: yes (Win64), GitHub pre-release `u003`, `Chicago1932-U003-Windows.zip`.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>

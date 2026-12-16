@@ -46,7 +46,7 @@ namespace Chicago
             var rules = shooter.Gun.Rules;
             Vector2 muzzle = shooter.Pos + MapMath.Rotate(rules.Muzzle, shooter.Facing), dir = aim - muzzle;
             if ((aim - shooter.Pos).magnitude < rules.Muzzle.magnitude + 4f || dir.magnitude < 1f) dir = MapMath.FromAngle(shooter.Facing);
-            Launch(shooter, shooter.Pos, muzzle, dir, rules.spread_degrees + shooter.Condition.AimSpread, null);
+            Launch(shooter, shooter.Pos, muzzle, dir, rules.spread_degrees + shooter.Gun.Kick + shooter.Condition.AimSpread, null);
         }
 
         /// <summary>
@@ -58,7 +58,7 @@ namespace Chicago
             var rules = shooter.Gun.Rules;
             Vector2 dir = aim - muzzle;
             if (dir.magnitude < 1f) dir = MapMath.FromAngle(vehicle.Heading);
-            Launch(shooter, vehicle.Pos, muzzle, dir, rules.spread_degrees + shooter.Condition.AimSpread + extraSpreadDegrees, vehicle);
+            Launch(shooter, vehicle.Pos, muzzle, dir, rules.spread_degrees + shooter.Gun.Kick + shooter.Condition.AimSpread + extraSpreadDegrees, vehicle);
         }
 
         void Launch(Person shooter, Vector2 body, Vector2 muzzle, Vector2 dir, float spreadDegrees, Car vehicle)

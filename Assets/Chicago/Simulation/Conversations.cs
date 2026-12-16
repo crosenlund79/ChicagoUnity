@@ -24,6 +24,11 @@ namespace Chicago.Simulation
         public bool Holster;
         /// <summary>Described as well as spoken: it brings its own quotation marks.</summary>
         public bool Told;
+        /// <summary>U003: how it is said (the original's performance tag), shown small beside the speaker.</summary>
+        public string Tone;
+        /// <summary>U003: what the page does in the game: "job", "fight", "thompson", "police", "reward", "case" ...</summary>
+        public Dictionary<string, string> Effects = new();
+        public Page Do(string key, string value = "true") { Effects[key] = value; return this; }
     }
 
     /// <summary>What a page may need to know about the moment.</summary>
@@ -34,12 +39,15 @@ namespace Chicago.Simulation
         public bool New;
         public int Spare;
         public GameClock Clock;
+        /// <summary>U003: the job's moment: Lefty lies dead, Lefty is wounded, how badly Danny is hurt, the Thompson in hand.</summary>
+        public bool LeftyDead, LeftyHurt, Thompson;
+        public int DannyWorst;
     }
 
     /// <summary>The people's words and what Danny can answer, carried over from the original game. No scene dependencies.</summary>
     public partial class Conversations
     {
-        static readonly Dictionary<string, string> Names = new()
+        public static readonly Dictionary<string, string> Names = new()
         {
             ["augie"] = "Augie", ["sal"] = "Sal", ["rourke"] = "Rourke", ["bird"] = "The Bird", ["novak"] = "Mr. Novak",
             ["lindqvist"] = "Mr. Lindqvist", ["eddie"] = "Eddie", ["bed"] = "Your bed",
@@ -50,7 +58,7 @@ namespace Chicago.Simulation
             ["held_crates"] = "The crates", ["mayor_gate"] = "At the gate", ["hrabal"] = "Josef Hrabal", ["dvorak"] = "Mrs. Dvorak", ["chu"] = "Henry Chu", ["feld"] = "Abe Feld",
             ["pratt"] = "Ellery Pratt", ["ruby"] = "Ruby Marchetti", ["bandleader"] = "The bandleader", ["kaz"] = "Kaz Wrobel", ["hall_board"] = "The noticeboard",
             ["belvedere_lift"] = "The lift", ["odette"] = "Madame Lavigne", ["lottie"] = "Lottie Sayers", ["mae"] = "Mae", ["gus"] = "Gus", ["clara"] = "Clara Voss",
-            ["malloy"] = "Sgt. Malloy", ["nell"] = "Nell Brannigan",
+            ["malloy"] = "Sgt. Malloy", ["nell"] = "Nell Brannigan", ["lefty"] = "Lefty Moran",
             ["home_photos"] = "The photographs", ["home_paper"] = "The Tribune"
         };
 
@@ -168,13 +176,14 @@ namespace Chicago.Simulation
             {
                 case "augie": return Augie(step);
                 case "sal": return Sal(step);
-                case "rourke": return Rourke(step);
+                case "rourke": return Rourke(step, x);
                 case "bird": return Bird(step, x);
                 case "novak": return Novak(step);
                 case "lindqvist": return Lindqvist(step);
                 case "eddie": return Eddie(step, x);
+                case "lefty": return Lefty(step, x);
                 case "bed": return Bed(step, x);
-                default: return Elsewhere(who, step, x);
+                default: return who.StartsWith("beat:") ? Beat(who.Substring(5), step) : who.StartsWith("arrest:") ? Arrest(who.Substring(7), step) : Elsewhere(who, step, x);
             }
         }
 
@@ -259,14 +268,18 @@ namespace Chicago.Simulation
             return null;
         }
 
-        Page Rourke(string step)
+        Page Rourke(string step, TalkContext x)
         {
             var b = r.Boss;
             int want = b.Want(), keep = r.Held / 2 / 50 * 50;
+            var job = RourkeJobPage(step, x);
+            if (job != null) return job;
+            var jobOption = RourkeJobOption();
+            var newsOption = jobOption ?? C("news", "How's business, Mr. Rourke?");
             switch (step)
             {
                 case "hello":
-                    if (b.Settled && b.Arrears == 0) return P("rourke", "We're square for tonight, Dimes. Go earn.", C("news", "How's business, Mr. Rourke?"));
+                    if (b.Settled && b.Arrears == 0) return P("rourke", "We're square for tonight, Dimes. Go earn.", newsOption);
                     string line = b.Mood() switch
                     {
                         "warm" => "Danny boy. Sit down. You got something for me?",
@@ -281,7 +294,7 @@ namespace Chicago.Simulation
                     var o = new List<Choice>();
                     if (r.Held > 0 || r.Money >= want) o.Add(C("envelope", "Here's your envelope."));
                     if (!b.Settled) o.Add(C("later", "Not tonight, Mr. Rourke. I'll have it tomorrow."));
-                    o.Add(C("news", "How's business, Mr. Rourke?"));
+                    o.Add(newsOption);
                     return P("rourke", line, o.ToArray());
                 case "envelope":
                     var e = new List<Choice>();
@@ -312,6 +325,9 @@ namespace Chicago.Simulation
                     if (b.BeliefOf("copper_owl") != "good") bits.Add("Augie's cellar is running dry and the swells notice.");
                     if (b.BeliefOf("grocery") != "good") bits.Add("I hear the grocer's struggling.");
                     if (r.Memory.Recent("rourke", "lie", r.Night, 3) > 0) bits.Add("And I hear things about you, Dimes. Don't make me hear more.");
+                    // what Danny gets up to on his own time, as far as talk has carried it
+                    var talk = b.Heard.FindLast(h => h.Text.StartsWith("Dimes "));
+                    if (talk != null) bits.Add($"I hear {talk.Text.Substring(6).Replace("Dimes", "you")}. Your own time's your own business, Dimes - so long as it don't bring coppers to my door.");
                     if (bits.Count == 0) bits.Add("Quiet. Quiet is good. Quiet means everybody pays.");
                     string news = string.Join(" ", bits);
                     return b.Trust >= 75 && b.Commission < 30 ? P("rourke", news, C("my_end", "About my end, Mr. Rourke...")) : P("rourke", news);
@@ -329,6 +345,7 @@ namespace Chicago.Simulation
                 : v.Accepted ? (thin ? "Yeah, I heard. Times are hard. All right, this once." : "That's the way.")
                 : thin ? $"Thin? Don't feed me lines. That's {D(v.Owed)} on the slate." : $"You're short, Danny. {D(v.Owed)} goes on the slate.";
             if (v.Cut > 0) line += $" Here's your end: {D(v.Cut)}.";
+            if (v.JobReward > 0) line += $" And {D(v.JobReward)} for the Lindqvist business, like I said.";
             if (r.Boss.Ban) line += " And Augie don't buy another bottle off you till we're square.";
             else if (r.Boss.Commission < 20) line += " Till you're straight with me, your end's half.";
             return P("rourke", line);
@@ -383,24 +400,63 @@ namespace Chicago.Simulation
             return null;
         }
 
-        static Page Lindqvist(string step) => step switch
+        Page Lindqvist(string step)
         {
-            "hello" => P("lindqvist", "Lindqvist Hardware. Nails, paint, rope. Something else, maybe?", C("back", "Is Eddie in the back?"), C("rope", "Just looking at the rope.")),
-            "back" => P("lindqvist", "Through the door. Knock first. And I didn't see you."),
-            "rope" => P("lindqvist", "Good rope. Holds anything. I don't ask what."),
-            _ => null
-        };
+            var job = r.Job;
+            switch (step)
+            {
+                case "hello":
+                    var o = new List<Choice> { C("back", "Is Eddie in the back?"), C("rope", "Just looking at the rope.") };
+                    // Rourke's job: who has been squeezing him, and his money
+                    if (job.Stage == RourkeJob.Stages.Accepted && !job.KnowsCulprit) o.Insert(0, C("job_ask", JobLines.Answer("lindqvist_ask")));
+                    if (job.Recovered > 0 && job.MoneyWent == "" && r.Money >= job.Recovered) o.Insert(0, C("job_return", string.Format(JobLines.Answer("lindqvist_return"), D(job.Recovered))));
+                    if (job.Outcome != "")
+                        return JobPage(job.Outcome switch { "deal" => "lindqvist_deal", "killed" => "lindqvist_killed", _ => "lindqvist_rid" }, o.ToArray());
+                    if (job.KnowsCulprit && job.FightLostNight >= 0) return JobPage("lindqvist_waiting", o.ToArray());
+                    return P("lindqvist", "Lindqvist Hardware. Nails, paint, rope. Something else, maybe?", o.ToArray());
+                case "job_ask":
+                    job.Learn("culprit");
+                    return JobPage("lindqvist_tells").Do("job", "learned");
+                case "job_return":
+                    job.ReturnMoney(r);
+                    return JobPage("lindqvist_returned").Do("job", "returned");
+                case "back": return P("lindqvist", "Through the door. Knock first. And I didn't see you.");
+                case "rope": return P("lindqvist", "Good rope. Holds anything. I don't ask what.");
+            }
+            return null;
+        }
 
         Page Eddie(string step, TalkContext x)
         {
             string price = D(Rackets.AmmoPrice);
             switch (step)
             {
-                case "hello": return P("eddie", "Well, if it ain't the Copper Owl's errand boy. Pull up a chair. Don't touch the crate.", C("wares", "Let's see what you've got."));
+                case "hello":
+                    var eo = new List<Choice> { C("wares", "Let's see what you've got.") };
+                    if (r.Loan.Out) eo.Add(C("give_back", "Here's your Thompson back. Not a scratch on her."));
+                    if (r.Job.KnowsCulprit && !r.Job.Learned.Contains("tip") && r.Job.Outcome == "") eo.Add(C("job_lefty", JobLines.Answer("eddie_lefty")));
+                    if (r.Loan.Overdue(r.Night))
+                        return P("eddie", $"Dimes. {r.Night - r.Loan.Since} nights you've had my chopper. I got customers asking, and I got a deposit that ain't worth the trouble. Bring her home.", eo.ToArray());
+                    return P("eddie", "Well, if it ain't the Copper Owl's errand boy. Pull up a chair. Don't touch the crate.", eo.ToArray());
+                case "give_back":
+                    if (!r.Loan.Out) return P("eddie", "Give back what? You been drinking Sal's rye again?");
+                    int back = r.ReturnThompson();
+                    return P("eddie", $"Let's see... she's been working. Fine - what you do on your own time is your business. {D(back)} back, I keep the buck for my trouble.").Do("thompson", "returned");
+                case "job_lefty":
+                    r.Job.Learn("tip");
+                    return JobPage("eddie_tip").Do("job", "tip");
                 case "wares":
-                    var p = P("eddie", "You want something that'll make a noise, or something that'll finish an argument?", C("ammo", $"A box of .45 rounds. ({price} for {Rackets.AmmoBox})"));
+                    var p = P("eddie", "You want something that'll make a noise, or something that'll finish an argument?", C("ammo", $"A box of .45 rounds. ({price} for {Rackets.AmmoBox})"), C("heavy", "Got anything heavier?"));
                     p.Voice = "voice/eddie_sales";
                     return p;
+                case "heavy":
+                    if (r.Loan.Out) return P("eddie", "You got the heaviest thing I own under your coat already.");
+                    return P("eddie", "A Thompson costs more than you make in a year, kid. I don't sell her. But I rent her out, to fellas I know. Five bucks down. Bring her back and you get four of it. Two spare sticks of twenty go with her, and she don't come back empty-handed into my shop with my name on her - understood?",
+                        C("borrow", $"I'll take her. ({D(GunLoan.Deposit)} deposit)"), C("bye", "Not tonight."));
+                case "borrow":
+                    if (r.Loan.Out) return P("eddie", "You got her already.");
+                    if (!r.BorrowThompson()) return P("eddie", "Five bucks down, I said. Come back when your pockets jingle.");
+                    return P("eddie", "There she is. Twenty in the stick, forty more in your coat. She climbs when you hold the trigger, so short bursts. And Dimes - she's a loan. She comes back to me. (2 takes the Thompson in hand, 1 the .45.)").Do("thompson", "lent");
                 case "ammo":
                     if (r.Get("eddie").Stock <= 0) return P("eddie", "Crate's empty. My fella brings a box a day; come back tomorrow night.");
                     if (r.Money < Rackets.AmmoPrice) return P("eddie", "Money first, pal. This ain't the Salvation Army.");

@@ -53,7 +53,7 @@ namespace Chicago.Simulation
     /// <summary>What Rourke expects, how patient he still is and what he thinks of Danny.</summary>
     public class Boss
     {
-        public class Verdict { public bool Accepted, Caught; public int Owed, Cut; }
+        public class Verdict { public bool Accepted, Caught; public int Owed, Cut, JobReward; }
 
         public int Trust = 60, Patience = 3, Arrears, Expected, Commission = 20, SeenRye, BanNights;
         public bool Ban, Settled;
@@ -62,6 +62,17 @@ namespace Chicago.Simulation
         public List<int> Recent = new();
         /// <summary>What Augie told him he paid tonight: a thin envelope is checked against it.</summary>
         public int KnownPaid;
+        /// <summary>U003: what Danny has handed him and not been paid back (rewards come out of it, never from thin air), and times he caught Danny lying.</summary>
+        public int Purse, Caught;
+        public class Word { public int Night; public string Text; }
+        /// <summary>What reaches him as talk (the newest eight).</summary>
+        public List<Word> Heard = new();
+
+        public void Hear(string text, int night)
+        {
+            Heard.Add(new Word { Night = night, Text = text });
+            if (Heard.Count > 8) Heard.RemoveAt(0);
+        }
 
         public int RyeEnd() => SeenRye / 10;
         public int Want() => Expected + RyeEnd();
@@ -120,7 +131,7 @@ namespace Chicago.Simulation
 
         void Doubt(int trust) { Trust = Mathf.Max(0, Trust - trust); Patience = Mathf.Max(0, Patience - 1); }
 
-        void Pressure()
+        public void Pressure()
         {
             if (Patience <= 1) Commission = 10;
             if (Patience <= 0) Ban = true;
@@ -145,20 +156,21 @@ namespace Chicago.Simulation
     /// <summary>What people remember of Danny: deals, threats, favours and lies, each fading night by night.</summary>
     public class Memories
     {
-        public class Entry { public int Night; public string Kind; }
+        public class Entry { public int Night; public string Kind, Note; }
 
         static readonly Dictionary<string, Vector2> Weights = new()
         {
             ["threat"] = new(3, -2), ["favour"] = new(0, 3), ["deal"] = new(0, 1), ["dispute"] = new(0, -1),
-            ["lie"] = new(0, -1), ["broken_promise"] = new(0, -1.5f), ["shot"] = new(5, -4)
+            ["lie"] = new(0, -1), ["broken_promise"] = new(0, -1.5f), ["shot"] = new(5, -4),
+            ["heard_threat"] = new(1, -.5f), ["heard_favour"] = new(0, .5f), ["arrested"] = new(0, 0), ["took_car"] = new(1, -2)
         };
 
         public Dictionary<string, List<Entry>> Entries = new();
 
-        public void Remember(string who, string kind, int night)
+        public void Remember(string who, string kind, int night, string note = null)
         {
             if (!Entries.TryGetValue(who, out var l)) Entries[who] = l = new List<Entry>();
-            l.Add(new Entry { Night = night, Kind = kind });
+            l.Add(new Entry { Night = night, Kind = kind, Note = note });
             if (l.Count > 20) l.RemoveAt(0);
         }
 
@@ -188,6 +200,14 @@ namespace Chicago.Simulation
         public Memories Memory = new();
         public Dictionary<string, string> Paid = new();
         public Dictionary<string, Loan> Loans = new();
+        // U003: the law, the job, the talk, the Thompson and the cars Danny took
+        public Corruption Underworld = new();
+        public RourkeJob Job = new();
+        public Rumours Rumours = new();
+        public GunLoan Loan = new();
+        public CarThefts Thefts = new();
+        public int DoctorFees, Fines, Skimmed, Arrests;
+        public const int CollapseFee = 500, Fine = 1000;
 
         /// <summary>What can be had only so often in a night: cups of coffee, dances, a box from the pawnbroker.</summary>
         public Dictionary<string, int> Tonight = new();
@@ -329,9 +349,14 @@ namespace Chicago.Simulation
             cents = Mathf.Clamp(cents, 0, Money);
             int part = Mathf.Min(cents, Held);
             Money -= cents;
+            Boss.Purse += cents;
+            Skimmed += Mathf.Max(0, Held - cents);
             Held = 0;
             var v = Boss.Settle(cents, part, thinClaim, Town);
             Money += v.Cut;
+            Boss.Purse -= v.Cut;
+            v.JobReward = Job.PayOwed(this);
+            if (v.Caught) Rumours.Start("lie", "rourke", Night);
             Memory.Remember("rourke", v.Caught ? "lie" : v.Accepted ? "deal" : "dispute", Night);
             if (v.Accepted && Boss.Arrears == 0) PromiseDue = -1;
             return v;
@@ -369,6 +394,9 @@ namespace Chicago.Simulation
             foreach (var b in Town) b.CloseDay();
             NightDone = 0;
             Boss.EndNight(Town, Night);
+            Job.EndNight(this);
+            foreach (var (to, rumour) in Rumours.Spread()) Hear(to, rumour);
+            Rumours.Forget(Night);
             if (PromiseDue >= 0 && Night > PromiseDue)
             {
                 PromiseDue = -1;
@@ -385,6 +413,88 @@ namespace Chicago.Simulation
                 Boss.Arrears -= Collected;
             }
             Boss.Expect(Town);
+        }
+    
+        /// <summary>U003: what Danny has paid the Doc, and fines: they leave his pocket for good.</summary>
+        public int PayDoctor(int cents) { int now = Mathf.Clamp(cents, 0, Mathf.Max(Money, 0)); Money -= now; DoctorFees += now; return now; }
+
+        /// <summary>Eddie lends the Thompson for a deposit (false: no money, or it is out already).</summary>
+        public bool BorrowThompson()
+        {
+            if (Loan.Out || Money < GunLoan.Deposit) return false;
+            Money -= GunLoan.Deposit;
+            Get("eddie").Cash += GunLoan.Deposit;
+            Loan.Lend(Night);
+            Memory.Remember("eddie", "deal", Night, "lent the Thompson");
+            return true;
+        }
+
+        public int ReturnThompson()
+        {
+            int back = Loan.GiveBack();
+            Money += back;
+            Get("eddie").Cash -= back;
+            Memory.Remember("eddie", "deal", Night, "brought the Thompson back");
+            return back;
+        }
+
+        static readonly string[] RourkesOwn = { "augie", "bird" };
+
+        /// <summary>Danny shot one of the city's named people: they remember, the talk goes round, Rourke takes it badly.</summary>
+        public void ShotPerson(string who)
+        {
+            Memory.Remember(who, "shot", Night);
+            Rumours.Start("shot", who, Night, who);
+            if (who == "rourke") { Boss.Trust = 0; Boss.Patience = 0; }
+            else if (System.Array.IndexOf(RourkesOwn, who) >= 0) { Boss.Trust = Mathf.Max(0, Boss.Trust - 20); Boss.Patience = Mathf.Max(0, Boss.Patience - 1); }
+            else Boss.Trust = Mathf.Max(0, Boss.Trust - 8);
+            Boss.Hear($"Dimes shot {Title(who)}", Night);
+            Boss.Pressure();
+        }
+
+        /// <summary>U003: Danny was taken in. The talk goes round from the precinct; Rourke hears his boy got pinched.</summary>
+        public void Arrested(string district)
+        {
+            Arrests++;
+            Memory.Remember("rourke", "arrested", Night);
+            Rumours.Start("arrested", "police", Night, district);
+            Boss.Hear("Dimes got himself pinched", Night);
+            Boss.Trust = Mathf.Max(0, Boss.Trust - 3);
+        }
+
+        static string Title(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+
+        /// <summary>A piece of talk reaches somebody (the original's _hear): Rourke judges by it, the others remember.</summary>
+        void Hear(string person, Rumours.Item r)
+        {
+            if (person == "rourke")
+            {
+                if (r.Kind.StartsWith("job_")) { Job.RourkeHears(r.Kind, this); return; }
+                switch (r.Kind)
+                {
+                    case "shot": Boss.Hear($"Dimes shot {Title(r.Text)}", Night); break;
+                    case "ran_down": Boss.Hear($"Dimes ran {Title(r.Text)} down in the street", Night); break;
+                    case "crate_run": Boss.Hear("Dimes is hauling crates up from the yards for some lunch-counter Dutchman", Night); break;
+                    case "reel_returned": Boss.Hear("Dimes is running errands for a picture house in Halloran Square", Night); break;
+                    case "squared": Boss.Hear("Dimes squared a copper " + r.Text, Night); break;
+                }
+                return;
+            }
+            if (r.Origin == person) return;
+            switch (r.Kind)
+            {
+                case "threat": case "shot": case "job_backed_down": case "job_beaten": case "job_killed": case "ran_down": case "arrested":
+                    Memory.Remember(person, "heard_threat", Night); break;
+                case "job_deal": case "job_returned": case "favour":
+                    Memory.Remember(person, "heard_favour", Night); break;
+            }
+        }
+
+        /// <summary>The newest talk a person can pass on to Danny about himself, or null.</summary>
+        public Rumours.Item Gossip(string person)
+        {
+            foreach (var r in Rumours.KnownTo(person)) if (r.Origin != person) return r;
+            return null;
         }
     }
 }

@@ -24,6 +24,11 @@ namespace Chicago
         public readonly HashSet<string> Met = new();
         /// <summary>Danny lies down: until when, and the words for it.</summary>
         public System.Action<string, string> Sleeps;
+        /// <summary>U003: a page with something for the game to do (its Effects), shown to Danny; and each answer he gives.</summary>
+        public event System.Action<string, Page> Did;
+        public event System.Action<string, string> Chose;
+        /// <summary>U003: fills in what the moment holds (the job, Danny's wounds) before a talk opens.</summary>
+        public System.Action<TalkContext> Context;
         public bool Going => page != null;
         public Page Page => page;
         /// <summary>Who Danny is talking to, or null.</summary>
@@ -49,7 +54,10 @@ namespace Chicago
             if (met != null) foreach (var m in met) Met.Add(m);
         }
 
-        public void With(string id, Room where)
+        public void With(string id, Room where) => With(id, where, null);
+
+        /// <summary>U003: a talk that opens at a given step (after a fight, the game says how it went).</summary>
+        public void With(string id, Room where, string step)
         {
             who = id;
             room = where;
@@ -58,9 +66,11 @@ namespace Chicago
             context.GunOut = player.GunOut;
             context.FirstMeeting = Conversations.HasGreeting(id) && !Met.Contains(id);
             context.New = !(known = Met.Contains(id));
-            context.Spare = player.Danny.Gun.Spare;
+            context.Spare = (player.Pistol ?? player.Danny.Gun).Spare;
             context.SetOver = clock.Hour is >= 4f and < 18f;
             context.Interrupted = id == "bird" && scape.SongPlaying && !context.SetOver && !context.GunOut;
+            context.DannyWorst = player.Danny.Condition.Worst;
+            Context?.Invoke(context);
             if (context.Interrupted)
             {
                 scape.StopSong();
@@ -68,7 +78,7 @@ namespace Chicago
             }
             if (!context.GunOut && !id.StartsWith("read/")) Met.Add(id);
             room?.Face(id, player.Danny.Pos);
-            Show(Ordinary(id) ? Say("hello") : words.Open(id, context));
+            Show(Ordinary(id) ? Say("hello") : step != null ? words.Choose(id, step, context) : words.Open(id, context));
         }
 
         static bool Ordinary(string id) => id.StartsWith("occ/") || id.StartsWith("read/");
@@ -99,11 +109,16 @@ namespace Chicago
             int money = rackets.Money + rackets.Held, bottles = rackets.Bottles;
             string answer = page.Choices[n].Id;
             if (answer == "holster") Met.Add(who);
+            string talking = who;
+            context.GunOut = player.GunOut;
+            context.DannyWorst = player.Danny.Condition.Worst;
+            Context?.Invoke(context);
             var next = Ordinary(who) ? Say(answer) : words.Choose(who, answer, context);
             context.FirstMeeting &= answer == "holster";
             if (rackets.Money + rackets.Held != money) sounds.Play("places/register", -6f);
             if (rackets.Bottles != bottles) sounds.Play("places/bottles", -4f);
             Show(next);
+            Chose?.Invoke(talking, answer);
         }
 
         void Show(Page next)
@@ -113,14 +128,38 @@ namespace Chicago
             if (next.Holster) player.Holster();
             if (next.Rounds > 0)
             {
-                player.Danny.Gun.AddSpare(next.Rounds);
-                context.Spare = player.Danny.Gun.Spare;
+                (player.Pistol ?? player.Danny.Gun).AddSpare(next.Rounds);
+                context.Spare = (player.Pistol ?? player.Danny.Gun).Spare;
                 next.Rounds = 0;
             }
             if (next.Sleep != null) { End(); Sleeps?.Invoke(next.Sleep, next.Text); return; }
             page = next;
             hud.Talk(next);
             if (next.Voice != null) sounds.Say(next.Voice);
+            else if (next.Tone != null || who.StartsWith("beat:") || who.StartsWith("arrest:")) { string v = VoiceOf(who, next.Text); if (v != null) sounds.Say(v); }
+            if (next.Effects.Count > 0) Did?.Invoke(who, next);
+        }
+
+        /// <summary>U003: a recording made for a line of the job or the law, if one exists: voice/job/&lt;speaker&gt;_&lt;slug&gt;.</summary>
+        string VoiceOf(string id, string text)
+        {
+            string speaker = id.StartsWith("beat:") || id.StartsWith("arrest:") ? "cop" : page?.Speaker == "Lefty Moran" ? "lefty" : id;
+            string name = $"voice/job/{speaker}_{Slug(text)}";
+            return sounds.Clip(name) != null ? name : null;
+        }
+
+        /// <summary>The original's VoiceCast.slug: lower case, runs of letters and digits joined by _, at most 48 characters.</summary>
+        public static string Slug(string text)
+        {
+            var b = new System.Text.StringBuilder();
+            bool gap = false;
+            foreach (char ch in text.ToLowerInvariant())
+            {
+                if (ch is >= 'a' and <= 'z' or >= '0' and <= '9') { if (gap && b.Length > 0) b.Append('_'); b.Append(ch); gap = false; }
+                else gap = true;
+            }
+            string s = b.ToString();
+            return s.Length > 48 ? s.Substring(0, 48).TrimEnd('_') : s;
         }
 
         public void End()

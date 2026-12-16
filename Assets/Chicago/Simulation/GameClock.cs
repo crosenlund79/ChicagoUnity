@@ -39,6 +39,8 @@ namespace Chicago.Simulation
         }
 
         public string Weekday(int night) => Weekdays[(4 + night - 1 + Mathf.FloorToInt(Minute / 1440f)) % 7];
+        /// <summary>The evening a night begins on, in words ("Friday").</summary>
+        public static string WeekdayOf(int night) { string w = Weekdays[((4 + night - 1) % 7 + 7) % 7]; return w[0] + w.Substring(1).ToLowerInvariant(); }
 
         public string Period
         {
