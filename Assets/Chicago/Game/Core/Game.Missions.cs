@@ -174,7 +174,7 @@ namespace Chicago
             brawlWaiting = false;
             var shed = Rooms.Get("freight_shed");
             if (shed == null || !shed.People.TryGetValue("walt", out var walt) || walt.Down || (Player.Pos - walt.Pos).magnitude > 120f) return;
-            fightDial.Start(Player.Danny, walt, "Walt Haney", 0, 1f, won =>
+            fightDial.Start(Player.Danny, walt, "Walt Haney", Courage, 1f, won =>
             {
                 M.Freight.Fought(Rackets, won);
                 Talk.With("walt", shed, won ? "fight_won" : "fight_lost");

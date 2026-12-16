@@ -394,6 +394,7 @@ namespace Chicago
             if (contact != null) { Talk.With(contact.Id, null); return true; }
             if (CityInteract()) return true;
             if (LawInteract()) return true;
+            if (Rooms.DoorAt(Player.Danny.Pos) == null && FurnitureInteract()) return true;
             var door = Rooms.DoorAt(Player.Danny.Pos);
             if (door == null) return false;
             var d = door.Value;
@@ -449,6 +450,8 @@ namespace Chicago
             if (law != "") { ring = lawRing; return law; }
             var door = Rooms.DoorAt(Player.Danny.Pos);
             if (door != null) { atDoor = door.Value.Outside ? door.Value.Room : null; return Rooms.Say("E   ", door.Value.Prompt); }
+            string seat = FurniturePrompt(out var seatRing);
+            if (seat != "") { ring = seatRing; return seat; }
             var car = Player.EnterableCar();
             if (car == null) return "";
             return car.Owner == "danny" ? "E   Get in your car" : Rooms.Say("E   Take the ", car.Type.id is "coupe" or "sedan" ? car.Type.id : car.Type.id == "police" ? "police car" : "car");
@@ -538,7 +541,7 @@ namespace Chicago
             }
             Crews.Tick(dt, Player.Pos);
             TickLaw(dt, playing);
-            if (playing) { TickGaming(dt); TickSpeedster(dt); }
+            if (playing) { TickGaming(dt); TickSpeedster(dt); TickFurniture(dt); }
             TickCity(dt, playing);
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);

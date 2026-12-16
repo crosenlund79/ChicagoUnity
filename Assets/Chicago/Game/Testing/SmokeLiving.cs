@@ -98,6 +98,31 @@ namespace Chicago
             int busy = owl.Life?.Guests ?? -1;
             Check("the Owl is busy at half past ten", busy >= 4, $"{busy} guests, {owl.Life?.Dancing} dancing");
             yield return Shot("u004_owl_night");
+            // the bar: a shot of rye (Dutch courage); then a free chair
+            var bar = owl.Data.furniture.First(f => f.kind.EndsWith("bar_counter"));
+            Vector2? at = null;
+            for (int dx = -60; dx <= 60 && at == null; dx += 12)
+                for (int dy = -40; dy <= 40 && at == null; dy += 10)
+                {
+                    Danny.Danny.Place(bar.pos + new Vector2(dx, dy), 0);
+                    if (game.PromptHere.Contains("rye")) at = Danny.Danny.Pos;
+                }
+            long money = game.Rackets.Money;
+            if (at != null) yield return Press();
+            yield return Wait(.3f);
+            Check("a shot of rye at the Owl's bar", at != null && game.CourageNight == game.Rackets.Night && game.Rackets.Money == money - 25, $"at {at}, paid {money - game.Rackets.Money}");
+            bool sat = false;
+            foreach (var chair in owl.Data.furniture.Where(f => f.kind.EndsWith("/chair") || f.kind.EndsWith("/stool")))
+            {
+                Danny.Danny.Place(chair.pos + new Vector2(14, 0), 0);
+                if (!game.PromptHere.Contains("Sit")) continue;
+                yield return Press();
+                yield return Wait(.4f);
+                sat = game.Sitting && Danny.Danny.Seated;
+                break;
+            }
+            yield return Go(Vector2.left, .3f);
+            Check("sits on a free chair and gets up again", sat && !game.Sitting, $"{sat}");
             game.Stage(owl.InsideOf(owl.Data.doors[0], 30f), 3 * 60 + 50, "clear");
             yield return Wait(4f);
             owl = game.Rooms.Get("copper_owl");
@@ -119,7 +144,7 @@ namespace Chicago
             var paper = game.TodaysPaper;
             Check("the evening paper has a front page", paper != null && paper.Headline.Length > 5, $"{paper?.Headline} ({(paper?.Real == true ? "from the game" : "ordinary news")})");
             // a street scene near Danny
-            game.Stage(Widening.Point(1650, 600), 19 * 60, "clear");
+            game.Stage(Widening.Point(2320, 470), 19 * 60, "clear");
             yield return Wait(1f);
             bool on = game.PlayScene("flowers");
             yield return Wait(2f);

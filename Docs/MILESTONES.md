@@ -5,18 +5,18 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### U003 - The Underworld
-- Status: Delivered (2026-12-16), branch `claude/chicago-unity-u003-underworld` from `claude/chicago-unity-u0025-streets`
-- Scope: police and witnesses (beat cops, sight and sound, delayed reports, heat, pursuit, search, escape, arrest,
-  bribery) across the five districts; car theft and carjacking; Eddie's Thompson; NPC reactions; the mission framework
-  and Rourke's Lindqvist job (Lefty Moran) first, then Rosie's cafe, Freight Doesn't Walk, Dutch's crate and the Bijou
-  reel, After the Last Song; protection, extortion, bootlegging, Rourke's share, skimming; taxi, delivery, freight
-  work, rumours and leads; the Journal and map markers; missing dialogue and sound effects through ElevenLabs (up to
-  5,000 credits); saves for all of it.
-- Out of scope: city or graphics redesign, pixel art, purchased Asset Store packages, the 0° character art.
-- Acceptance (owner tests): accept Rourke's job, choose an approach, commit a crime, face the law, report back; the
-  world remembers after save and load.
-- Build required: yes (Win64), GitHub pre-release `u003`, `Chicago1932-U003-Windows.zip`.
+### U004 - The Living City
+- Status: Delivered (2026-12-16), branch `claude/chicago-unity-u004-living-city` from `claude/chicago-unity-u003-underworld`
+- Scope: gambling from the original (Texas Hold'em with manual pacing, roulette, slots, Poker Night's characters and
+  their table talk); Doc Pettibone's treatment and the condition screen (C); better fistfights and street reactions;
+  Lefty's speedster; character variety and presentation (the 0° bakes if the baker can run, else a comparison); living
+  interiors and nightlife; gossip, the evening paper and street scenes; audio through ElevenLabs (up to 5,000 credits);
+  saves for all of it; U003 kept working.
+- Out of scope: a criminal empire or territory system, rewriting U003's career, new geometry or traffic architecture,
+  pixel art as the production style, purchased Asset Store packages.
+- Acceptance (owner tests): a poker hand with Space between actions, a night at the wheel and the machines, the Doc,
+  the Owl at night, the talk going round, U003 missions and the police still working, saves.
+- Build required: yes (Win64), GitHub pre-release `u004`, `Chicago1932-U004-Windows.zip`.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>

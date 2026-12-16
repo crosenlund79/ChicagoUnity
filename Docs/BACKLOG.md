@@ -8,9 +8,15 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-16 | Only the sedans show layered damage (the original's only layered car). Other cars keep one picture, darkened when wrecked or burnt out, with the same smoke, fire and loose parts. Layered art for the coupe, taxi, vans and trucks would finish it. | U002.5 car damage |
 | 2026-12-16 | Crews have no names, faces or outfits of their own yet; the incident record is written but nothing reads it. Both are for the police and mission milestones. | U002.5 drive-bys |
 | 2026-12-16 | Scenery outside the play area that stands on a street line (the far-east Riverside blocks, the railroad embankments, the Halloran edge west of -4900) is stretched along with the street. Nobody can reach it. | U002.5 wide streets |
-| 2026-12-16 | Lefty's speedster (the original's `leftys_car`, his anger when it is taken, its casebook sheet) is not ported. | U003 |
-| 2026-12-16 | Nobody passes a rumour on in talk yet (`Rackets.Gossip` exists but nothing calls it). Rumours reach Rourke and people's memories, and show in the notebook. | U003 |
+| 2026-12-16 | ~~Lefty's speedster is not ported.~~ Done in U004. | U003 |
+| 2026-12-16 | ~~Nobody passes a rumour on in talk yet.~~ Done in U004 (eleven people pass it on). | U003 |
 | 2026-12-16 | Cars taken by carjacking can't carry Dutch's crate, and are gone at the next night or load. | U003 |
-| 2026-12-16 | Three beat-copper lines have no recording (ElevenLabs budget): "Much obliged...", "Short this week?...", "Next week it's a little more...". | U003 audio |
+| 2026-12-16 | ~~Three beat-copper lines have no recording.~~ Recorded in U004. | U003 audio |
 | 2026-12-16 | Lindqvist and Lefty use existing account voices, and "Bjarne" was made for another project, so the owner may want voices of their own. | U003 audio |
 | 2026-12-16 | In the U003 smoke run a drive-by crew made a pass near Danny without firing in 150 s (the U002.5 crew check fires after about 75 s). The police check now forces the gunner's trigger. Worth a look at a normal frame rate. | U003 verification |
+| 2026-12-16 | 0° bakes still not made: the baker needs Godot, which is cloud-only. A cloud session could bake them, along with real gesture frames (drink, cheer, slump, sit, a knockdown) to replace the overlay gestures U004 draws over the existing frames. | U004 character art |
+| 2026-12-16 | The poker table's late man (Moe or Frankie) only sits down once the evening has gone on. Before that, four play. | U004 gambling |
+| 2026-12-16 | The street scenes' quieter lines, the made-up city stories and the departing guests have no recordings. | U004 audio |
+| 2026-12-16 | Performance with nightlife, scenes and the onlookers was not measured: the screen was locked during the session (LogonUI running), and a locked screen runs builds at about 3 FPS. | U004 verification |
+| 2026-12-16 | Drive-by firing reliability, faces for the emergency vehicles' crews and the squad car's men, and traffic stops on Marlowe Avenue are still open from U003. | U004 (U003 backlog review) |
+| 2026-12-16 | The rooms' radios read the paper's front page aloud as text only; telephones and the Owl's jukebox are not usable. | U004 interactions |

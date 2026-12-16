@@ -3,6 +3,65 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U004: The Living City
+
+The city goes on whether Danny is there or not. Faithful where the original has it (the gambling, the Doc, Lefty's
+speedster); new to the port where it had none.
+
+- **The card game** (the original's Poker Night, M013): Texas Hold'em by its rules, ported whole. Blinds, raises with
+  minimums, all-ins, side pots, split pots, the hand evaluator, and the AI's three styles playing on equity estimates
+  (they never see Danny's cards). Irv, Red and Lucky Pete every night; the late man in the fifth chair is Moe on odd
+  nights and **Frankie Dunn (new)** on even ones, so all five attitudes sit at the table: cautious, irritable, reckless,
+  sarcastic, confident. **Manual pacing:** after every card player's action (and each street, the showdown, a silence
+  after a big bet) the table waits for Space, showing who did what, with the chips and "the hand so far". Table talk
+  from the original's taunts plus new lines (66, all recorded) for greetings, folds, raises, bluffs, wins, losses, a big
+  pot lost, a bluff won, a losing streak, short stacks, Danny folding or winning big; chance, cooldowns, no one twice
+  running. Three stakes; the record (net, hands, nights, big pots, each player's tally against Danny) is saved; a save
+  at the table counts his chips; getting up mid-hand folds.
+- **Leo's wheel and the machines** (M014 and M015): European roulette with every inside and outside bet, the layout,
+  the wheel and ball, the regulars at the rail with their own bets and remarks, three paces, table limits. The Owl, the
+  Bell and the Star with the original's strips and paytables, hold and re-spin, lever. With Danny elsewhere in the room
+  the wheel keeps turning and the rail cheers and groans. The back rooms keep the Owl's hours (until four).
+- **Doc Pettibone** (the original's vet): treatment priced by the wounds ($2 the visit, then by how bad each is), "the
+  worst of it" cheaper, his own lines and a stray dog named in the market's hall. Wounds no longer heal in bed: sleep
+  heals grazes, wounds wait for him and get worse each night left. The collapse at Doc's from U003 is kept: a field
+  dressing that wants a proper visit.
+- **Condition screen (C):** the original's body pieces, tinted by each region, what the wounds do (a limp, an unsteady
+  hand, a swimming head) and what Doc would charge. It pauses the game.
+- **Fistfights:** the original's dial and timing kept; now three to five exchanges (over when decided), a telegraph
+  before each one, the man who is hit rocks back, dodges and blocks with their own sound, a knockdown for the loser,
+  and onlookers who turn, flinch, shout and cheer.
+- **The street reacts:** people near a fight, a shot, a crash or an arrest turn to look, flinch, and one of them says
+  so (recorded). A gunshot in a club empties it.
+- **Lefty's speedster** (M015): at his kerb; if he sees Danny take or drive it, or a copper's word reaches him, he goes
+  for Danny on sight until it is back. A casebook sheet and talk when he knows.
+- **Character presentation:** 20 recoloured variants of the baked figures. The crowd gets 4 to 6 figures per kind, and
+  every named person who shared a figure now has their own (Irv, Red, Pete, Moe, Frankie, Leon, Pratt). Each person
+  gets a stable build and tone, and gestures drawn over the baked frames (talk, drink, lean, cheer, slump, flinch,
+  recover, dance), with cigarettes indoors. The 0° bakes could not be made (the baker needs Godot), and a pixel-art
+  experiment kept the baked style: see `Docs/CHARACTER_ART.md`.
+- **Nightlife:** the Owl, the Paradise, the Silver Slipper, the Golden Lantern, Chez Antoine and two lunchrooms fill and
+  empty by the hour. Guests come in at the door, take a free stool or a table, drink, talk and smoke, dance when the
+  band plays (at the Owl, when the Bird is in), and go home toward four. Augie greets some and calls last orders.
+- **The talk going round:** Augie, Sal, Novak, Eddie, Lindqvist, the Bird, Feeney, Dutch, Leon, Walt and Quilty pass on
+  what has reached them (`Rackets.Rumours`, along who talks to whom), once each, told as they heard it. Second-hand it is
+  "I heard"; further off it grows (a sum gets bigger, a beating gets worse).
+- **The evening paper** (the Evening Ledger, made up): its front page comes from the night's incidents and talk
+  (drive-bys, shootings, a hit and run, arrests, the cafe, Lefty, a big game), with ordinary made-up city news when
+  nothing happened. There is one at each district's newsstand (a nickel), and a newsboy calls the headline (recorded).
+- **Street scenes:** sixteen small ones (a fare dispute, dropped parcels, a lost dog, a temperance man, a drunk after
+  hours, a shoeshine boy, a flower seller, a pickpocket, three-card monte, a quarrel, newsboys squabbling, the night
+  shift, a harmonica player, a copper moving a man along, two women passing on the talk, a man asking for a dime). They
+  happen near Danny, suit the hour and the weather, end by themselves, and some can be stepped into. Whatever they pay
+  is paid once, and nothing punishes walking past.
+- **Things in rooms:** sit on a free chair, stool, bench or booth (grazes ease while sitting); a shot of rye at a bar
+  (Dutch courage: the next fistfight that night has a wider lit arc); a pack of Luckies at a cigar store; the radio
+  reads the evening's front page.
+- **Audio:** 136 new lines and 2 fight effects within the 5,000-credit budget (4,166 by the per-request counts); the
+  original's gaming sounds reused. See `Docs/AUDIO.md`.
+- **Saves:** the gambling record, the machines, the wheel's history, what has been told, the paper bought, the scenes,
+  Lefty's car, untreated nights and dressings. U003 saves load with all of it new.
+
 ## U003: The Underworld
 
 Faithful where the original has it: the police force, the beat cops' brains and corruption, Rourke's Lindqvist job and
@@ -72,7 +131,7 @@ the original's street widths and car sizes, for comparison.
 - **Pavements.** People keep to the right; queues at open doors in the evening, vendors and smokers at the kerb, more
   groups standing about, standing people against the wall so the middle stays free.
 
-## Feature parity after U003
+## Feature parity after U004
 
 | Area | Godot | Unity |
 |---|---|---|
@@ -87,7 +146,7 @@ the original's street widths and car sizes, for comparison.
 | Combat | .45 and Thompson | .45 and Thompson (U003) |
 | Hand-made rooms | all | all |
 | Ordinary rooms behind the doors, with opening hours, light switches, stairs | yes | yes |
-| Talk | everybody | everybody, with the missions' and the police's lines; nobody passes rumours on in talk yet |
+| Talk | everybody | everybody, with the missions' and the police's lines; the talk going round is passed on (U004) |
 | Rye trade, Rourke's cut, protection | yes | yes |
 | Food, coffee, lodging talk and small purchases in the new districts | yes | yes |
 | Sleep, clock, weather | yes | yes |
@@ -95,10 +154,10 @@ the original's street widths and car sizes, for comparison.
 | Save / load, menus, options | yes | 3 slots and an autosave; U001.5 saves still load |
 | Car damage in layers, smoke, fire | yes | yes since U002.5 (layered sedan; other cars smoke and darken) |
 | Thompson | yes | yes (U003); no other weapons in either |
-| Gambling tables and slot machines | playable | **no**: furniture and people only |
-| Doctor's and vet's treatment, wounds screen (C) | yes | **no** |
+| Gambling tables and slot machines | playable | playable (U004): Hold'em with manual pacing, roulette, three machines |
+| Doctor's and vet's treatment, wounds screen (C) | yes | yes (U004) |
 | Police, witnesses, corruption | yes | yes (U003), plus reports from the incident record, a squad car, arrests and a wanted line |
-| Missions, casebook, rumours | yes | the six missions and errands and the Journal (J); rumours reach Rourke and memories, not yet spoken |
+| Missions, casebook, rumours | yes | the six missions and errands, Lefty's speedster and the Journal (J); rumours spoken (U004) |
 | Delivery and freight work | yes | yes (U003: Dutch's crate, the Bijou's reel, the freight job). Taxi work does not exist in the original |
 
 ## Known issues
@@ -106,7 +165,9 @@ the original's street widths and car sizes, for comparison.
 - The roof sign of Dutch's Night Lunch has its first and last letters cut. The original Godot picture is the same.
 - On Marlowe Avenue west of Halloran Avenue cars now and then wait for several seconds before they go on (U002;
   see the U002.5 report for the wide streets).
-- U002.5: the characters are still the original's 10° bakes; true 0° overhead bakes need the Godot baker (BACKLOG).
+- The characters are still the original's 10° bakes; true 0° overhead bakes need the Godot baker (BACKLOG). U004 adds
+  recoloured variants and gestures over the frames, not new frames.
+- U004: frame rates were not measured: the screen was locked during the session (see `Docs/PERFORMANCE.md`).
 - U003: the squad car's men and the cafe's emergency vehicles have no faces of their own; the emergency vehicles slide
   in as pictures without crews. The cafe film is captions over the film bars, without the original's camera moves.
 - U003: frame rates in busy scenes were not measured: the screen was locked for the whole session, and a locked screen
@@ -116,8 +177,9 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. **U004** Whatever the U003 playtest turns up; Lefty's speedster; rumours told in talk.
-2. **U005** Gambling tables, treatment and the condition screen, the remaining room interactions.
+1. **U005** Whatever the U004 playtest turns up; 0° bakes and new gesture frames from the baker in a cloud session;
+   faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios, the
+   jukebox); more recorded lines for the street scenes.
 
 ## Building and checking
 

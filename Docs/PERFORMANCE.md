@@ -1,3 +1,19 @@
+# U004: the living city
+
+**Not measured.** During the U004 session the laptop's screen was locked (Windows' LogonUI was running), and a locked
+session runs builds at about 3 FPS (the U003 underworld smoke run reported "3 fps" with the police out). No figure from
+this session is a frame rate, so none is given. To measure: unlock the screen and run the build with `-bench`.
+
+What the new systems cost, by design:
+- **Nightlife:** only the room Danny is in is filled (at most about 24 guests in the Owl), and it is emptied when he
+  leaves. Guests are the rooms' existing `Person` objects, pooled.
+- **Street scenes:** at most one at a time, 2 to 5 people taken from a pool, every 70 to 130 s.
+- **Onlookers:** one pass over the street people within 260 px when something happens, throttled.
+- **Gestures and smoke:** two extra sprites per person, only for people with a gesture or a cigarette.
+- **Newsstands:** three, each one person.
+- **The card table** runs its equity estimates (a few hundred random deals) once per AI decision, only while Danny sits at
+  it. The smoke run played 381 hands without a frame spike in its log.
+
 # U002.5: wide streets, damage and drive-bys
 
 Measured 16 December on this laptop (Quadro P520, 2 GB; 4 cores), release builds in a 1600x900 window with vsync on, so

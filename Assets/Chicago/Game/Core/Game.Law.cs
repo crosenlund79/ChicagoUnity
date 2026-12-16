@@ -160,7 +160,7 @@ namespace Chicago
             {
                 fightWaiting = false;
                 bool tip = Rackets.Job.Learned.Contains("tip");
-                fightDial.Start(Player.Danny, Lefty.Body, Lefty.Name, tip ? 24f : 0, Lefty.Hurt ? .85f : 1f, won =>
+                fightDial.Start(Player.Danny, Lefty.Body, Lefty.Name, (tip ? 24f : 0) + Courage, Lefty.Hurt ? .85f : 1f, won =>
                 {
                     Talk.With("lefty", null, won ? "job_fight_won" : "job_fight_lost");
                     if (won) Lefty.Body.Knocked = 2f;

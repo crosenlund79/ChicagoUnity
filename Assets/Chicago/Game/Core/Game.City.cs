@@ -178,12 +178,24 @@ namespace Chicago
             var view = View.View;
             var sight = Rect.MinMaxRect(view.xMin + view.width * .22f, view.yMin + view.height * .15f, view.xMax - view.width * .12f, view.yMax - view.height * .2f);
             foreach (var route in city.Data.walk_routes)
-                for (int i = 0; i < route.Length; i++)
+                for (int i = 0; i + 1 < route.Length; i++)
                 {
-                    float d = (route[i] - Player.Pos).magnitude;
-                    if (d < 200f || d > 480f || !sight.Contains(route[i])) continue;
-                    float score = Mathf.Abs(d - 360f) + Random.value * 120f;
-                    if (score < bestScore && Rooms.At(route[i]) == null) { bestScore = score; best = route[i]; away = route[(i + route.Length / 4 + 1) % route.Length]; }
+                    // along each stretch of pavement, every 40 px
+                    Vector2 a = route[i], b = route[i + 1];
+                    int steps = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 40f));
+                    for (int k = 0; k < steps; k++)
+                    {
+                        Vector2 q = Vector2.Lerp(a, b, k / (float)steps);
+                        float d = (q - Player.Pos).magnitude;
+                        if (d < 200f || d > 520f || !Map.Grow(view, -50f).Contains(q)) continue;
+                        float score = Mathf.Abs(d - 340f) + Random.value * 120f + (sight.Contains(q) ? 0 : 400f);
+                        if (score < bestScore && Rooms.At(q) == null)
+                        {
+                            bestScore = score;
+                            best = q;
+                            away = route[(i + 1 + route.Length / 4) % route.Length];
+                        }
+                    }
                 }
             if (bestScore == float.MaxValue) return;
             if ((away - best).magnitude < 200f) away = best + (best - Player.Pos).normalized * 500f;
@@ -208,7 +220,7 @@ namespace Chicago
             if (!Rackets.Scenes.TryGetValue(pick.Id, out var r)) Rackets.Scenes[pick.Id] = r = new Rackets.SceneRecord();
             r.Night = Rackets.Night;
             r.Times++;
-            Debug.Log($"[scene] {pick.Title} at {best}");
+            Debug.Log($"[scene] {pick.Title} at {best} (view {View.View})");
         }
 
         void EndScene()
