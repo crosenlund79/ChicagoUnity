@@ -111,8 +111,9 @@ No voice was cloned, and no voice ID was guessed from a name: each ID was read f
   4,400 cap.
 - **Sound effects:** 2 generations; their `character-cost` headers read 11 and 17.
 - **Total by the per-request counts:** 4,166, under the 5,000 budget.
-- **Account counter:** 73,338 before. It read 74,024 straight after the TTS run and 75,161 a minute later, which shows
-  how far it lags behind the per-request counts. The per-request counts are the figure to go by.
+- **Account counter:** 73,338 before. It read 74,024 straight after the TTS run, 75,161 a minute later, and 75,189 after
+  the release (+1,851 in all). That is less than the per-request counts (4,166), so the account seems to bill less than
+  the headers state. The per-request counts are the conservative figure, and they are the one reported.
 - **No change to the account:** no credits bought, no overage, no subscription or permission change. The key was read
   from the user environment and never printed, logged or committed.
 - **Still without a voice:** the street scenes' quieter lines (asides, the women's gossip, the monte mark), the paper's
