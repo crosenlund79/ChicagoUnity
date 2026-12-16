@@ -170,6 +170,10 @@ namespace Chicago.Simulation
             return o;
         }
 
+        /// <summary>U003: seconds of a chase without a sight of Danny before he searches where he is.</summary>
+        public const float LoseAfter = 12f;
+        float unseen;
+
         Order Decide(float dt, Vector2 me, bool sees, Vector2 player, Vector2 velocity, bool clearShot)
         {
             NoticedNow = pending;
@@ -199,11 +203,14 @@ namespace Chicago.Simulation
                     }
                     if (sees)
                     {
+                        unseen = 0;
                         Saw(player, velocity);
                         bool stop = (me - player).magnitude <= PoliceRules.CloseDistance;
                         return new Order { Target = stop ? me : player, Speed = stop ? 0 : PoliceRules.ChaseSpeed, Look = player, Icon = "alert" };
                     }
-                    if ((me - LastKnown).magnitude <= 24f) BeginSearch();
+                    // U003: where he last saw Danny, or (when that place cannot be reached) after a while without a sight of him: a search
+                    unseen += dt;
+                    if ((me - LastKnown).magnitude <= 24f || unseen > LoseAfter) { unseen = 0; BeginSearch(); }
                     return new Order { Target = LastKnown, Speed = PoliceRules.ChaseSpeed, Look = LastKnown, Icon = "alert" };
                 case States.Search:
                     if (sees)

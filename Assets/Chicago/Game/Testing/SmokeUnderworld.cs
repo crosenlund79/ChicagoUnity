@@ -13,6 +13,9 @@ namespace Chicago
     /// </summary>
     public partial class Smoke
     {
+        /// <summary>Game seconds (the screen may be locked and the frame rate low: real seconds would mean less).</summary>
+        static IEnumerator InGame(float s) { float end = Time.time + s; while (Time.time < end) yield return null; }
+
         Officer Beat(string district) => game.Police.Officers.First(o => o.District == district);
 
         IEnumerator Underworld()
@@ -38,9 +41,9 @@ namespace Chicago
             yield return Wait(.4f);
             Look(o.Body.Pos + new Vector2(0, 260));
             Keys.FirePressed = true;
-            yield return Wait(1.2f);
+            yield return InGame(1.2f);
             Check("a shot nearby: the copper comes", o.Brain.Hunting, o.Brain.State.ToString());
-            yield return Wait(1.5f);
+            yield return InGame(1.5f);
             Check("he knows it was Danny (the gun in his hand)", o.Brain.KnowsHim, o.Brain.State.ToString());
             Check("the wanted line shows", game.Police.Wanted >= 2, "level " + game.Police.Wanted);
             yield return Shot("u003_police_chase");
@@ -52,7 +55,7 @@ namespace Chicago
             yield return Wait(.2f);
             o.Body.Place(other - new Vector2(140, 0), 0);
             o.Brain.LastKnown = other;
-            yield return Wait(3f);
+            yield return InGame(3f);
             string now = game.Police.DistrictAt(o.Body.Pos);
             Check("he follows over the district line", o.Brain.Hunting && now != o.District, $"{o.District} copper now in {now}, {o.Brain.State}");
         }
@@ -71,7 +74,7 @@ namespace Chicago
             var o = game.Police.Officers.First(x => x.Brain.Hunting);
             Danny.Danny.Place(o.Body.Pos + new Vector2(2600, 0), 0);
             float t = 0;
-            while (o.Brain.Hunting && t < 40f) { t += .5f; yield return Wait(.5f); }
+            while (o.Brain.Hunting && t < 40f) { t += .5f; yield return InGame(.5f); }
             Check("he loses Danny and gives it up", !o.Brain.Hunting, $"{t:0.0} s, {o.Brain.State}");
             Check("the wanted line clears", game.Police.Wanted <= 1, "level " + game.Police.Wanted);
         }
@@ -92,9 +95,9 @@ namespace Chicago
             yield return Through("quiet");
             yield return Through("taken");
             yield return Wait(1f);
-            Check("a night in the cells", game.Rackets.Night == night + 1 && game.Rackets.Arrests == 1, $"night {game.Rackets.Night}, arrests {game.Rackets.Arrests}");
+            Check("a night in the cells: out in the morning", game.Clock.Hour is >= 7.9f and < 9f && game.Rackets.Arrests == 1, $"{game.Clock.Text}, arrests {game.Rackets.Arrests}");
             Check("the fine is paid", game.Rackets.Money == money - Mathf.Min(Rackets.Fine, money), Rackets.Dollars(money - game.Rackets.Money));
-            yield return Wait(5f);
+            yield return InGame(5f);
         }
 
         /// <summary>Eddie's Thompson: taken in hand with 2, held for a burst, reloaded.</summary>
@@ -106,19 +109,19 @@ namespace Chicago
             Check("Eddie lends the Thompson", game.Rackets.BorrowThompson());
             Danny.Carry(new Gun(GunLoan.Rules()) { Ammo = GunLoan.Loaded, Spare = GunLoan.SpareRounds });
             Keys.Slot = 2;
-            yield return Wait(.6f);
+            yield return InGame(.6f);
             var gun = Danny.Danny.Gun;
             Check("2 takes the Thompson in hand", gun == Danny.Thompson && gun.IsDrawn, gun.Rules.display_name);
             Look(Danny.Pos + new Vector2(0, -300));
             Keys.Fire = true;
             Keys.FirePressed = true;
-            yield return Wait(.3f);
+            yield return InGame(.3f);
             yield return Shot("u003_thompson");
-            yield return Wait(.5f);
+            yield return InGame(.5f);
             Keys.Fire = false;
             Check("held, she fires a burst", gun.Ammo <= GunLoan.Loaded - 5, $"{GunLoan.Loaded - gun.Ammo} rounds, kick {gun.Kick:0.0}");
             Keys.Reload = true;
-            yield return Wait(gun.Rules.reload_time + .5f);
+            yield return InGame(gun.Rules.reload_time + .5f);
             Check("and reloads from the spare sticks", gun.Ammo == GunLoan.Loaded && gun.Spare < GunLoan.SpareRounds, $"{gun.Ammo} + {gun.Spare}");
             Keys.Switch = true;
             yield return Wait(.3f);
@@ -133,10 +136,11 @@ namespace Chicago
             game.Stage(o.Body.Pos + new Vector2(300, 0), 1290, "clear");
             yield return Wait(.5f);
             o = Beat("riverside");
-            game.Crews.Send(DriveBys.Of(Danny.Danny, "Danny"), "a crew");
+            var crew = game.Crews.Send(DriveBys.Of(Danny.Danny, "Danny"), "a crew", 2, Danny.Pos + new Vector2(-500, 0));
             float t = 0;
-            while (!o.Brain.Hunting && t < 40f) { t += .5f; yield return Wait(.5f); }
-            Check("a drive-by brings the police", o.Brain.Hunting, $"{t:0.0} s, {o.Brain.State}");
+            // the gunner fires as the car comes up (the crew's own aim is U002.5's; here: do the police hear a crew's shots)
+            while (!o.Brain.Hunting && t < 30f) { t += .5f; if (t > 2f) crew?.Gunner.Gun.Trigger(); yield return InGame(.5f); }
+            Check("a drive-by brings the police", o.Brain.Hunting, $"{t:0.0} s, {o.Brain.State}; crew {crew?.State}, fired {crew?.Fired}, passes {crew?.Passes}, {(crew == null ? 0 : (crew.Car.Pos - o.Body.Pos).magnitude):0} px from him");
             yield return Shot("u003_driveby_police");
         }
 
@@ -147,7 +151,7 @@ namespace Chicago
             yield return Wait(.4f);
             var owl = game.Rooms.Get("copper_owl");
             game.Talk.With("rourke", owl);
-            yield return Through("job_offer", "job_accept");
+            yield return Through("hello", "job_offer", "job_accept");
             game.Talk.End();
             Check("Rourke's job is taken", game.Rackets.Job.Stage == RourkeJob.Stages.Accepted, game.Rackets.Job.Stage.ToString());
             game.Talk.With("lindqvist", game.Rooms.Get("hardware"));
@@ -165,13 +169,14 @@ namespace Chicago
             game.Talk.With("rourke", owl);
             yield return Through("job_report", "job_truth");
             game.Talk.End();
-            int paid = game.Rackets.Money + game.Rackets.Held - before;
+            // paid now, or owed out of the next envelope when Rourke's purse is empty (the original's RewardOwed)
+            int paid = game.Rackets.Money + game.Rackets.Held - before + game.Rackets.Job.RewardOwed;
             Check("Rourke pays for it", game.Rackets.Job.Stage == RourkeJob.Stages.Reported && paid > 0, $"{Rackets.Dollars(paid)}, {game.Rackets.Job.Verdict}");
             game.Save(2);
             var s = SaveGame.Read(2);
             game.Load(s);
             yield return Wait(.5f);
-            int after = game.Rackets.Money + game.Rackets.Held;
+            int after = game.Rackets.Money + game.Rackets.Held + game.Rackets.Job.RewardOwed;
             game.Talk.With("rourke", owl);
             bool again = game.Talk.Page != null && game.Talk.Page.Choices.Any(c => c.Id == "job_report");
             game.Talk.End();
