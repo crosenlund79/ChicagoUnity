@@ -26,6 +26,20 @@ namespace Chicago
         public Vector2 Pos, Velocity, Move, AimPoint;
         public float Facing, WalkSpeed = 108f, RunSpeed = 190f, Knocked, Alpha = 1f;
         public bool Running, Down, Seated, Touched;
+        /// <summary>
+        /// U004: what the body is doing besides walking, drawn over the baked frames (the baker that would make new frames
+        /// needs Godot): "talk", "drink", "lean", "cheer", "slump", "flinch", "recover", "" - for GestureFor seconds, or
+        /// for as long as it is set when GestureFor is below zero.
+        /// </summary>
+        public string Gesture = "";
+        public float GestureFor;
+        /// <summary>U004: a smoker lights up now and then while standing about (some people do; it is in their seed).</summary>
+        public bool Smoker;
+        /// <summary>Whether this one smokes, if where they are allows it (from the seed).</summary>
+        public bool MightSmoke { get; private set; }
+        Vector2 glanceAt;
+        float glanceFor, gestureTime, build = 1f, tone = 1f, smokeIn = -1f, puff = -1f;
+        SpriteRenderer ember, smoke;
         /// <summary>Out on the street: Ground knows where there is nothing to walk into.</summary>
         public bool OnPavement;
         /// <summary>Hit by a round: where, and which way it flew.</summary>
@@ -65,7 +79,27 @@ namespace Chicago
             shadow.transform.localRotation = Map.Rotation(MapMath.Angle(CityView.ShadowDirection));
             figure = Art.MakeSprite(view, "Figure", painted ? Art.Frame(look, 5, 1, 0) : Art.Frame("people/" + appearance, 10, 16, 0), Vector2.one * 44f, Z.Order(Z.Actor + 1, 2));
             if (withCrate) MakeCrate();
+            Vary(seed);
         }
+
+        /// <summary>The same figure is not the same man: a little taller or shorter, a little paler or ruddier, a smoker or not, always the same for the seed.</summary>
+        void Vary(int seed)
+        {
+            var r = new System.Random(seed ^ 0x5f3759d);
+            build = .95f + (float)r.NextDouble() * .1f;
+            tone = .92f + (float)r.NextDouble() * .12f;
+            MightSmoke = r.NextDouble() < .3;
+            Smoker = false;
+            smokeIn = (float)r.NextDouble() * 20f + 4f;
+            Gesture = "";
+            GestureFor = glanceFor = 0;
+            if (ember != null) ember.enabled = smoke.enabled = false;
+        }
+
+        /// <summary>Turns the head toward something heard or seen (only while standing still: walkers look where they go).</summary>
+        public void Glance(Vector2 at, float seconds = 2.5f) { glanceAt = at; glanceFor = seconds; }
+
+        public void Act(string gesture, float seconds) { Gesture = gesture; GestureFor = seconds; gestureTime = 0; }
 
         void MakeCrate() => crate = Art.MakeSprite(view, "Crate", Art.Whole("props/crate"), Vector2.one * 15f, Z.Order(Z.Actor + 1, 3));
 
@@ -84,6 +118,7 @@ namespace Chicago
             figure.transform.localRotation = Quaternion.identity;
             if (withCrate && crate == null) MakeCrate();
             ShowCrate = withCrate;
+            Vary(seed);
             Revive();
             Active = true;
         }
@@ -134,9 +169,20 @@ namespace Chicago
             {
                 Knocked -= dt;
                 Velocity = Vector2.zero;
+                if (Knocked <= 0) Act("recover", 2.5f);   // U004: up again, unsteady for a moment
                 return;
             }
             if ((AimPoint - Pos).sqrMagnitude > 4f) Facing = MapMath.Angle(AimPoint - Pos);
+            if (glanceFor > 0)
+            {
+                glanceFor -= dt;
+                if (Speed < 8f && Move == Vector2.zero && (glanceAt - Pos).sqrMagnitude > 4f) Facing = MapMath.Angle(glanceAt - Pos);
+            }
+            if (Gesture != "")
+            {
+                gestureTime += dt;
+                if (GestureFor >= 0 && (GestureFor -= dt) <= 0) Gesture = "";
+            }
             Vector2 target = Vector2.ClampMagnitude(Move * Condition.SpeedFactor, 1f) * (Running ? RunSpeed : WalkSpeed);
             Velocity = Vector2.MoveTowards(Velocity, target, (target != Vector2.zero ? 900f : 1300f) * dt);
             Touched = false;
@@ -232,7 +278,10 @@ namespace Chicago
             if (painted) Painted();
             else Baked(lying);
             flash = Mathf.Max(0, flash - Time.deltaTime / .3f);
-            Color rest = Down ? new Color(.6f, .56f, .54f) : Color.white, c = Color.Lerp(rest, new Color(1.7f, .55f, .5f), flash);
+            Color rest = Down ? new Color(.6f, .56f, .54f) : new Color(tone, tone * .99f, tone * .97f), c = Color.Lerp(rest, new Color(1.7f, .55f, .5f), flash);
+            view.localScale = Vector3.one * build;
+            if (!painted && !lying) Gestures(c);
+            else if (ember != null) ember.enabled = smoke.enabled = false;
             c.a = Alpha;
             figure.color = c;
             shadow.color = new Color(1, 1, 1, .85f * Alpha);
@@ -248,6 +297,51 @@ namespace Chicago
                 figure.sortingOrder = lift ? Z.Order(Z.WallGlow, 19) : Z.Order(Z.Actor + 1, 2);
             }
             light.Keep(p + new Vector2(0, lying ? 0 : -16f * Size), new Vector2(36, 50) * Size, 0, .38f * Alpha);
+        }
+
+        /// <summary>U004: gestures and smoking over the baked frames - a sway, a tilt, a hop, a slump; an ember and its smoke.</summary>
+        void Gestures(Color c)
+        {
+            float t = gestureTime, tilt = 0, lift = 0, scale = build;
+            switch (Gesture)
+            {
+                case "talk": tilt = Mathf.Sin(t * 5.3f) * 3.5f + Mathf.Sin(t * 1.7f) * 2f; lift = Mathf.Abs(Mathf.Sin(t * 3.1f)) * .8f; break;
+                case "drink": tilt = Mathf.Sin(t * 1.2f) > .55f ? -9f : 0; break;
+                case "lean": tilt = 7f; break;
+                case "cheer": lift = Mathf.Abs(Mathf.Sin(t * 9f)) * 3.5f * Mathf.Clamp01(1.5f - t * .5f); scale *= 1.03f; break;
+                case "slump": tilt = -4f; scale *= .96f; break;
+                case "flinch": tilt = Mathf.Sin(t * 40f) * 6f * Mathf.Clamp01(1 - t * 2.5f); break;
+                case "recover": tilt = Mathf.Sin(t * 2f) * 5f * Mathf.Clamp01(1 - t * .4f); scale *= .97f + .03f * Mathf.Clamp01(t * .5f); break;
+            }
+            view.localScale = new Vector3(scale, scale, scale);
+            if (tilt != 0 || lift != 0)
+            {
+                figure.transform.localRotation = Quaternion.Euler(0, 0, tilt);
+                figure.transform.localPosition += Map.ToUnity(new Vector2(0, -lift), 0);
+            }
+            // a cigarette: standing about, now and then, a smoker lights up; the ember glows on the draw, the smoke drifts off
+            if (!Smoker) return;
+            bool still = Speed < 8f && !Running && (Gun == null || !Gun.IsDrawn);
+            if (still) smokeIn -= Time.deltaTime; else smokeIn = Mathf.Max(smokeIn, 3f);
+            if (smokeIn <= 0 && puff < 0) { puff = 0; smokeIn = 14f + (float)Rng.NextDouble() * 16f; }
+            if (ember == null)
+            {
+                ember = Art.MakeSprite(view, "Ember", Art.Whole("soft_dot", Art.SoftDot), new Vector2(3.4f, 3.4f), Z.Order(Z.Actor + 1, 4));
+                smoke = Art.MakeSprite(view, "Smoke", Art.Whole("soft_dot", Art.SoftDot), new Vector2(10, 10), Z.Order(Z.Actor + 1, 5));
+            }
+            bool on = puff >= 0 && still;
+            ember.enabled = smoke.enabled = on;
+            if (!on) { if (!still) puff = -1f; return; }
+            puff += Time.deltaTime;
+            Vector2 hand = MapMath.FromAngle(Facing) * 7f + MapMath.FromAngle(Facing + 1.4f) * 5f + new Vector2(0, -12f);
+            float draw = Mathf.Clamp01(Mathf.Sin(puff * 1.3f) * 2f - .8f);
+            ember.transform.localPosition = Map.ToUnity(hand, 0);
+            ember.color = new Color(1f, .45f + draw * .3f, .15f, (.55f + draw * .45f) * c.a);
+            float drift = (puff * .55f) % 1f;
+            smoke.transform.localPosition = Map.ToUnity(hand + new Vector2(drift * 6f, -drift * 16f), 0);
+            smoke.transform.localScale = Vector3.one * (.6f + drift * 1.4f);
+            smoke.color = new Color(.82f, .82f, .86f, .32f * (1 - drift) * c.a);
+            if (puff > 9f) puff = -1f;
         }
 
         void Painted()

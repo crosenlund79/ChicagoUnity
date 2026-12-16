@@ -211,9 +211,30 @@ namespace Chicago
             return true;
         }
 
+        readonly Draw railTalk = new(1932);
+
+        /// <summary>The ball drops with Danny watching from across the room: winners cheer, losers slump, one says so.</summary>
+        void RailReacts(RouletteTable.Event e)
+        {
+            var room = Rooms.Get("gaming_room");
+            foreach (var (id, staked, paid) in e.Others)
+                if (room.People.TryGetValue(id, out var p) && p.Active) p.Act(paid > 0 ? "cheer" : "slump", paid > 0 ? 2.5f : 3.5f);
+            if (railTalk.Float() > .45f) return;
+            var (who, st, pd) = e.Others[railTalk.Range(0, e.Others.Count - 1)];
+            if (!room.People.TryGetValue(who, out var body) || !body.Active || !Patrons.Roster.TryGetValue(who, out var r)) return;
+            hud.Say(body, railTalk.Pick(pd >= st * 8 ? r.BigWin : pd > 0 ? r.Win : r.Lose));
+        }
+
         /// <summary>The regulars at Leo's rail follow the room's schedule (checked now and then).</summary>
         void TickGaming(float dt)
         {
+            // U004: Leo's wheel keeps turning while Danny is in the room and not at it: the rail cheers and groans
+            if (!wheelTable.Open && Rooms.Current?.Data.id == "gaming_room" && !BackRoomShut())
+            {
+                if (wheel.Phase == RouletteTable.Phases.Closed) wheel.BeginNight();
+                foreach (var e in wheel.Advance(dt))
+                    if (e.Kind == "rest" && e.Others != null) RailReacts(e);
+            }
             railCheck -= dt;
             if (railCheck > 0) return;
             railCheck = 2f;

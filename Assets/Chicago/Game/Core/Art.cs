@@ -221,6 +221,21 @@ namespace Chicago
             }
         }
 
+        /// <summary>U004: a soft white dot, to be tinted (an ember, a puff of smoke).</summary>
+        public static Texture2D SoftDot
+        {
+            get
+            {
+                if (softDot != null) return softDot;
+                return softDot = Make("soft_dot", 32, (x, y) =>
+                {
+                    float a = Mathf.Clamp01(1f - new Vector2(x - .5f, y - .5f).magnitude * 2f);
+                    return new Color(1, 1, 1, a * a);
+                });
+            }
+        }
+        static Texture2D softDot;
+
         /// <summary>A car's two headlamp beams on the road: lamps at the left edge, 320 px ahead and across.</summary>
         public static Texture2D Beam
         {

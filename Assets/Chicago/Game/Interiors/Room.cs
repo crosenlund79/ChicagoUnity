@@ -272,13 +272,54 @@ namespace Chicago
             }
         }
 
-        public void Tick(float dt) { foreach (var p in People.Values) p.Tick(dt); }
+        public void Tick(float dt)
+        {
+            foreach (var p in People.Values) p.Tick(dt);
+            Idle(dt);
+        }
+
+        // ------------------------------------------------------------------ U004: idle life
+
+        /// <summary>Who works behind a bar or a counter (they lean on it between customers, and never smoke on the job).</summary>
+        static readonly HashSet<string> Staff = new() { "augie", "gus", "croupier", "pettibone", "sal", "novak", "hrabal", "lindqvist", "chu", "leon", "pratt", "dutch" };
+        readonly Dictionary<Person, float> idleNext = new();
+        float idleClock;
+
+        /// <summary>
+        /// People in a room are not statues: now and then a patron drinks, two at a table talk, the bartender leans on the bar,
+        /// a smoker lights up. Seeded by who they are and the time, a few gestures at a time; never while Danny talks to them.
+        /// </summary>
+        void Idle(float dt)
+        {
+            if (Alpha <= 0) return;
+            idleClock += dt;
+            foreach (var kv in People)
+            {
+                var p = kv.Value;
+                if (!p.Active || p.Down || p.Gesture != "" && p.GestureFor < 0) continue;
+                bool staff = Staff.Contains(kv.Key);
+                p.Smoker = !staff && p.MightSmoke && Data.id is "copper_owl" or "back_room" or "gaming_room" or "union_hall" or "pool_hall" or "poolroom" or "speakeasy";
+                if (!idleNext.TryGetValue(p, out float next)) idleNext[p] = next = idleClock + 1f + (Simulation.Draw.Hash(kv.Key, Data.id) & 0xff) / 40f;
+                if (idleClock < next || p.Gesture != "") continue;
+                int roll = Simulation.Draw.Hash(kv.Key, (int)(idleClock / 7f)) & 0xffff;
+                if (staff) p.Act(roll % 3 == 0 ? "lean" : "", 4f + roll % 5);
+                else if (p.Seated) p.Act(roll % 3 == 0 ? "drink" : roll % 3 == 1 ? "talk" : "", 3f + roll % 4);
+                else p.Act(roll % 4 == 0 ? "drink" : roll % 4 == 1 ? "talk" : "", 2.5f + roll % 3);
+                idleNext[p] = idleClock + 5f + roll % 9;
+            }
+        }
 
         /// <summary>The one being talked to turns to Danny; everyone else minds their own business.</summary>
         public void Face(string id, Vector2? at)
         {
             foreach (var p in Data.people)
-                if (People.TryGetValue(p.id, out var w)) w.AimPoint = p.id == id && at != null ? at.Value : p.pos + MapMath.FromAngle(p.facing) * 50f;
+                if (People.TryGetValue(p.id, out var w))
+                {
+                    w.AimPoint = p.id == id && at != null ? at.Value : p.pos + MapMath.FromAngle(p.facing) * 50f;
+                    // U004: whoever talks with Danny talks with their hands
+                    if (p.id == id && at != null) w.Act("talk", -1f);
+                    else if (w.Gesture == "talk" && w.GestureFor < 0) w.Gesture = "";
+                }
         }
 
         public void ResetPeople()

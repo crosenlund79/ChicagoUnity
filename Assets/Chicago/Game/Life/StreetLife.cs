@@ -429,7 +429,13 @@ namespace Chicago
         /// <summary>A shot: people near run, and drivers close by step on it.</summary>
         public void HearGunshot(Vector2 at)
         {
-            foreach (var p in Everyone()) if (p.Body.Active && !p.Body.Down) p.Brain.Scare(p.Body.Pos, at);
+            foreach (var p in Everyone())
+                if (p.Body.Active && !p.Body.Down)
+                {
+                    p.Brain.Scare(p.Body.Pos, at);
+                    // U004: a start at the sound, and a look toward it
+                    if ((p.Body.Pos - at).sqrMagnitude < 360f * 360f) { p.Body.Act("flinch", .45f); p.Body.Glance(at, 2f); }
+                }
             foreach (var m in Flow.Motors) if (m.Car != null && (m.Car.Pos - at).magnitude < 320f) m.Panic = 3f;
         }
 

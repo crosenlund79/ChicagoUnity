@@ -414,7 +414,8 @@ namespace Chicago
             var img = g.GetComponent<Image>();
             var label = g.GetComponentInChildren<Text>();
             var r = img.rectTransform;
-            r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f);
+            r.anchorMin = r.anchorMax = new Vector2(0, 1);   // from the layout's top-left, as the hover box and the clicks
+            r.pivot = new Vector2(.5f, .5f);
             r.sizeDelta = Vector2.one * size;
             r.anchoredPosition = Flip(Centre(key)) + offset;
             img.color = tint == Color.white ? Felt.ChipColour(cents) : tint;

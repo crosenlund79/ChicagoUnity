@@ -39,14 +39,16 @@ namespace Chicago
                 && HandRank.Describe(HandRank.Score(Cards.ParseAll("Ah 2d 3c 4s 5h 9d Kc"))) == "a straight, five high"
                 && HandRank.Score(Cards.ParseAll("Ah Ad Kc Ks 2h 3d 9c")) > HandRank.Score(Cards.ParseAll("Ah Ad Qc Qs Kh 3d 9c")),
                 HandRank.Describe(HandRank.Score(Cards.ParseAll("Ah 2d 3c 4s 5h 9d Kc"))));
+            int hands = 0, showdowns = 0, sides = 0, net = 0;
+            bool fine = true;
+            for (int nightNo = 1; nightNo <= 12 && fine && hands < 300; nightNo++)
+            {
             var night = new PokerNight();
-            night.BeginNight(3);
+            night.BeginNight(nightNo);
             int money = 1000;
             int before = money + night.PlayersMoney();
             night.SitDown(1000, money);
             money -= 1000;
-            int hands = 0, showdowns = 0, sides = 0;
-            bool fine = true;
             for (int h = 0; h < 300 && night.NextHand(); h++)
             {
                 hands++;
@@ -66,7 +68,10 @@ namespace Chicago
                 if (money + night.PlayersMoney() + night.DannyChips != before) { fine = false; Note($"     hand {hands}: money {money + night.PlayersMoney() + night.DannyChips} != {before}"); break; }
             }
             money += night.Leave();
-            Check("300 hands by the rules: no money made or lost", fine && money + night.PlayersMoney() == before, $"{hands} hands, {showdowns} showdowns, {sides} with side pots, Danny {Rackets.Dollars(money - 1000)}");
+            if (money + night.PlayersMoney() != before) fine = false;
+            net += money - 1000;
+            }
+            Check("many hands by the rules: no money made or lost", fine && hands >= 100, $"{hands} hands, {showdowns} showdowns, {sides} with side pots, Danny {Rackets.Dollars(net)}");
             var wheelRules = new RouletteRules();
             var r = new Roulette(wheelRules);
             bool pays = Roulette.Returns("straight:17", 100, 17) == 3600 && Roulette.Returns("split:17-20", 100, 20) == 1800 && Roulette.Returns("corner:16-17-19-20", 100, 19) == 900
@@ -112,7 +117,12 @@ namespace Chicago
                     yield return Key1(Key.Space);
                     spaces++;
                 }
-                else if (t.Running && t.ToAct == game.Poker.Danny) yield return Key1(t.LegalFor(game.Poker.Danny).Check ? Key.Digit2 : Key.Digit2);
+                else if (t.Running && t.ToAct == game.Poker.Danny)
+                {
+                    // a careful man: checks, calls a small bet, folds to a big one
+                    var l = t.LegalFor(game.Poker.Danny);
+                    yield return Key1(l.Check || l.Call <= 4 * game.Poker.BigBlind ? Key.Digit2 : Key.Digit1);
+                }
                 else yield return Wait(.3f);
             }
             Check("every card player's action waits for Space", gated && heldBeats > 3, $"{heldBeats} beats held, {spaces} presses, {game.Poker.Record.Hands - hands} hands");

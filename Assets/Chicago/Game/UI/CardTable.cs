@@ -342,7 +342,7 @@ namespace Chicago
             history.Clear();
             history.Add($"Hand {night.Record.Hands}. {t.Seats[t.Button].Name} deals.");
             foreach (var e in t.Events.Where(e => e.What is "small blind" or "big blind"))
-                history.Add($"{Who(t, e.Seat)} posts the {e.What}, {Felt.Short(e.Amount)}.");
+                history.Add($"{Who(t, e.Seat)} {(t.Seats[e.Seat].Id == "danny" ? "post" : "posts")} the {e.What}, {Felt.Short(e.Amount)}.");
             var late = t.Seats.FirstOrDefault(s => s.Joined && !s.Out);
             if (late != null)
             {
@@ -372,7 +372,7 @@ namespace Chicago
             int before = t.Events.Count;
             if (!night.DannyActs(kind, to)) return;
             var mine = t.Events.Skip(before).FirstOrDefault(e => e.Seat == night.Danny && e.What is "fold" or "check" or "call" or "bet" or "raise");
-            if (mine != null) history.Add("You: " + PokerPacing.ActionBeat(t, mine).Text.ToLowerInvariant().Replace("all in", "all in"));
+            if (mine != null) history.Add("You: " + PokerPacing.ActionBeat(t, mine).Text.ToLowerInvariant());
             if (kind is "call" or "bet" or "raise" or "all_in") Sound?.Invoke("poker/chips", -4f);
             if (kind == "fold")
             {
@@ -540,7 +540,7 @@ namespace Chicago
             else button.gameObject.SetActive(false);
             int inPot = t.Running ? t.PotTotal() : 0;
             var pots = t.Running ? t.Pots() : new List<Holdem.Pot>();
-            pot.text = !t.Running ? "" : pots.Count > 1 ? $"Pot {Rackets.Dollars(inPot)}   ({string.Join(", ", pots.Skip(1).Select((x, i) => $"side pot {Rackets.Dollars(x.Amount)}"))})" : $"Pot {Rackets.Dollars(inPot)}";
+            pot.text = !t.Running ? "" : pots.Count > 1 && t.Seats.Any(s => s.AllIn && s.InHand) ? $"Pot {Rackets.Dollars(inPot)}   ({string.Join(", ", pots.Skip(1).Select((x, i) => $"side pot {Rackets.Dollars(x.Amount)}"))})" : $"Pot {Rackets.Dollars(inPot)}";
 
             banner.text = beat == null ? (t.Running && t.ToAct == night.Danny ? "Your turn." : "") : beat.Kind == "action" ? $"{beat.Name}  -  {beat.Text}" : beat.Kind == "silence" ? "..." : beat.Text;
             banner.color = beat?.Kind == "result" ? Felt.Gold : UiKit.Cream;
