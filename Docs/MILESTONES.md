@@ -6,7 +6,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 ## Current
 
 ### U003 - The Underworld
-- Status: Approved (2026-12-16), branch `claude/chicago-unity-u003-underworld` from `claude/chicago-unity-u0025-streets`
+- Status: Delivered (2026-12-16), branch `claude/chicago-unity-u003-underworld` from `claude/chicago-unity-u0025-streets`
 - Scope: police and witnesses (beat cops, sight and sound, delayed reports, heat, pursuit, search, escape, arrest,
   bribery) across the five districts; car theft and carjacking; Eddie's Thompson; NPC reactions; the mission framework
   and Rourke's Lindqvist job (Lefty Moran) first, then Rosie's cafe, Freight Doesn't Walk, Dutch's crate and the Bijou
@@ -36,3 +36,4 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 | U001.5 | The whole ward lives in the background | Delivered | - | 2026-12-13 | commit 8a476a1 |
 | U002 | The whole city, five connected districts | Delivered | - | 2026-12-14 | commit bbe0fca, branch `claude/chicago-unity-u002-full-city` |
 | U002.5 | Streets of Chicago: wide streets, larger cars, car damage, drive-bys, crime record | Delivered | - | 2026-12-16 | branch `claude/chicago-unity-u0025-streets`; 0° character bakes not done (see ROADMAP) |
+| U003 | The Underworld: police, arrests, the Thompson, car theft, six missions, the Journal | Delivered | - | 2026-12-16 | branch `claude/chicago-unity-u003-underworld`, pre-release `u003`; performance not measured (screen locked) |

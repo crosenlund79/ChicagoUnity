@@ -3,6 +3,45 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U003: The Underworld
+
+Faithful where the original has it: the police force, the beat cops' brains and corruption, Rourke's Lindqvist job and
+Lefty Moran, the fistfight, Eddie's Thompson, Rosie's cafe, Freight Doesn't Walk, Dutch's crate, the Bijou's reel,
+After the Last Song, the casebook. New to the port where it had none, as design decisions:
+
+- **Police.** One beat copper per district (Duffy, Kearney, Sobieski, Whitlock, Hagan) on the original's beats and
+  posts, with its OfficerBrain (patrol, alerted, chase, search, return), sight (further by day, never through walls or
+  doors) and hearing, the "!" and "?" over his cap, the whistle, his moods and posts spoken with the original's
+  recordings. He knows only what he sees, hears or is told, never where Danny is by magic. Armed only after he has seen
+  violence; then the original's marksman rules. Corruption as the original's: a dinner or a weekly arrangement, the
+  honest one refuses, hidden heat cools by night.
+- **New: witnesses and reports.** Every U002.5 incident with witnesses is reported after 12 to 30 seconds to the nearest
+  district copper (the place, not Danny), unless he has been paid to look away; serious ones warm the precinct.
+- **New: the squad car.** With the precinct warm, a reported shooting brings one car with two men (never more than one
+  car, and not again for two minutes) to the place. It chases Danny's car while it sees it, then the men search on foot.
+- **New: chases cross district lines.** An officer who loses sight for 12 s searches where he is, then goes back.
+- **New: arrests.** A copper who knows Danny and gets a hand on him (on foot, gun away) arrests him. Go quietly (a night
+  in the cells, a $10 fine, the Thompson and the rye taken, Rourke hears of it, the precinct cools), offer $10, or twist
+  free and run (Esc does the same). The original had no arrests.
+- **Wanted line** under the clock: the police are looking / a copper is after you / armed police are after you.
+- **Danny down** (the original's): he comes to on Doc Pettibone's table an hour later, $5 lighter; the police stand down.
+- **Cars.** A parked car taken the first time is a theft: witnesses shout, a copper who saw it comes, the precinct
+  hears. E at a street car that is stopped or crawling pulls the driver out (carjacking); he runs for the police.
+  Danny's car running somebody down in front of a copper brings him. Drive-bys and wrecks reach the police through the
+  incident record; a crew's shots bring the nearest copper to look.
+- **Eddie's Thompson** (the original's loan: $5 down, $4 back, 20 in the stick, 40 spare): 2 takes it in hand, Tab
+  switches guns, hold to fire, it climbs (recoil), R reloads; its own figure, sound and casebook sheet. Not from a car.
+- **Missions.** Rourke's Lindqvist job with Lefty Moran on his corner: talk, deal, threat, a fistfight on the original's
+  dial, or the gun; report and reward, paid once (owed from the next envelope if Rourke's purse is short). Rosie's cafe;
+  Freight Doesn't Walk; Dutch's crate and the Bijou's reel (ambient: they resolve without Danny); After the Last Song.
+  All the original's words; every reward needs a state change first, so no reload or repeated answer pays twice.
+- **Journal (J):** the casebook (active, available, completed; the original's sheets word for word), the people and what
+  they remember of Danny, and the notebook (the police, arrangements, fines, the talk going round). F follows a case:
+  it shows on the HUD, on the minimap (at the rim when off it) and on the city map.
+- **Recorded lines.** 72 new lines for the job, Eddie's Thompson and the coppers (see `Docs/AUDIO.md`).
+- **Saves.** All of the above is saved: heat, arrangements, jobs, rewards, memories, rumours, loans and their rounds,
+  thefts, missions, the followed case, and a chase under way. U002.5 saves load with all of it unstarted.
+
 ## U002.5: Streets of Chicago (Morten's feedback)
 
 Better, not only faithful: these depart from the original on purpose. `-narrow` on the command line starts the game with
@@ -33,9 +72,9 @@ the original's street widths and car sizes, for comparison.
 - **Pavements.** People keep to the right; queues at open doors in the evening, vendors and smokers at the kerb, more
   groups standing about, standing people against the wall so the middle stays free.
 
-## Feature parity after U002 (the whole city)
+## Feature parity after U003
 
-| Area | Godot | Unity U002 |
+| Area | Godot | Unity |
 |---|---|---|
 | Five districts in one connected world | yes, streamed | yes, streamed, no loading screens |
 | Streets, buildings, alleys, bridges, river, props, signs, collisions | yes | same geometry and art |
@@ -45,22 +84,22 @@ the original's street widths and car sizes, for comparison.
 | Driving | `CarModel`, 8 vehicles | same model |
 | Parked cars in every district | yes | yes |
 | Traffic, also between districts; crowd by place and hour | yes | same tables; people also walk across the borders |
-| Combat | .45 and Thompson | .45 |
+| Combat | .45 and Thompson | .45 and Thompson (U003) |
 | Hand-made rooms | all | all |
 | Ordinary rooms behind the doors, with opening hours, light switches, stairs | yes | yes |
-| Talk | everybody | everybody in the rooms, plus Dutch and Feeney on the street; no mission or rumour lines |
+| Talk | everybody | everybody, with the missions' and the police's lines; nobody passes rumours on in talk yet |
 | Rye trade, Rourke's cut, protection | yes | yes |
 | Food, coffee, lodging talk and small purchases in the new districts | yes | yes |
 | Sleep, clock, weather | yes | yes |
 | City map (M): pan, zoom, districts, markers, Danny | yes | yes |
 | Save / load, menus, options | yes | 3 slots and an autosave; U001.5 saves still load |
 | Car damage in layers, smoke, fire | yes | yes since U002.5 (layered sedan; other cars smoke and darken) |
-| Thompson and other weapons | yes | **no** |
+| Thompson | yes | yes (U003); no other weapons in either |
 | Gambling tables and slot machines | playable | **no**: furniture and people only |
 | Doctor's and vet's treatment, wounds screen (C) | yes | **no** |
-| Police, wanted level, arrests, envelopes for the law | yes | **no** |
-| Missions, rumours, leads | yes | **no** |
-| Taxi, delivery and freight work | yes | **no** |
+| Police, witnesses, corruption | yes | yes (U003), plus reports from the incident record, a squad car, arrests and a wanted line |
+| Missions, casebook, rumours | yes | the six missions and errands and the Journal (J); rumours reach Rourke and memories, not yet spoken |
+| Delivery and freight work | yes | yes (U003: Dutch's crate, the Bijou's reel, the freight job). Taxi work does not exist in the original |
 
 ## Known issues
 
@@ -68,15 +107,17 @@ the original's street widths and car sizes, for comparison.
 - On Marlowe Avenue west of Halloran Avenue cars now and then wait for several seconds before they go on (U002;
   see the U002.5 report for the wide streets).
 - U002.5: the characters are still the original's 10° bakes; true 0° overhead bakes need the Godot baker (BACKLOG).
+- U003: the squad car's men and the cafe's emergency vehicles have no faces of their own; the emergency vehicles slide
+  in as pictures without crews. The cafe film is captions over the film bars, without the original's camera moves.
+- U003: frame rates in busy scenes were not measured: the screen was locked for the whole session, and a locked screen
+  runs builds at about 3 fps.
 
 Purchased Asset Store packages never go into this repository while it is public; `.gitignore` names the two that were tried.
 
 ## Next, in order (proposed)
 
-1. **U003** Whatever the U002.5 playtest turns up, then police: patrols, witnesses (the incident record), wanted level,
-   pursuit, arrest; the Thompson.
-2. **U004** Missions, rumours and contacts; taxi, delivery and freight work.
-3. **U005** Gambling tables, treatment and the condition screen, the remaining room interactions.
+1. **U004** Whatever the U003 playtest turns up; Lefty's speedster; rumours told in talk.
+2. **U005** Gambling tables, treatment and the condition screen, the remaining room interactions.
 
 ## Building and checking
 
