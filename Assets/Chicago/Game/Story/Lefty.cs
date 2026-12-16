@@ -107,6 +107,12 @@ namespace Chicago
         string name;
 
         public bool Going => fight != null;
+        /// <summary>U004: the screen shakes with a blow (by how hard).</summary>
+        public Action<float> Shake;
+        /// <summary>U004: a fight is going on here: onlookers turn to watch, and react to the blows.</summary>
+        public Action<Vector2, string> Commotion;
+        string lastPhase = "";
+        float telegraph;
 
         public FightDial(Transform canvas, Sounds sounds)
         {
@@ -141,7 +147,18 @@ namespace Chicago
             fight = new FistFight(1932 + (int)(Time.time * 10f), bonus, pace);
             root.gameObject.SetActive(true);
             title.text = "A FIGHT WITH " + name.ToUpperInvariant();
+            lastPhase = "";
             Show("");
+            Commotion?.Invoke(other.Pos, "start");
+        }
+
+        static string Pick(int i, params string[] lines) => lines[i % lines.Length];
+
+        /// <summary>A blow lands: the man it lands on rocks back a step.</summary>
+        static void Knock(Person hit, Person from, float by)
+        {
+            hit.Act("flinch", .5f);
+            hit.Place(hit.Pos + (hit.Pos - from.Pos).normalized * by, hit.Facing);
         }
 
         void Show(string what)
@@ -156,16 +173,55 @@ namespace Chicago
             other.AimPoint = danny.Pos;
             string e = press ? fight.Press() : "";
             if (e == "") e = fight.Update(dt);
+            // U004: the telegraph - while the needle waits, the other man shows what is coming
+            string phase = fight.Phase + ":" + fight.Index;
+            if (phase != lastPhase && fight.Phase == FistFight.Phases.LeadIn)
+            {
+                bool his = !fight.Attacking;
+                Show(his ? Pick(fight.Index, "He drops his shoulder - a right hand coming.", "He winds up. Get your guard up.", "He sets his feet. Here it comes.")
+                         : Pick(fight.Index, "His guard drops. An opening.", "He's open on the left.", "He's breathing hard. Now."));
+                if (his) other.Act("lean", .6f); else danny.Act("lean", .4f);
+            }
+            lastPhase = phase;
             switch (e)
             {
-                case "hit": sounds.PlayAt("fight/punch_landed", other.Pos, -2f, 1f, 900f); Show(fight.Index % 2 == 0 ? "You land one!" : "You block him."); break;
-                case "miss": sounds.PlayAt("fight/punch_taken", danny.Pos, -2f, 1f, 900f); Show(fight.Index % 2 == 0 ? "He slips it - and hits back." : "He catches you."); break;
+                case "hit":
+                    if (fight.Attacking)
+                    {
+                        sounds.PlayAt("fight/punch_landed", other.Pos, -2f, 1f, 900f);
+                        Show(Pick(fight.Index, "You land one!", "A hook to the jaw - he staggers.", "Right on the button!"));
+                        Knock(other, danny, 7f);
+                        Shake?.Invoke(2.5f);
+                        Commotion?.Invoke(other.Pos, "blow");
+                    }
+                    else
+                    {
+                        bool slip = (fight.Index / 2) % 2 == 1;
+                        sounds.PlayAt(sounds.Clip("fight/block") != null && !slip ? "fight/block" : "fight/punch_taken", danny.Pos, slip ? -14f : -8f, slip ? 1.5f : 1.25f, 900f);
+                        Show(slip ? "You slip it - his fist finds air." : "You block him.");
+                        danny.Act(slip ? "flinch" : "lean", .4f);
+                        if (slip) danny.Place(danny.Pos + MapMath.FromAngle(MapMath.Angle(danny.Pos - other.Pos) + 1.4f) * 6f, danny.Facing);
+                    }
+                    break;
+                case "miss":
+                    sounds.PlayAt("fight/punch_taken", danny.Pos, -2f, 1f, 900f);
+                    Show(fight.Attacking ? "He slips it - and hits back." : Pick(fight.Index, "He catches you.", "That one rattles your teeth.", "You stagger back."));
+                    Knock(danny, other, 8f);
+                    Shake?.Invoke(4f);
+                    Commotion?.Invoke(danny.Pos, "blow");
+                    break;
                 case "over":
                     bool won = fight.Won;
                     FistFight.Bruise(danny.Condition, fight.Results, won, true);
                     FistFight.Bruise(other.Condition, fight.Results, won, false);
                     root.gameObject.SetActive(false);
                     fight = null;
+                    // the knockdown: the loser goes down for a moment and gets up unsteady (Person.Tick)
+                    var loser = won ? other : danny;
+                    if (!loser.Down) { loser.Knocked = won ? 2.6f : 1.8f; sounds.PlayAt(sounds.Clip("fight/fall") != null ? "fight/fall" : "fight/punch_landed", loser.Pos, -4f, .7f, 900f); }
+                    (won ? danny : other).Act("cheer", 1.2f);
+                    Shake?.Invoke(5f);
+                    Commotion?.Invoke(loser.Pos, won ? "won" : "lost");
                     done?.Invoke(won);
                     return;
             }

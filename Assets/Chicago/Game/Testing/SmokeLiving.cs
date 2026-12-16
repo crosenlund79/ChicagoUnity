@@ -26,6 +26,7 @@ namespace Chicago
             yield return Doctor();
             yield return Nightlife();
             yield return CityTalk();
+            yield return Speedster();
             yield return LivingExtras();
             InputSystem.RemoveDevice(keys);
             InputSystem.RemoveDevice(mouse);
@@ -129,6 +130,27 @@ namespace Chicago
             yield return Wait(.4f);
             Check("E talks to the flower seller, a dime buys a carnation", talking && game.Rackets.Money == money - 10 && game.Rackets.Scenes["flowers"].Outcome == "carnation", Rackets.Dollars(game.Rackets.Money));
             game.Talk.End();
+        }
+
+        /// <summary>Lefty sees Danny take his speedster: a grudge, a casebook line; brought back to the kerb, it is squared.</summary>
+        IEnumerator Speedster()
+        {
+            var car = game.Parked.Find(c => c.Owner == "lefty");
+            game.Stage(game.Lefty.Corner + new Vector2(60, 0), 21 * 60, "clear");
+            yield return Wait(1f);
+            car = game.Parked.Find(c => c.Owner == "lefty");
+            Vector2 kerb = car.Pos;
+            Danny.Danny.Place(car.Pos + new Vector2(0, -40), 0);
+            yield return Wait(.3f);
+            Danny.Enter(car);
+            yield return Wait(1.5f);
+            var m = game.Rackets.LeftyCar;
+            Check("Lefty sees Danny take his car", m.Knows == "danny" && m.Grudge && game.Lefty.Brain.Grudge, $"{m.Knows}/{m.How}");
+            yield return Shot("u004_speedster");
+            Danny.StepOut(kerb + new Vector2(0, -60), 0);
+            car.Place(kerb, car.Heading);
+            yield return Wait(.8f);
+            Check("back at the kerb, the grudge is squared", !m.Grudge && m.Returned, $"{m.Knows} returned {m.Returned}");
         }
 
         IEnumerator Key1(Key k) { yield return Type(.08f, k); }

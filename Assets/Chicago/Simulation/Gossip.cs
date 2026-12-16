@@ -76,6 +76,8 @@ namespace Chicago.Simulation
                 case "job_lost": return heard + "Lefty Moran gave somebody a hiding outside Doyle's. He's walking tall about it.";
                 case "job_returned": return heard + "old Lindqvist got his money back. He's telling everybody who'll listen.";
                 case "job_still": return heard + "Lindqvist's still short. Somebody said they'd fix it, and here we are.";
+                case "lefty_car": return heard + (distance == 0 ? "some punk took my car. I know who. You know who." : "Lefty Moran's telling everybody you took his speedster. He's carrying iron about it.");
+                case "lefty_car_back": return heard + "Lefty's speedster turned up back at his kerb. He's quieter about it now.";
                 case "cards_won": return heard + $"you cleaned out the back room. {Grown(i.Text, i.Cents)}, off Red and Irv and the rest." + (distance >= 1 ? " Red's telling it like you cheated." : "");
                 case "cards_lost": return heard + $"you left {Grown(i.Text, i.Cents)} on the card table upstairs." + (distance >= 1 ? " Red's been buying rounds with it." : "");
             }

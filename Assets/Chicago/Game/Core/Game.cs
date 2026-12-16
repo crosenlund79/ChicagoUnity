@@ -144,7 +144,7 @@ namespace Chicago
             Player.GunDid += e => { if (e is GunEvent.Reload) sounds.Play("weapons/pistol_reload", -4f); };
             Life.Said += hud.Say;
             Life.Delivered += p => sounds.PlayAt("places/crate_down", p, -10f, 1f, 700f);
-            gunfire.Shot += (at, reach) => { Life.HearGunshot(at); Rooms.At(at)?.Life?.Startle(); View.Shake(Mathf.Lerp(3f, .5f, Mathf.Clamp01(((at - Player.Pos).magnitude - 200f) / 600f))); };
+            gunfire.Shot += (at, reach) => { Life.HearGunshot(at); Rooms.At(at)?.Life?.Startle(); Onlookers(at, "shot"); View.Shake(Mathf.Lerp(3f, .5f, Mathf.Clamp01(((at - Player.Pos).magnitude - 200f) / 600f))); };
             // the record: who fired, what was hit, who saw it, what came of it
             Incidents.Clock = () => Clock.Minute;
             Incidents.DistrictAt = p => whole.At(p).name;
@@ -157,7 +157,7 @@ namespace Chicago
                 // Danny kills somebody in the street: before long their friends come for him in a car (once in a while, not every time)
                 if (shooter == Player.Danny && what is Person p && p.Down && p != Player.Danny && Rooms.Current == null && answer < 0 && Time.time - answered > 240f) answer = Time.time + 45f;
             };
-            Life.Wrecked += c => Incidents.Wrecked(c, c.Occupant);
+            Life.Wrecked += c => { Incidents.Wrecked(c, c.Occupant); Onlookers(c.Pos, "crash"); };
             Crews.Did += (c, what) =>
             {
                 Debug.Log($"[crew] {c.Name}: {what}");
@@ -538,7 +538,7 @@ namespace Chicago
             }
             Crews.Tick(dt, Player.Pos);
             TickLaw(dt, playing);
-            if (playing) TickGaming(dt);
+            if (playing) { TickGaming(dt); TickSpeedster(dt); }
             TickCity(dt, playing);
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);

@@ -248,6 +248,39 @@ namespace Chicago
             return "";
         }
 
+        static readonly Dictionary<string, string[]> Shouts = new()
+        {
+            ["start"] = new[] { "Fight! Fight!", "Hey! Somebody get a cop!", "Go on, give it to him!" },
+            ["blow"] = new[] { "Ooh!", "Right in the kisser!", "Hit him back!" },
+            ["won"] = new[] { "That's the stuff!", "Out cold. Somebody get him some water.", "Show's over, folks." },
+            ["lost"] = new[] { "Down he goes!", "He's had it.", "Somebody get a doctor." },
+            ["shot"] = new[] { "Get down!", "Somebody's shooting!", "Get inside!" },
+            ["crash"] = new[] { "Did you see that?", "Somebody call an ambulance!", "Lord, look at that car." },
+            ["arrest"] = new[] { "They got him!", "What'd he do?", "Serves him right, I bet." },
+        };
+        float shoutedAt;
+
+        /// <summary>U004: something happens in the street: those near turn to look; now and then one of them says so.</summary>
+        void Onlookers(Vector2 at, string what)
+        {
+            Person shouter = null;
+            float best = float.MaxValue;
+            foreach (var p in Life.Everyone())
+            {
+                var b = p.Body;
+                if (!b.Active || b.Down) continue;
+                float d = (b.Pos - at).magnitude;
+                if (d > 460f) continue;
+                b.Glance(at, what == "start" ? 8f : 4f);
+                if (what is "won" or "lost" && (b.Seed() & 3) == 0) b.Act(what == "won" ? "cheer" : "slump", 1.5f);
+                else if (what is "blow" or "shot" or "crash" && d < 260f) b.Act("flinch", .4f);
+                if (d > 60f && d < best) { best = d; shouter = b; }
+            }
+            if (shouter == null || Time.time - shoutedAt < 2.5f || !Shouts.TryGetValue(what, out var lines)) return;
+            shoutedAt = Time.time;
+            hud.Say(shouter, lines[Random.Range(0, lines.Length)]);
+        }
+
         Stand NearStand() => stands.FirstOrDefault(s => (s.Pos - Player.Pos).magnitude < 52f);
 
         void DrawCity()

@@ -99,6 +99,9 @@ namespace Chicago
         /// <summary>Turns the head toward something heard or seen (only while standing still: walkers look where they go).</summary>
         public void Glance(Vector2 at, float seconds = 2.5f) { glanceAt = at; glanceFor = seconds; }
 
+        /// <summary>A number of this body's own, for little choices about it (stable while it is worn).</summary>
+        public int Seed() => Rng.GetHashCode() ^ Worn;
+
         public void Act(string gesture, float seconds) { Gesture = gesture; GestureFor = seconds; gestureTime = 0; }
 
         void MakeCrate() => crate = Art.MakeSprite(view, "Crate", Art.Whole("props/crate"), Vector2.one * 15f, Z.Order(Z.Actor + 1, 3));

@@ -214,6 +214,8 @@ namespace Chicago.Simulation
         public Dictionary<string, List<int>> GossipTold = new();
         /// <summary>U004: the night Danny last bought the paper (-1 never).</summary>
         public int PaperNight = -1;
+        /// <summary>U004: what Lefty Moran knows about his speedster.</summary>
+        public LeftysCar LeftyCar = new();
         /// <summary>U004: the street scenes Danny has been in, and how each came out (id -> night, outcome), so a reward is paid once and a scene keeps its distance.</summary>
         public Dictionary<string, SceneRecord> Scenes = new();
         public class SceneRecord { public int Night, Times; public string Outcome = ""; }

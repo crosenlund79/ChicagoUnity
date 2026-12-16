@@ -349,6 +349,7 @@ namespace Chicago
             FreightCase(into);
             CrateCase(into);
             ReelCase(into);
+            SpeedsterCase(into);
             ErrandHistory(into);
         }
 

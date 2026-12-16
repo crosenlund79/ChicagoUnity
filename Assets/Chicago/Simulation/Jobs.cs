@@ -504,3 +504,47 @@ namespace Chicago.Simulation
         public static string Answer(string id) => Answers.TryGetValue(id, out var a) ? a : id;
     }
 }
+
+namespace Chicago.Simulation
+{
+    /// <summary>
+    /// U004: Lefty Moran's speedster (the original's LeftysCar, M015), pure and saved: what Lefty knows about his car.
+    /// "" nothing wrong; "gone" it's not at his kerb and he doesn't know who; "danny" he knows Danny took it (how: saw him
+    /// take it, saw him driving it, or heard it from a copper). A grudge lasts until the car is back at the kerb.
+    /// </summary>
+    public class LeftysCar
+    {
+        public string Knows = "", How = "";
+        public int Since = -1;
+        public bool Returned, Word;
+
+        public bool LearnGone(int night)
+        {
+            if (Knows != "") return false;
+            Knows = "gone";
+            Since = night;
+            return true;
+        }
+
+        public bool LearnDanny(string how, int night)
+        {
+            if (Knows == "danny" && !Returned) return false;
+            Knows = "danny";
+            How = how;
+            Since = night;
+            Returned = false;
+            return true;
+        }
+
+        /// <summary>The car is at his kerb again. True when it squares a grudge.</summary>
+        public bool BringBack()
+        {
+            if (Knows == "gone") { Knows = ""; return false; }
+            if (Knows != "danny" || Returned) return false;
+            Returned = true;
+            return true;
+        }
+
+        public bool Grudge => Knows == "danny" && !Returned;
+    }
+}

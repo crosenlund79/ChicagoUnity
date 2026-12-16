@@ -66,6 +66,7 @@ namespace Chicago
         {
             CloseTables();
             ResetCity();
+            ApplyGrudge();
             Rackets.Gambling ??= new Gambling();
             Poker.Record = Rackets.Gambling.Poker ??= new PokerRecord();
             Poker.BeginNight(Rackets.Night);
@@ -86,6 +87,7 @@ namespace Chicago
         {
             CloseTables();
             ResetCity();
+            NewNightSpeedster();
             Poker.BeginNight(Rackets.Night);
             cardTable.Talk.NewNight();
             wheel.BeginNight();

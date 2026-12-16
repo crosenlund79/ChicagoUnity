@@ -46,6 +46,8 @@ namespace Chicago.Simulation
         public bool InZone => Needle >= ZoneStart && Needle <= ZoneStart + Zone;
         public int Wins => Results.FindAll(r => r).Count;
         public bool Over => Phase == Phases.Over;
+        /// <summary>U004: whose exchange this is - Danny throws on the even ones, defends on the odd.</summary>
+        public bool Attacking => Index % 2 == 0;
         public bool Won => Wins >= WinsNeeded;
 
         /// <summary>Space pressed: "hit", "miss" or "".</summary>
@@ -69,7 +71,8 @@ namespace Chicago.Simulation
                     if (timer <= 0)
                     {
                         Index++;
-                        if (Index >= Checks) { Phase = Phases.Over; return "over"; }
+                        // U004: over once it is decided (three for one man), so three to five exchanges
+                        if (Index >= Checks || Wins >= WinsNeeded || Results.Count - Wins >= Checks - WinsNeeded + 1) { Phase = Phases.Over; return "over"; }
                         Prepare();
                         return "next";
                     }

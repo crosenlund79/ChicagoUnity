@@ -30,7 +30,7 @@ namespace Chicago
 
         void WireLaw()
         {
-            fightDial = new FightDial(hud.Canvas.transform, sounds);
+            fightDial = new FightDial(hud.Canvas.transform, sounds) { Shake = s => View.Shake(s), Commotion = Onlookers };
             MakeJournal();
             Police.Rackets = () => Rackets;
             Police.DannyIndoors = () => Rooms.Current != null;
@@ -270,6 +270,7 @@ namespace Chicago
             if (Talk.Going || Player.Danny.Down || fightDial.Going || !Player.OnFoot || collaring != null) return;
             collaring = o;
             Player.Holster();
+            Onlookers(Player.Pos, "arrest");
             Talk.With("arrest:" + o.District, null);
         }
 
