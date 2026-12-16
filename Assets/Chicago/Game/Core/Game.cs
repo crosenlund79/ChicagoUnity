@@ -543,6 +543,7 @@ namespace Chicago
         {
             if (!Scripted) Controls.Sample();
             LawKeys();
+            if (JournalKeys()) { Controls.Clear(); return; }
             if (Mode == Modes.Map)
             {
                 var mouse = UnityEngine.InputSystem.Mouse.current;

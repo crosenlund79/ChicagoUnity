@@ -206,6 +206,8 @@ namespace Chicago.Simulation
         public Rumours Rumours = new();
         public GunLoan Loan = new();
         public CarThefts Thefts = new();
+        /// <summary>U003: the cafe job, Leon's freight, Dutch's crate and the Bijou's reel, the Bird's last song.</summary>
+        public Missions Missions = new();
         public int DoctorFees, Fines, Skimmed, Arrests;
         public const int CollapseFee = 500, Fine = 1000;
 

@@ -1,0 +1,613 @@
+{
+ "model": "eleven_multilingual_v2",
+ "lines": [
+  {
+   "file": "voice/job/rourke_somebody_s_been_collecting_at_lindqvist_s_hardwa",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Somebody's been collecting at Lindqvist's hardware store. Not my collector. Not my say-so. Find out who, and stop it.",
+   "text": "Somebody's been collecting at Lindqvist's hardware store. Not my collector. Not my say-so. Find out who, and stop it.",
+   "tone": "leaning in, low"
+  },
+  {
+   "file": "voice/job/rourke_good_start_with_the_swede_he_s_scared_but_he_tal",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Good. Start with the Swede - he's scared, but he talks. Settle it quiet if you can, Dimes. Loud if you have to.",
+   "text": "Good. Start with the Swede - he's scared, but he talks. Settle it quiet if you can, Dimes. Loud if you have to.",
+   "tone": "sitting back, satisfied"
+  },
+  {
+   "file": "voice/job/rourke_a_night_or_two_don_t_make_me_ask_a_third_time",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "A night or two. Don't make me ask a third time.",
+   "text": "A night or two. Don't make me ask a third time.",
+   "tone": "drumming his fingers"
+  },
+  {
+   "file": "voice/job/rourke_you_re_making_a_habit_of_later_dimes_last_chance",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "You're making a habit of 'later', Dimes. Last chance.",
+   "text": "You're making a habit of 'later', Dimes. Last chance.",
+   "tone": "flat"
+  },
+  {
+   "file": "voice/job/rourke_then_i_ll_find_somebody_who_wants_the_work_go_on",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Then I'll find somebody who wants the work. Go on. Earn your end some other way.",
+   "text": "Then I'll find somebody who wants the work. Go on. Earn your end some other way.",
+   "tone": "cold, then a shrug"
+  },
+  {
+   "file": "voice/job/rourke_forget_it_i_gave_the_lindqvist_business_to_someb",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Forget it. I gave the Lindqvist business to somebody who shows up.",
+   "text": "Forget it. I gave the Lindqvist business to somebody who shows up.",
+   "tone": "not looking up"
+  },
+  {
+   "file": "voice/job/rourke_some_north_side_punk_was_squeezing_the_swede_som",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Some North Side punk was squeezing the Swede. Somebody left him on Pruitt Street for the Morgue. Saves me a job.",
+   "text": "Some North Side punk was squeezing the Swede. Somebody left him on Pruitt Street for the Morgue. Saves me a job.",
+   "tone": "dry"
+  },
+  {
+   "file": "voice/job/rourke_well_is_the_swede_still_paying_somebody_who_isn",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Well? Is the Swede still paying somebody who isn't me?",
+   "text": "Well? Is the Swede still paying somebody who isn't me?",
+   "tone": "impatient"
+  },
+  {
+   "file": "voice/job/rourke_he_keeps_what_he_took_and_walks_fine_talk_s_chea",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "He keeps what he took, and walks? ... Fine. Talk's cheaper than a funeral. Next time I want my money back.",
+   "text": "He keeps what he took, and walks? ... Fine. Talk's cheaper than a funeral. Next time I want my money back.",
+   "tone": "sour, then a shrug"
+  },
+  {
+   "file": "voice/job/rourke_folded_did_he_good_let_the_north_side_know_whose",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Folded, did he? Good. Let the North Side know whose ward this is.",
+   "text": "Folded, did he? Good. Let the North Side know whose ward this is.",
+   "tone": "pleased"
+  },
+  {
+   "file": "voice/job/rourke_with_your_fists_like_the_old_days_i_like_that",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "With your fists? Like the old days. I like that.",
+   "text": "With your fists? Like the old days. I like that.",
+   "tone": "a slow grin"
+  },
+  {
+   "file": "voice/job/rourke_i_said_settle_it_dimes_a_dead_north_side_man_bri",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "I said settle it, Dimes. A dead North Side man brings more North Side men. ... Still. It's settled.",
+   "text": "I said settle it, Dimes. A dead North Side man brings more North Side men. ... Still. It's settled.",
+   "tone": "quietly"
+  },
+  {
+   "file": "voice/job/rourke_and_you_brought_me_my_money_that_s_the_kind_of_t",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "And you brought me my money. That's the kind of thing I remember.",
+   "text": "And you brought me my money. That's the kind of thing I remember.",
+   "tone": "counting it"
+  },
+  {
+   "file": "voice/job/rourke_you_gave_it_back_to_the_swede_generous_with_my_m",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "You gave it back to the Swede. Generous with my money. ... He'll remember who looked after him. So will I.",
+   "text": "You gave it back to the Swede. Generous with my money. ... He'll remember who looked after him. So will I.",
+   "tone": "a long look"
+  },
+  {
+   "file": "voice/job/rourke_for_your_trouble",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "For your trouble.",
+   "text": "For your trouble.",
+   "tone": "sliding an envelope across"
+  },
+  {
+   "file": "voice/job/rourke_call_it_a_few_dollars_off_what_you_owe_me",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Call it a few dollars off what you owe me.",
+   "text": "Call it a few dollars off what you owe me.",
+   "tone": "making a note"
+  },
+  {
+   "file": "voice/job/rourke_your_end_comes_out_of_the_next_envelope_you_brin",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Your end comes out of the next envelope you bring me.",
+   "text": "Your end comes out of the next envelope you bring me.",
+   "tone": "patting an empty pocket"
+  },
+  {
+   "file": "voice/job/rourke_handled_that_s_what_i_like_to_hear",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Handled. That's what I like to hear.",
+   "text": "Handled. That's what I like to hear.",
+   "tone": "pleased"
+  },
+  {
+   "file": "voice/job/rourke_then_get_back_to_work",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Then get back to work.",
+   "text": "Then get back to work.",
+   "tone": "impatient"
+  },
+  {
+   "file": "voice/job/rourke_the_swede_s_still_paying_lefty_moran_you_told_me",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "The Swede's still paying Lefty Moran. You told me it was handled. I want that money back, and I still want the job done.",
+   "text": "The Swede's still paying Lefty Moran. You told me it was handled. I want that money back, and I still want the job done.",
+   "tone": "very quiet"
+  },
+  {
+   "file": "voice/job/rourke_word_is_lefty_paid_you_twenty_dollars_you_told_m",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "Word is Lefty paid you twenty dollars. You told me he didn't have a dime. I'll be taking that, Dimes.",
+   "text": "Word is Lefty paid you twenty dollars. You told me he didn't have a dime. I'll be taking that, Dimes.",
+   "tone": "cold"
+  },
+  {
+   "file": "voice/job/rourke_the_lindqvist_business_is_closed_don_t_open_it_a",
+   "role": "rourke",
+   "voice": "DiAI4FeM1yynN0W9Ems0",
+   "page": "The Lindqvist business is closed. Don't open it again.",
+   "text": "The Lindqvist business is closed. Don't open it again.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/lindqvist_a_fella_from_the_north_side_camel_coat_white_hat",
+   "role": "lindqvist",
+   "voice": "osNiFqmi7q2bEwkw5Jz7",
+   "page": "A fella from the North Side. Camel coat, white hat, a cigar. Lefty Moran. Eight dollars every Friday for a month, or my windows go. He stands about outside Doyle's Garage on Pruitt Street.",
+   "text": "A fella from the North Side. Camel coat, white hat, a cigar. Lefty Moran. Eight dollars every Friday for a month, or my windows go. He stands about outside Doyle's Garage on Pruitt Street.",
+   "tone": "glancing at the door, voice down"
+  },
+  {
+   "file": "voice/job/lindqvist_he_was_in_again_said_you_d_been_round_said_it_li",
+   "role": "lindqvist",
+   "voice": "osNiFqmi7q2bEwkw5Jz7",
+   "page": "He was in again. Said you'd been round. Said it like a joke.",
+   "text": "He was in again. Said you'd been round. Said it like a joke.",
+   "tone": "worried"
+  },
+  {
+   "file": "voice/job/lindqvist_he_s_stopped_coming_i_won_t_see_that_money_again",
+   "role": "lindqvist",
+   "voice": "osNiFqmi7q2bEwkw5Jz7",
+   "page": "He's stopped coming. I won't see that money again, but it's something. Thank you, Mr. Mercer.",
+   "text": "He's stopped coming. I won't see that money again, but it's something. Thank you, Mr. Mercer.",
+   "tone": "relieved, but rueful"
+  },
+  {
+   "file": "voice/job/lindqvist_he_hasn_t_been_back_whatever_you_said_to_him_i_d",
+   "role": "lindqvist",
+   "voice": "osNiFqmi7q2bEwkw5Jz7",
+   "page": "He hasn't been back. Whatever you said to him... I don't want to know.",
+   "text": "He hasn't been back. Whatever you said to him... I don't want to know.",
+   "tone": "relieved"
+  },
+  {
+   "file": "voice/job/lindqvist_they_say_he_s_in_the_morgue_i_didn_t_want_that_m",
+   "role": "lindqvist",
+   "voice": "osNiFqmi7q2bEwkw5Jz7",
+   "page": "They say he's in the Morgue. I didn't want that, Mr. Mercer. I wanted my windows.",
+   "text": "They say he's in the Morgue. I didn't want that, Mr. Mercer. I wanted my windows.",
+   "tone": "pale"
+  },
+  {
+   "file": "voice/job/lindqvist_you_brought_it_back_nobody_brings_anything_back",
+   "role": "lindqvist",
+   "voice": "osNiFqmi7q2bEwkw5Jz7",
+   "page": "You brought it back? ... Nobody brings anything back in this city. I won't forget it.",
+   "text": "You brought it back? ... Nobody brings anything back in this city. I won't forget it.",
+   "tone": "moved"
+  },
+  {
+   "file": "voice/job/eddie_lefty_leads_with_his_right_every_time_drops_his",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "Lefty? Leads with his right, every time. Drops his left shoulder when he does it. Watch for that and he's yours.",
+   "text": "Lefty? Leads with his right, every time. Drops his left shoulder when he does it. Watch for that and he's yours.",
+   "tone": "snorting"
+  },
+  {
+   "file": "voice/job/lefty_mercer_rourke_s_errand_boy_what_brings_you_down",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Mercer. Rourke's errand boy. What brings you down to Pruitt Street?",
+   "text": "Mercer. Rourke's errand boy. What brings you down to Pruitt Street?",
+   "tone": "flicking ash, unbothered"
+  },
+  {
+   "file": "voice/job/lefty_the_swede_s_shop_sits_on_the_line_north_side_say",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "The Swede's shop sits on the line. North Side says the line's ours. Says Rourke's getting fat.",
+   "text": "The Swede's shop sits on the line. North Side says the line's ours. Says Rourke's getting fat.",
+   "tone": "shrugging"
+  },
+  {
+   "file": "voice/job/lefty_you_re_the_sensible_kind_mercer_fine_the_swede_s",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "You're the sensible kind, Mercer. Fine. The Swede's yours. ... You ever get tired of running Rourke's errands, the North Side pays better.",
+   "text": "You're the sensible kind, Mercer. Fine. The Swede's yours. ... You ever get tired of running Rourke's errands, the North Side pays better.",
+   "tone": "a thin smile"
+  },
+  {
+   "file": "voice/job/lefty_then_rourke_can_come_and_get_it_himself",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Then Rourke can come and get it himself.",
+   "text": "Then Rourke can come and get it himself.",
+   "tone": "laughing"
+  },
+  {
+   "file": "voice/job/lefty_after_what_you_did_we_re_past_talking_mercer",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "After what you did? We're past talking, Mercer.",
+   "text": "After what you did? We're past talking, Mercer.",
+   "tone": "spitting"
+  },
+  {
+   "file": "voice/job/lefty_easy_easy_mercer_fine_the_swede_s_off_my_list_he",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Easy. Easy, Mercer. ... Fine. The Swede's off my list. Here - twenty bucks, it's what I've got. We never had this talk.",
+   "text": "Easy. Easy, Mercer. ... Fine. The Swede's off my list. Here - twenty bucks, it's what I've got. We never had this talk.",
+   "tone": "backing off, hands up"
+  },
+  {
+   "file": "voice/job/lefty_you_don_t_scare_me_mercer_not_with_your_hands_in",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "You don't scare me, Mercer. Not with your hands in your pockets.",
+   "text": "You don't scare me, Mercer. Not with your hands in your pockets.",
+   "tone": "smirking"
+  },
+  {
+   "file": "voice/job/lefty_look_at_you_you_can_barely_stand_up_go_home",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Look at you. You can barely stand up. Go home.",
+   "text": "Look at you. You can barely stand up. Go home.",
+   "tone": "smirking"
+  },
+  {
+   "file": "voice/job/lefty_been_waiting_for_somebody_to_ask",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Been waiting for somebody to ask.",
+   "text": "Been waiting for somebody to ask.",
+   "tone": "grinning, rolling his shoulders"
+  },
+  {
+   "file": "voice/job/lefty_again_come_back_when_you_can_see_out_of_both_eye",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Again? Come back when you can see out of both eyes.",
+   "text": "Again? Come back when you can see out of both eyes.",
+   "tone": "laughing"
+  },
+  {
+   "file": "voice/job/lefty_all_right_all_right_the_swede_s_off_my_list_here",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "All right! All right. The Swede's off my list. ... Here. Twenty bucks. Now get out of my sight.",
+   "text": "All right! All right. The Swede's off my list. ... Here. Twenty bucks. Now get out of my sight.",
+   "tone": "on one knee, spitting blood"
+  },
+  {
+   "file": "voice/job/lefty_come_back_when_you_can_stand_up_straight_errand",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Come back when you can stand up straight, errand boy. Friday's still collection day.",
+   "text": "Come back when you can stand up straight, errand boy. Friday's still collection day.",
+   "tone": "standing over him"
+  },
+  {
+   "file": "voice/job/lefty_mercer_we_re_square_you_and_me",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Mercer. We're square, you and me.",
+   "text": "Mercer. We're square, you and me.",
+   "tone": "civil"
+  },
+  {
+   "file": "voice/job/lefty_easy_mercer_i_m_just_standing_here",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "Easy, Mercer. I'm just standing here.",
+   "text": "Easy, Mercer. I'm just standing here.",
+   "tone": "keeping his distance"
+  },
+  {
+   "file": "voice/job/lefty_you_again_i_ain_t_been_near_the_swede",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "You again. I ain't been near the Swede.",
+   "text": "You again. I ain't been near the Swede.",
+   "tone": "rubbing his jaw"
+  },
+  {
+   "file": "voice/job/lefty_how_s_the_jaw_mercer",
+   "role": "lefty",
+   "voice": "pNInz6obpgDQGcFmaJgB",
+   "page": "How's the jaw, Mercer?",
+   "text": "How's the jaw, Mercer?",
+   "tone": "smirking"
+  },
+  {
+   "file": "voice/job/eddie_give_back_what_you_been_drinking_sal_s_rye_again",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "Give back what? You been drinking Sal's rye again?",
+   "text": "Give back what? You been drinking Sal's rye again?",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/eddie_let_s_see_she_s_been_working_fine_what_you_do_on",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "Let's see... she's been working. Fine - what you do on your own time is your business. $4.00 back, I keep the buck for my trouble.",
+   "text": "Let's see... she's been working. Fine - what you do on your own time is your business. $4.00 back, I keep the buck for my trouble.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/eddie_you_want_something_that_ll_make_a_noise_or_somet",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "You want something that'll make a noise, or something that'll finish an argument?",
+   "text": "You want something that'll make a noise, or something that'll finish an argument?",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/eddie_you_got_the_heaviest_thing_i_own_under_your_coat",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "You got the heaviest thing I own under your coat already.",
+   "text": "You got the heaviest thing I own under your coat already.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/eddie_a_thompson_costs_more_than_you_make_in_a_year_ki",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "A Thompson costs more than you make in a year, kid. I don't sell her. But I rent her out, to fellas I know. Five bucks down. Bring her back and you get four of it. Two spare sticks of twenty go with her, and she don't come back empty-handed into my shop with my name on her - understood?",
+   "text": "A Thompson costs more than you make in a year, kid. I don't sell her. But I rent her out, to fellas I know. Five bucks down. Bring her back and you get four of it. Two spare sticks of twenty go with her, and she don't come back empty-handed into my shop with my name on her - understood?",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/eddie_you_got_her_already",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "You got her already.",
+   "text": "You got her already.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/eddie_five_bucks_down_i_said_come_back_when_your_pocke",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "Five bucks down, I said. Come back when your pockets jingle.",
+   "text": "Five bucks down, I said. Come back when your pockets jingle.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/eddie_there_she_is_twenty_in_the_stick_forty_more_in_y",
+   "role": "eddie",
+   "voice": "4GYbwpr5Ndt2VxEypJ9o",
+   "page": "There she is. Twenty in the stick, forty more in your coat. She climbs when you hold the trigger, so short bursts. And Dimes - she's a loan. She comes back to me. (2 takes the Thompson in hand, 1 the .45.)",
+   "text": "There she is. Twenty in the stick, forty more in your coat. She climbs when you hold the trigger, so short bursts. And Dimes - she's a loan. She comes back to me.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_mercer_quiet_night_let_s_keep_it_that_way",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Mercer. Quiet night. Let's keep it that way.\"",
+   "text": "Mercer. Quiet night. Let's keep it that way.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_move_along_mercer_i_remember_you",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Move along, Mercer. I remember you.\"",
+   "text": "Move along, Mercer. I remember you.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_evening_help_you_with_something",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Evening. Help you with something?\"",
+   "text": "Evening. Help you with something?",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_evening_he_glances_up_the_street_before_he_looks",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Evening.\" He glances up the street before he looks at you.",
+   "text": "Evening.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_evening_mercer_cold_enough_for_you",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Evening, Mercer. Cold enough for you?\"",
+   "text": "Evening, Mercer. Cold enough for you?",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_evening_lot_of_traffic_at_the_bohemia_tonight",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Evening. Lot of traffic at the Bohemia tonight.\"",
+   "text": "Evening. Lot of traffic at the Bohemia tonight.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_mercer_how_s_the_big_fella",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Mercer. How's the big fella?\"",
+   "text": "Mercer. How's the big fella?",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_evening",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Evening.\"",
+   "text": "Evening.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_put_that_away_before_i_decide_i_saw_it_i_ll_be_r",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Put that away before I decide I saw it. I'll be remembering your face, Mercer.\"",
+   "text": "Put that away before I decide I saw it. I'll be remembering your face, Mercer.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_not_tonight_the_sergeant_s_been_asking_questions",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Not tonight. The sergeant's been asking questions up and down the beat.\"",
+   "text": "Not tonight. The sergeant's been asking questions up and down the beat.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_with_the_precinct_looking_at_you_nobody_on_this",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"With the precinct looking at you? Nobody on this force will be seen taking your money now.\"",
+   "text": "With the precinct looking at you? Nobody on this force will be seen taking your money now.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_generous_come_back_when_you_ve_got_it",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Generous. Come back when you've got it.\"",
+   "text": "Generous. Come back when you've got it.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_madame_s_man_already_sees_to_me_but_a_fella_can",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Madame's man already sees to me. But a fella can have two friends.\"",
+   "text": "Madame's man already sees to me. But a fella can have two friends.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_sure_rourke_ll_hear_i_m_your_friend_too_that_s_h",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Sure. Rourke'll hear I'm your friend too - that's how it works out here.\"",
+   "text": "Sure. Rourke'll hear I'm your friend too - that's how it works out here.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_he_takes_it_without_looking_at_it_i_never_saw_yo",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "He takes it without looking at it. \"I never saw you.\"",
+   "text": "I never saw you.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_much_obliged_i_m_a_little_short_sighted_at_night",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Much obliged. I'm a little short-sighted at night.\"",
+   "text": "Much obliged. I'm a little short-sighted at night.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_short_this_week_so_s_my_eyesight_mercer",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Short this week? So's my eyesight, Mercer.\"",
+   "text": "Short this week? So's my eyesight, Mercer.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_next_week_it_s_a_little_more_coal_s_gone_up",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Next week it's a little more. Coal's gone up.\"",
+   "text": "Next week it's a little more. Coal's gone up.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_that_ll_do_mercer_you_re_coming_with_me",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"That'll do, Mercer. You're coming with me.\"",
+   "text": "That'll do, Mercer. You're coming with me.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_sensible_the_cuffs_go_on_and_he_walks_you_to_the",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Sensible.\" The cuffs go on, and he walks you to the call box.",
+   "text": "Sensible.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_he_looks_up_the_street_and_down_it_and_the_money",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "He looks up the street and down it, and the money's gone. \"Get lost, Mercer. I never had you.\"",
+   "text": "Get lost, Mercer. I never had you.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_bribing_an_officer_too_keep_talking_mercer",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Bribing an officer, too. Keep talking, Mercer.\"",
+   "text": "Bribing an officer, too. Keep talking, Mercer.",
+   "tone": ""
+  },
+  {
+   "file": "voice/job/cop_not_tonight_mercer_not_with_the_whole_precinct_l",
+   "role": "cop",
+   "voice": "nPczCjzI2devNBz1zQrb",
+   "page": "\"Not tonight, Mercer. Not with the whole precinct looking.\"",
+   "text": "Not tonight, Mercer. Not with the whole precinct looking.",
+   "tone": ""
+  }
+ ]
+}

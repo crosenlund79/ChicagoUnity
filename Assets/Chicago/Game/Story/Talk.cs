@@ -101,6 +101,7 @@ namespace Chicago
         public void Tick(GameInput input)
         {
             if (page == null) return;
+            SayNext();
             int n = input.Slot > 0 ? input.Slot - 1 : pending;
             if (input.Interact && page.Choices.Count == 1) n = 0;
             pending = -1;
@@ -135,15 +136,50 @@ namespace Chicago
             if (next.Sleep != null) { End(); Sleeps?.Invoke(next.Sleep, next.Text); return; }
             page = next;
             hud.Talk(next);
+            queue.Clear();
             if (next.Voice != null) sounds.Say(next.Voice);
-            else if (next.Tone != null || who.StartsWith("beat:") || who.StartsWith("arrest:")) { string v = VoiceOf(who, next.Text); if (v != null) sounds.Say(v); }
+            else Voices(next);
             if (next.Effects.Count > 0) Did?.Invoke(who, next);
+        }
+
+        /// <summary>
+        /// U003: the recordings made for a page (voice/job/&lt;speaker&gt;_&lt;slug&gt;): the whole of it, or else every line of the
+        /// job's script it is made of, one after another (Rourke's verdict is several lines run together).
+        /// </summary>
+        void Voices(Page p)
+        {
+            if (Ordinary(who)) return;
+            string whole = VoiceOf(who, p.Text);
+            if (whole != null) { saidUntil = Time.time + sounds.Say(whole) + .25f; return; }
+            if (p.Tone == null) return;
+            var parts = new List<(int at, string clip)>();
+            foreach (var l in JobLines.Lines.Values)
+            {
+                int at = p.Text.IndexOf(l.text, System.StringComparison.Ordinal);
+                if (at < 0 || l.text.Length < 8) continue;
+                string v = VoiceOf(who, l.text);
+                if (v != null) parts.Add((at, v));
+            }
+            parts.Sort((a, b) => a.at.CompareTo(b.at));
+            foreach (var x in parts) queue.Add(x.clip);
+            saidUntil = 0;
+        }
+
+        readonly List<string> queue = new();
+        float saidUntil;
+
+        /// <summary>The next of the queued lines, when the last has been said.</summary>
+        void SayNext()
+        {
+            if (queue.Count == 0 || Time.time < saidUntil) return;
+            saidUntil = Time.time + sounds.Say(queue[0]) + .25f;
+            queue.RemoveAt(0);
         }
 
         /// <summary>U003: a recording made for a line of the job or the law, if one exists: voice/job/&lt;speaker&gt;_&lt;slug&gt;.</summary>
         string VoiceOf(string id, string text)
         {
-            string speaker = id.StartsWith("beat:") || id.StartsWith("arrest:") ? "cop" : page?.Speaker == "Lefty Moran" ? "lefty" : id;
+            string speaker = id.StartsWith("beat:") || id.StartsWith("arrest:") ? "cop" : page?.Speaker == "Lefty Moran" || id == "lefty" ? "lefty" : id;
             string name = $"voice/job/{speaker}_{Slug(text)}";
             return sounds.Clip(name) != null ? name : null;
         }

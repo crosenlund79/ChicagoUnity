@@ -36,7 +36,7 @@ namespace Chicago
         public List<Incident> Incidents = new();
         /// <summary>U003: whether the police were after Danny, where, and which gun was in his hand (null in older saves).</summary>
         public LawState Law;
-        public class LawState { public bool Hunted; public float X, Y; public string Holding = ""; }
+        public class LawState { public bool Hunted; public float X, Y; public string Holding = "", Followed = ""; }
 
         static string folder;
         public static string Folder { get => folder ?? Path.Combine(Application.persistentDataPath, "saves"); set => folder = value; }

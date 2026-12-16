@@ -156,7 +156,7 @@ namespace Chicago.Simulation
         /// <summary>The page after an answer; null ends the talk.</summary>
         public Page Choose(string who, string choice, TalkContext x) => choice == "bye" ? null : Say(who, choice, x);
 
-        Page Say(string who, string step, TalkContext x)
+        Page Base(string who, string step, TalkContext x)
         {
             if (step == "hello" && x.GunOut && Shy.TryGetValue(who, out var wary))
             {

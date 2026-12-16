@@ -31,6 +31,7 @@ namespace Chicago
         void WireLaw()
         {
             fightDial = new FightDial(hud.Canvas.transform, sounds);
+            MakeJournal();
             Police.Rackets = () => Rackets;
             Police.DannyIndoors = () => Rooms.Current != null;
             Police.Daylight = () => Clock.Daylight;
@@ -74,7 +75,19 @@ namespace Chicago
             foreach (var c in Parked) RunsDown(c);
         }
 
-        bool LeftyDead => Rackets.Job.Attempts.Exists(a => a.How == "gun" && a.Result == "killed");
+        /// <summary>U003: the other jobs and errands (Game.Missions.cs) add their casebook lines here.</summary>
+        partial void MissionCases(List<CaseEntry> into);
+        /// <summary>U003: the other jobs and errands step with the game (Game.Missions.cs).</summary>
+        partial void TickMissions(float dt, bool playing);
+        partial void BeginMissions(SaveGame from);
+        partial void NewNightMissions();
+        partial void SaveMissions(SaveGame s);
+        partial void DrawMissions();
+        partial void MissionInteract(ref bool used);
+        partial void MissionPrompt(ref string prompt, ref Vector2? ring);
+        partial void MissionEffects(string who, Page page);
+
+        bool LeftyDead =>Rackets.Job.Attempts.Exists(a => a.How == "gun" && a.Result == "killed");
 
         /// <summary>Danny's car struck somebody: a copper who saw it comes.</summary>
         void RunsDown(Car c) => c.Struck += (p, impact) => { if (c == Player.Car && p != null) Police.RunDown(p.Pos, c.Pos, p.Down || impact > 150f); };
@@ -98,7 +111,9 @@ namespace Chicago
                 // the police were after him when he saved: the nearest copper still goes to where they last had him
                 if (law.Hunted && Police.Officers.Count > 0) Police.Report(new Vector2(law.X, law.Y), "", 2f, "lost");
                 if (law.Holding == "thompson" && Player.Thompson != null) { Player.Pistol.Holster(); Player.Danny.Gun = Player.Thompson; }
+                journal.Followed = law.Followed ?? "";
             }
+            BeginMissions(from);
         }
 
         void NewNightLaw()
@@ -107,6 +122,7 @@ namespace Chicago
             Police.Reset(Rackets.Night);
             Lefty.Reset(LeftyDead);
             shotTonight.Clear();
+            NewNightMissions();
         }
 
         void SaveLaw(SaveGame s)
@@ -114,7 +130,8 @@ namespace Chicago
             if (Player.Thompson != null) { Rackets.Loan.Ammo = Player.Thompson.Ammo; Rackets.Loan.Spare = Player.Thompson.Spare; }
             s.Ammo = Player.Pistol.Ammo;
             s.Spare = Player.Pistol.Spare;
-            s.Law = new SaveGame.LawState { Hunted = Police.Wanted >= 2, X = Player.Pos.x, Y = Player.Pos.y, Holding = Player.Danny.Gun == Player.Thompson && Player.Thompson != null ? "thompson" : "" };
+            s.Law = new SaveGame.LawState { Hunted = Police.Wanted >= 2, X = Player.Pos.x, Y = Player.Pos.y, Holding = Player.Danny.Gun == Player.Thompson && Player.Thompson != null ? "thompson" : "", Followed = journal.Followed };
+            SaveMissions(s);
         }
 
         // ------------------------------------------------------------------ every step
@@ -145,6 +162,7 @@ namespace Chicago
             fightDial.Tick(dt, fightPress);
             fightPress = false;
             if (playing) Down(dt);
+            TickMissions(dt, playing);
         }
 
         bool LawBusy => fightDial.Going;
@@ -159,6 +177,7 @@ namespace Chicago
         {
             Police.Draw(city, View, light, sky.Lamps);
             Lefty.Draw(city, View, light);
+            DrawMissions();
         }
 
         string Followed()
@@ -168,15 +187,22 @@ namespace Chicago
             return text;
         }
 
+        float objectiveDue;
+
         void RefreshLaw()
         {
-            if (Mode is Modes.Playing or Modes.Paused) hud.Law(Police.WantedWords(Police.Wanted), Followed());
+            if (!(Mode is Modes.Playing or Modes.Paused) || Time.unscaledTime < objectiveDue) return;
+            objectiveDue = Time.unscaledTime + .4f;
+            Objective();
         }
 
         // ------------------------------------------------------------------ E in the street
 
         bool LawInteract()
         {
+            bool used = false;
+            MissionInteract(ref used);
+            if (used) return true;
             if (Rooms.Current != null) return false;
             Vector2 me = Player.Danny.Pos;
             if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active && (Lefty.Body.Pos - me).magnitude < 46f) { Talk.With("lefty", null); return true; }
@@ -188,6 +214,9 @@ namespace Chicago
         string LawPrompt(out Vector2? ring)
         {
             ring = null;
+            string mission = "";
+            MissionPrompt(ref mission, ref ring);
+            if (mission != "") return mission;
             if (Rooms.Current != null) return "";
             Vector2 me = Player.Danny.Pos;
             if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active && (Lefty.Body.Pos - me).magnitude < 46f) { ring = Lefty.Body.Pos; return "E   Talk to Lefty Moran"; }
@@ -214,6 +243,7 @@ namespace Chicago
                         else if (e.Value == "bribed" && collaring != null) { Police.LetGo(collaring); collaring = null; }
                         break;
                 }
+            MissionEffects(who, page);
         }
 
         // ------------------------------------------------------------------ the arm of the law

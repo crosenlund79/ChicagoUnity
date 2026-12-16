@@ -79,6 +79,11 @@ namespace Chicago
         float scale = 6f, minute;
         bool dragging;
         public bool Open => root.gameObject.activeSelf;
+        /// <summary>U003: the casebook's followed objective, marked on the sheet.</summary>
+        RectTransform goal;
+        Text goalName;
+        Vector2? goalAt;
+        public void Track(Vector2? at, string name) { goalAt = at; goalName.text = name ?? ""; }
         public float Scale => scale;
 
         public CityMap(Transform parent, City city, Rooms rooms)
@@ -109,6 +114,9 @@ namespace Chicago
                 UiKit.Outline(name);
                 badges.Add(new Badge { Pos = Room.Outside(r, r.doors[0], 0), Icon = icon, Name = name, Building = r.building });
             }
+            goal = UiKit.Picture(frame, "ui/work_tracked", new Vector2(26f, 26f)).rectTransform;
+            goalName = UiKit.Label(frame, "", 13, UiKit.Hex("ffd98a"), null, TextAnchor.UpperCenter);
+            UiKit.Outline(goalName);
             car = UiKit.Box(frame, UiKit.Copper).rectTransform;
             car.sizeDelta = new Vector2(14, 7);
             danny = UiKit.Picture(frame, "ui/map_player", Vector2.one * 22f).rectTransform;
@@ -324,6 +332,17 @@ namespace Chicago
             }
             danny.anchoredPosition = Pin(home);
             car.anchoredPosition = Pin(carAt);
+            goal.gameObject.SetActive(goalAt != null);
+            goalName.gameObject.SetActive(goalAt != null);
+            if (goalAt is { } g)
+            {
+                // off the sheet's edge it waits at the rim, pointing the way
+                Vector2 at = Pin(g);
+                at = new Vector2(Mathf.Clamp(at.x, -w + 16f, w - 16f), Mathf.Clamp(at.y, -h + 16f, h - 16f));
+                goal.anchoredPosition = at;
+                goalName.rectTransform.anchoredPosition = at - new Vector2(0, 30);
+                goal.SetAsLastSibling();
+            }
         }
     }
 }

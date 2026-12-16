@@ -32,7 +32,7 @@ namespace Chicago
             folder = args[i + 1];
             viewsOnly = args.Contains("views");
             livingOnly = args.Contains("living");
-            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby");
+            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby" or "underworld");
             Directory.CreateDirectory(folder);
             new GameObject("Smoke").AddComponent<Smoke>();
         }
@@ -45,7 +45,7 @@ namespace Chicago
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("title");
             SaveGame.Folder = Path.Combine(folder, "saves");
-            if (part != null) { yield return part == "compare" ? Compare() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
+            if (part != null) { yield return part == "compare" ? Compare() : part == "underworld" ? Underworld() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
             if (livingOnly) { yield return Living(); Note("DONE"); Application.Quit(); yield break; }
             if (!viewsOnly) yield return Devices();
             game.Scripted = true;

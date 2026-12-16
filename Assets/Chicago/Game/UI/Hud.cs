@@ -12,8 +12,8 @@ namespace Chicago
         class Bubble { public RectTransform Panel; public Text Text; public Person Who; public int Worn; public float Left; }
 
         const float MphPerPx = .168f;
-        const string HelpText = "ON FOOT\nW A S D   walk      Shift   run\nMouse   aim\n1   draw the .45, or put it away      0   put it away\nLeft click   shoot (gun drawn)      R   reload\n" +
-                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n1   the .45 out of the window      Mouse   aim      Left click   shoot\n\nM   the city map\nF1   this card      Esc   the menu";
+        const string HelpText = "ON FOOT\nW A S D   walk      Shift   run\nMouse   aim\n1   draw the .45, or put it away      0   put it away\n2   Eddie's Thompson (on loan)      Tab   the other gun\nLeft click   shoot (hold: the Thompson)      R   reload\n" +
+                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n1   the .45 out of the window      Mouse   aim      Left click   shoot\n\nM   the city map      J   the journal\nF1   this card      Esc   the menu";
 
         public readonly Canvas Canvas;
         readonly RectTransform play;
@@ -150,6 +150,8 @@ namespace Chicago
         }
 
         /// <summary>U003: how the police stand (nothing, looking, after him, armed), and the objective Danny follows.</summary>
+        public void Track(Vector2? at) => minimap.Track(at);
+
         public void Law(string police, string followed)
         {
             Show(wanted, police != "");

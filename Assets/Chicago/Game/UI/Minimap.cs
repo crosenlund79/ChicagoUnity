@@ -52,6 +52,10 @@ namespace Chicago
                 Vector2 at = Room.Outside(r, r.doors[0], 0);
                 places.Add(new Place { Pos = at, Image = image, District = city.At(r.building_rect.center) });
             }
+            var mark = UiKit.Picture(box.transform, "ui/work_tracked", new Vector2(Icon, Icon));
+            mark.rectTransform.anchorMin = mark.rectTransform.anchorMax = new Vector2(0, 1);
+            mark.enabled = false;
+            goal = new Place { Image = mark };
             player = UiKit.Picture(box.transform, "ui/map_player", Vector2.one * 15f).rectTransform;
             player.anchorMin = player.anchorMax = new Vector2(0, 1);
             UiKit.Rim(box.transform).Fill();
@@ -108,6 +112,11 @@ namespace Chicago
         Vector2 ToMap(Vector2 p) => Vector2.one * Size * .5f + (p - centre) / zoom;
         static void Put(RectTransform r, Vector2 at) => r.anchoredPosition = new Vector2(at.x, -at.y);
 
+        /// <summary>U003: the casebook's followed objective, always shown (at the rim when it is off the little map).</summary>
+        Place goal;
+        bool tracked;
+        public void Track(Vector2? at) { tracked = at != null; if (at is { } a) goal.Pos = a; }
+
         public void Update(Vector2 at, float heading, float speed, float dt)
         {
             if (painting is { IsCompleted: true }) Hang();
@@ -120,13 +129,14 @@ namespace Chicago
             Put(player, Vector2.one * Size * .5f);
             player.localRotation = Quaternion.Euler(0, 0, -heading * Mathf.Rad2Deg);
             foreach (var p in places) Pin(p);
+            if (tracked) Pin(goal); else if (goal.Image.enabled) goal.Image.enabled = false;
             foreach (var s in streets) Name(s, corner, span);
         }
 
         void Pin(Place p)
         {
             Vector2 at = ToMap(p.Pos), mid = Vector2.one * Size * .5f, half = mid - new Vector2(Border + Icon * .5f, Border + Icon * .5f), d = at - mid;
-            bool on = Mathf.Abs(d.x) <= half.x && Mathf.Abs(d.y) <= half.y, show = on || p.District == here;   // the rim points only to this quarter's places
+            bool on = Mathf.Abs(d.x) <= half.x && Mathf.Abs(d.y) <= half.y, show = on || p.District == here || p == goal;   // the rim points only to this quarter's places
             if (p.Image.enabled != show) p.Image.enabled = show;
             if (!show) return;
             if (!on) at = mid + d * Mathf.Min(1f, Mathf.Min(Mathf.Abs(d.x) > .001f ? half.x / Mathf.Abs(d.x) : 1f, Mathf.Abs(d.y) > .001f ? half.y / Mathf.Abs(d.y) : 1f));
