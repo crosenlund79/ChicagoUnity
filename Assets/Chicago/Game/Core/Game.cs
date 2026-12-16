@@ -119,6 +119,7 @@ namespace Chicago
             menus = new Menus(transform, this);
             opening = new Opening(sounds, hud, View, whole.Riverside, Room.Outside(club, club.doors[0], 0));
             Wire();
+            MakeGaming();
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
@@ -183,7 +184,7 @@ namespace Chicago
         void Present(Room r)
         {
             if (r.Record != null || r.Alpha > 0) return;
-            foreach (var p in r.People.Values) if (!p.Down) p.Active = !Rooms.Away.Contains(p.Id) && Conversations.InRoom(p.Id, Clock.Minute, out _);
+            foreach (var p in r.People.Values) if (!p.Down) p.Active = !Rooms.Away.Contains(p.Id) && Conversations.InRoom(p.Id, Clock.Minute, out _) && GamingPresent(p.Id, Clock.Minute);
         }
 
         // ------------------------------------------------------------------ a night begins
@@ -225,6 +226,7 @@ namespace Chicago
             Player.Danny.Active = true;
             Player.Danny.Gun = new Gun(CityFiles.Load<GunRules>("pistol"));
             BeginLaw(from);
+            BeginGaming(from);
             Put(data.spawn, data.spawn_facing);
             Life.View = View.View;
             Life.Reset(minute, Weather.Rain);
@@ -279,6 +281,8 @@ namespace Chicago
             Player.Pistol.Ammo = s.Ammo;
             Player.Pistol.Spare = s.Spare;
             if (s.Hurt != null) foreach (var h in s.Hurt) danny.Condition.Damage[h.Key] = h.Value;
+            danny.Condition.Untreated = s.Untreated;
+            danny.Condition.Dressed = s.Dressed;
             if (s.Room != null && Rooms.PlaceOf(s.Room) is { Upstairs: true }) Rooms.Floor(s.Room, true);
             Put(new Vector2(s.X, s.Y), s.Facing);
             Life.View = View.View;
@@ -310,8 +314,14 @@ namespace Chicago
             foreach (var c in Parked) s.Cars.Add(new SaveGame.CarState { X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
             foreach (var c in Life.Wrecks) s.Wrecks.Add(new SaveGame.WreckState { Type = c.Type.id, Paint = c.Paint, X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
             s.Incidents = Incidents.Log.ToList();
+            s.Untreated = d.Condition.Untreated;
+            s.Dressed = d.Condition.Dressed;
             SaveLaw(s);
-            return s.Write(slot);
+            // U004: what is on a table counts as Danny's (a hand under way as folded), only in the file
+            int held = GamingForSave();
+            Rackets.Money += held;
+            try { return s.Write(slot); }
+            finally { Rackets.Money -= held; }
         }
 
         // ------------------------------------------------------------------ the menu's wishes
@@ -370,7 +380,6 @@ namespace Chicago
         {
             var room = Rooms.Current;
             var spot = room?.SpotAt(Player.Danny.Pos);
-            if (spot != null && (spot.id is "poker" or "roulette" || spot.id.StartsWith("slot_"))) return null;   // the tables come later
             return spot != null && room.People.TryGetValue(spot.id, out var p) && (p.Down || !p.Active) ? null : spot;
         }
 
@@ -396,6 +405,7 @@ namespace Chicago
         void Use(SpotData spot, Room room)
         {
             if (spot.id.StartsWith("lights/")) { Rooms.Switch(room); sounds.Play("cues/light_switch", -6f); return; }
+            if (UseGaming(spot)) return;
             switch (spot.id)
             {
                 case "bohemia_up":
@@ -424,7 +434,7 @@ namespace Chicago
         {
             ring = null;
             atDoor = null;
-            if (Mode != Modes.Playing || Talk.Going || !Player.OnFoot || Player.Danny.Down) return "";
+            if (Mode != Modes.Playing || Talk.Going || !Player.OnFoot || Player.Danny.Down || GamingBusy) return "";
             var spot = Spot();
             if (spot != null) { ring = Rooms.Current.People.TryGetValue(spot.id, out var p) ? p.Pos : spot.pos; return Rooms.Say("E   ", Rooms.Current.Dark && spot.id.StartsWith("lights/") ? "Switch the lights on" : spot.prompt); }
             var contact = Rooms.Current == null ? contacts.Near(Player.Danny.Pos) : null;
@@ -451,11 +461,13 @@ namespace Chicago
             if (until == "evening") Rooms.ResetPeople();
             contacts.Reset(Rooms.Away);
             blood.Clear();
-            Player.Danny.Condition.HealAll();
+            var worse = Player.Danny.Condition.Rest();   // U004, the original's rest: grazes heal, wounds wait for the Doc
             Weather.BeginNight(Rackets.Night, Clock.Minute);
             Weather.Snap();
             Life.Reset(Clock.Minute, Weather.Rain);
             string news = until == "evening" ? "The street lamps are coming on." : "The city's been up for hours.";
+            if (worse.Count > 0) news += $"\n\nYour {BodyCondition.Names[worse[0]].ToLowerInvariant()} throbs. It wants a doctor.";
+            else if (Player.Danny.Condition.Worst >= BodyCondition.Wounded) news += "\n\nThe wounds are still there. Doc Pettibone's on Pruitt Street.";
             hud.BlackCard($"{words}\n\n{Clock.Weekday(Rackets.Night)} {Clock.Period.ToUpperInvariant()}\n{Clock.Text}\n\n{news}", 4.5f);
             Save(0);
         }
@@ -466,6 +478,7 @@ namespace Chicago
             Clock.TurnOver();
             Weather.BeginNight(Rackets.Night, Clock.Minute, true);
             NewNightLaw();
+            NewNightGaming();
         }
 
         void PassTime(float dt)
@@ -505,7 +518,7 @@ namespace Chicago
             Vector2 aim = View.ScreenToMap(Controls.Mouse);
             if (playing)
             {
-                bool busy = Talk.Going || hud.Covered || LawBusy;
+                bool busy = Talk.Going || hud.Covered || LawBusy || GamingBusy;
                 if (Talk.Going) Talk.Tick(Controls);
                 Player.Tick(Controls, aim, busy || Talk.Going, dt);
             }
@@ -519,6 +532,7 @@ namespace Chicago
             }
             Crews.Tick(dt, Player.Pos);
             TickLaw(dt, playing);
+            if (playing) TickGaming(dt);
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
             Meter.Life.End();
@@ -543,6 +557,7 @@ namespace Chicago
         {
             if (!Scripted) Controls.Sample();
             LawKeys();
+            if (GamingKeys()) { Controls.Clear(); return; }
             if (JournalKeys()) { Controls.Clear(); return; }
             if (Mode == Modes.Map)
             {
@@ -602,7 +617,7 @@ namespace Chicago
             if (Mode is Modes.Playing or Modes.Paused)
                 hud.Refresh(whole.At(Player.Pos), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, dt);
             RefreshLaw();
-            Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot;
+            Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot || GamingBusy;
 
             Vector2 ear = Mode is Modes.Title or Modes.Opening ? View.Eye : Player.DrawnPos;
             sounds.Listen(ear);

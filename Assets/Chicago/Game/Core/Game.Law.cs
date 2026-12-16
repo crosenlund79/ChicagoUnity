@@ -59,6 +59,13 @@ namespace Chicago
                 x.LeftyDead = LeftyDead;
                 x.LeftyHurt = Lefty.Hurt;
                 x.Thompson = Player.Thompson != null && Player.Danny.Gun == Player.Thompson && Player.GunOut;
+                var body = Player.Danny.Condition;
+                x.Treatment = body.TreatmentPrice();
+                x.WorstTreatment = body.WorstPrice();
+                x.Untreated = body.Untreated;
+                x.Dressed = body.Dressed;
+                x.Wounds = body.Worst;
+                x.ReadPepik = Talk.Met.Contains("hall_board");
             };
             Talk.Did += Effects;
             Talk.Chose += (who, answer) =>
@@ -238,6 +245,16 @@ namespace Chicago
                         break;
                     case "fight": fightWaiting = true; break;
                     case "heat": Rackets.Underworld.AddHeat(1f); break;
+                    case "treat":
+                        Player.Danny.Condition.Treat();
+                        sounds.Play("places/cup", -10f);
+                        hud.Notice("Patched up properly. Good as new - near enough.");
+                        break;
+                    case "treat_worst":
+                        Player.Danny.Condition.TreatWorst();
+                        sounds.Play("places/cup", -10f);
+                        hud.Notice("The holes are closed. The scrapes will heal with sleep.");
+                        break;
                     case "arrest":
                         if (e.Value == "taken") Cells();
                         else if (e.Value == "bribed" && collaring != null) { Police.LetGo(collaring); collaring = null; }

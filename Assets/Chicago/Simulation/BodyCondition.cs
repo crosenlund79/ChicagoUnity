@@ -26,7 +26,12 @@ namespace Chicago.Simulation
             return right ? "right_leg" : "left_leg";
         }
 
-        public void Hurt(string region, float amount) => Damage[region] = Mathf.Min(100, Damage[region] + Mathf.Max(0, Mathf.RoundToInt(amount)));
+        public void Hurt(string region, float amount)
+        {
+            int a = Mathf.Max(0, Mathf.RoundToInt(amount));
+            if (a > 0) Dressed = false;
+            Damage[region] = Mathf.Min(100, Damage[region] + a);
+        }
 
         public void Shoot(string region, float u)
         {
@@ -54,10 +59,100 @@ namespace Chicago.Simulation
         public int Worst { get { int w = 0; foreach (var r in Regions) w = Mathf.Max(w, Level(r)); return w; } }
         public bool IsHurt => Total > 0;
 
-        /// <summary>Dressed in a hurry after going down (the original's patch_up): alive and on his feet, still sore.</summary>
+        /// <summary>Dressed in a hurry after going down (the original's patch_up): everything back to a graze at most.</summary>
         public void PatchUp()
         {
-            foreach (var r in Regions) Damage[r] = Mathf.Min(Damage[r], r == "head" ? 45 : r == "torso" ? 55 : 60);
+            foreach (var r in Regions) Damage[r] = Mathf.Min(Damage[r], WoundedAt - 1);
+            Dressed = IsHurt;
+        }
+
+        // ------------------------------------------------------------------ U004: treatment, from the original's body_condition.gd
+
+        public static readonly string[] Order = { "head", "torso", "right_arm", "left_arm", "right_leg", "left_leg" };
+        public static readonly Dictionary<string, string> Names = new()
+        {
+            ["head"] = "Head", ["torso"] = "Body", ["left_arm"] = "Left arm", ["right_arm"] = "Right arm", ["left_leg"] = "Left leg", ["right_leg"] = "Right leg"
+        };
+        public static string Label(int level) => new[] { "fine", "grazed", "wounded", "badly hurt" }[level];
+        const int WoundedAt = 40, Visit = 200;
+        static readonly int[] Price = { 0, 150, 400, 800 };
+
+        /// <summary>Dressed in a hurry after going down; cleared by proper treatment, a night's sleep or a fresh wound.</summary>
+        public bool Dressed;
+        /// <summary>U004: nights a wound has gone without the Doc (the save keeps it with the damage).</summary>
+        public int Untreated;
+
+        /// <summary>What Doc Pettibone charges to patch all of it up (cents): a visit, and each region by how bad it is.</summary>
+        public int TreatmentPrice()
+        {
+            if (!IsHurt) return 0;
+            int cents = Visit;
+            foreach (var r in Regions) cents += Price[Level(r)];
+            return cents;
+        }
+
+        /// <summary>U004: only the wounds closed (each back to a graze), the scrapes left to a night's sleep: the visit and the difference.</summary>
+        public int WorstPrice()
+        {
+            if (Worst < Wounded) return 0;
+            int cents = Visit;
+            foreach (var r in Regions) if (Level(r) >= Wounded) cents += Price[Level(r)] - Price[Hurt1];
+            return cents;
+        }
+
+        public void TreatWorst()
+        {
+            foreach (var r in Regions) if (Level(r) >= Wounded) Damage[r] = WoundedAt - 1;
+            Dressed = false;
+            Untreated = 0;
+        }
+
+        /// <summary>Patched up properly: good as new.</summary>
+        public void Treat() { HealAll(); Dressed = false; Untreated = 0; }
+
+        /// <summary>
+        /// A night's sleep (the original's rest): grazes heal, wounds stay until someone treats them. U004: a wound left a
+        /// night goes a little bad (it never turns critical by itself); the Doc's price follows how bad it is.
+        /// </summary>
+        public List<string> Rest()
+        {
+            var worse = new List<string>();
+            Dressed = false;
+            bool wounded = false;
+            foreach (var r in Regions)
+            {
+                if (Damage[r] < WoundedAt) { Damage[r] = 0; continue; }
+                wounded = true;
+                int was = Damage[r];
+                Damage[r] = Mathf.Min(Mathf.Max(was, Mathf.Min(was + 8, 70)), 100);
+                if (Damage[r] > was) worse.Add(r);
+            }
+            Untreated = wounded ? Untreated + 1 : 0;
+            return worse;
+        }
+
+        /// <summary>What his wounds do to him, in words (the original's status screen).</summary>
+        public List<string> Effects()
+        {
+            var o = new List<string>();
+            if (!IsHurt) { o.Add("Not a scratch on him."); return o; }
+            float f = SpeedFactor;
+            if (f < .999f) o.Add($"Limping: walks at {Mathf.RoundToInt(f * 100)}% of his pace.");
+            if (AimSpread > 0) o.Add("Unsteady gun hand: his shots wander.");
+            if (Level("head") >= Wounded) o.Add("His head swims when he stands up too fast.");
+            if (Worst >= Wounded)
+            {
+                o.Add("Wounds don't heal by themselves. Doc Pettibone");
+                o.Add("on Pruitt Street patches up anything, for cash.");
+                if (Untreated > 0) o.Add(Untreated == 1 ? "A night without the Doc: it's starting to go bad." : $"{Untreated} nights without the Doc: it's going bad.");
+            }
+            else
+            {
+                if (Dressed) o.Add("Dressed in a hurry after going down.");
+                o.Add("Grazes heal with a day's sleep - or Doc");
+                o.Add("Pettibone treats them now, for cash.");
+            }
+            return o;
         }
 
         public float SpeedFactor => Mathf.Max(1f - LegPenalty[Level("left_leg")] - LegPenalty[Level("right_leg")], .45f);

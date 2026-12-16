@@ -64,7 +64,7 @@ namespace Chicago.Simulation
         {
             switch (who)
             {
-                case "pettibone": return Vet(step);
+                case "pettibone": return Vet(step, x);
                 case "dutch": return Tell(who, "\"Coffee's a nickel, pie's a dime. Nothing else tonight, mister.\"");
                 case "feeney": return Tell(who, "\"Tonight at nine and eleven, 'Gentlemen of the Night'. Fifteen cents, mister, and worth every one.\"");
                 case "leon": return P(who, "Hartmann's got their radios. If I ever need a problem carried, I know where you drink.");
@@ -109,9 +109,53 @@ namespace Chicago.Simulation
 
         // ------------------------------------------------------------------ Riverside's doctor, Halloran Square's offices
 
-        static Page Vet(string step) => step == "horses"
-            ? P("pettibone", "A bullet's a bullet, son. Goes into a horse much the same as a hoodlum. The horse holds still better.")
-            : P("pettibone", "Dogs, cats, the odd dray horse - and fellas who can't go to County. You look healthy as a horse, Mercer. Healthier than most of my horses.", C("horses", "You really patch up gangsters, Doc?"));
+        /// <summary>
+        /// Doc Pettibone, the vet on Pruitt Street (the original's _vet, its words kept): a visit and each wound by how bad it
+        /// is, cash first. U004: the worst of it only (cheaper; the grazes are left to sleep), words for how long Danny waited,
+        /// and the dog in the kennel.
+        /// </summary>
+        Page Vet(string step, TalkContext x)
+        {
+            int price = x.Treatment, worst = x.Wounds;
+            switch (step)
+            {
+                case "patch":
+                case "worst":
+                {
+                    int cost = step == "worst" ? x.WorstTreatment : price;
+                    if (cost <= 0) return P("pettibone", "Nothing to patch.");
+                    if (r.Money < cost) return P("pettibone", "Cash first, Mr. Mercer. Even the horses pay up front.");
+                    r.PayDoctor(cost);
+                    var done = step == "worst"
+                        ? P("pettibone", "There. The holes are closed. The scrapes you can sleep off - I'm not charging a man for a scraped knee.")
+                        : P("pettibone", "Hold still... there. All of it, head to foot. Same thing I tell a bulldog: no running for a week. You won't listen either.");
+                    return done.Do(step == "worst" ? "treat_worst" : "treat", cost.ToString());
+                }
+                case "horses":
+                    return P("pettibone", "A bullet's a bullet, son. Goes into a horse much the same as a hoodlum. The horse holds still better.", Dog(x));
+                case "dog":
+                    return x.ReadPepik
+                        ? P("pettibone", "Brown mutt, a cab driver brought him in from Canal Market. Won't answer to a thing I call him. Eats like a precinct captain.", C("pepik", "Try \"Pepik\"."))
+                        : P("pettibone", "Brown mutt, a cab driver brought him in from Canal Market. Won't answer to a thing I call him. Eats like a precinct captain.");
+                case "pepik":
+                    if (!FoundPepik) r.Memory.Remember("pettibone", "favour", r.Night, "pepik");
+                    return Tell("pettibone", "\"Pepik?\" The dog's head comes up and his tail starts going like a bandleader's arm. Pettibone stares at you. \"Well, I'll be. I'll send word to the market in the morning. You're full of surprises, Mercer.\"");
+            }
+            if (price <= 0)
+                return P("pettibone", "Dogs, cats, the odd dray horse - and fellas who can't go to County. You look healthy as a horse, Mercer. Healthier than most of my horses.",
+                    C("horses", "You really patch up gangsters, Doc?"), Dog(x));
+            string greet = x.Dressed ? "That was a field dressing, Mercer - I had you on the table ten minutes. Up again, and I'll do the job right."
+                : worst >= BodyCondition.Critical ? "Lie down before you fall down. Now. Don't argue with me, I've put down bigger animals than you."
+                : x.Untreated > 0 ? "You waited. Of course you waited. Smell that? That's a night of not coming to me. Up on the table."
+                : "Up on the table. Let's see what they did to you this time.";
+            var choices = new List<Choice> { C("patch", $"Patch me up, Doc. ({D(price)})") };
+            if (x.WorstTreatment > 0 && x.WorstTreatment < price) choices.Add(C("worst", $"Just the worst of it. ({D(x.WorstTreatment)})"));
+            choices.Add(C("horses", "You really patch up gangsters, Doc?"));
+            return P("pettibone", greet, choices.ToArray());
+        }
+
+        bool FoundPepik => r.Memory.Entries.TryGetValue("pettibone", out var l) && l.Any(e => e.Note == "pepik");
+        Choice Dog(TalkContext x) => FoundPepik ? C("bye", "So long, Doc.") : C("dog", "Whose dog is that?");
 
         static Page Heeler(string step, TalkContext x) => step switch
         {

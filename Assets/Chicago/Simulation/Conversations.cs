@@ -42,6 +42,9 @@ namespace Chicago.Simulation
         /// <summary>U003: the job's moment: Lefty lies dead, Lefty is wounded, how badly Danny is hurt, the Thompson in hand.</summary>
         public bool LeftyDead, LeftyHurt, Thompson;
         public int DannyWorst;
+        /// <summary>U004: the Doc's prices (all of it, and the wounds only), how long the wounds have waited, whether Danny was dressed in a hurry.</summary>
+        public int Treatment, WorstTreatment, Untreated, Wounds;
+        public bool Dressed, ReadPepik;
     }
 
     /// <summary>The people's words and what Danny can answer, carried over from the original game. No scene dependencies.</summary>

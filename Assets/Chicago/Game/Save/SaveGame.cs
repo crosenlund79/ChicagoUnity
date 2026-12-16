@@ -37,6 +37,9 @@ namespace Chicago
         /// <summary>U003: whether the police were after Danny, where, and which gun was in his hand (null in older saves).</summary>
         public LawState Law;
         public class LawState { public bool Hunted; public float X, Y; public string Holding = "", Followed = ""; }
+        /// <summary>U004: nights his wounds have waited for the Doc, and a hurried dressing (0 and false in older saves).</summary>
+        public int Untreated;
+        public bool Dressed;
 
         static string folder;
         public static string Folder { get => folder ?? Path.Combine(Application.persistentDataPath, "saves"); set => folder = value; }

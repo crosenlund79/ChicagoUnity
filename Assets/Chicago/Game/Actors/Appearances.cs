@@ -9,7 +9,7 @@ namespace Chicago
         {
             ["danny"] = "mercer", ["augie"] = "bartender", ["rourke"] = "boss", ["sal"] = "whitecoat", ["novak"] = "grocer",
             ["lindqvist"] = "clerk_b", ["eddie"] = "clerk_b", ["bird"] = "",   // the Bird keeps her painted figure
-            ["gus"] = "bartender", ["chu"] = "clerk_a", ["irv"] = "clerk_a", ["pratt"] = "clerk_a", ["leon"] = "clerk_a", ["moe"] = "whitecoat", ["pettibone"] = "whitecoat",
+            ["gus"] = "bartender", ["chu"] = "clerk_a", ["irv"] = "clerk_a", ["pratt"] = "clerk_a", ["leon"] = "clerk_a", ["moe"] = "whitecoat", ["frankie"] = "hood_a", ["pettibone"] = "whitecoat",
             ["hrabal"] = "grocer", ["feld"] = "gent_c", ["walt"] = "worker_c", ["red"] = "worker_a", ["croupier"] = "croupier", ["quilty"] = "politician", ["kaz"] = "hood_b",
             ["malloy"] = "gent_b", ["pete"] = "gent_a", ["nell"] = "lady_a", ["odette"] = "evening_a", ["lottie"] = "evening_b", ["clara"] = "lady_b", ["dvorak"] = "lady_c",
             ["ruby"] = "evening_a", ["mae"] = "evening_b"

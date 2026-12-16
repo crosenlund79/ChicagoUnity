@@ -208,6 +208,8 @@ namespace Chicago.Simulation
         public CarThefts Thefts = new();
         /// <summary>U003: the cafe job, Leon's freight, Dutch's crate and the Bijou's reel, the Bird's last song.</summary>
         public Missions Missions = new();
+        /// <summary>U004: the card game, the wheel and the machines as the save keeps them.</summary>
+        public Gambling Gambling = new();
         public int DoctorFees, Fines, Skimmed, Arrests;
         public const int CollapseFee = 500, Fine = 1000;
 
