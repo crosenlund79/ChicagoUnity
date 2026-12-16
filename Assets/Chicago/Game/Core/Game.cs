@@ -120,6 +120,7 @@ namespace Chicago
             opening = new Opening(sounds, hud, View, whole.Riverside, Room.Outside(club, club.doors[0], 0));
             Wire();
             MakeGaming();
+            MakeCity(actors);
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
@@ -134,6 +135,8 @@ namespace Chicago
 
         void Wire()
         {
+            Nightlife.Minute = () => Clock.Minute;
+            Nightlife.Say = (who, line) => hud.Say(who, line);
             sounds.Walled = p => Rooms.At(p) != Rooms.Current;
             Player.Notice += hud.Notice;
             Player.Entered += c => sounds.Play("vehicles/door", -4f);
@@ -141,7 +144,7 @@ namespace Chicago
             Player.GunDid += e => { if (e is GunEvent.Reload) sounds.Play("weapons/pistol_reload", -4f); };
             Life.Said += hud.Say;
             Life.Delivered += p => sounds.PlayAt("places/crate_down", p, -10f, 1f, 700f);
-            gunfire.Shot += (at, reach) => { Life.HearGunshot(at); View.Shake(Mathf.Lerp(3f, .5f, Mathf.Clamp01(((at - Player.Pos).magnitude - 200f) / 600f))); };
+            gunfire.Shot += (at, reach) => { Life.HearGunshot(at); Rooms.At(at)?.Life?.Startle(); View.Shake(Mathf.Lerp(3f, .5f, Mathf.Clamp01(((at - Player.Pos).magnitude - 200f) / 600f))); };
             // the record: who fired, what was hit, who saw it, what came of it
             Incidents.Clock = () => Clock.Minute;
             Incidents.DistrictAt = p => whole.At(p).name;
@@ -389,6 +392,7 @@ namespace Chicago
             if (spot != null) { Use(spot, Rooms.Current); return true; }
             var contact = Rooms.Current == null ? contacts.Near(Player.Danny.Pos) : null;
             if (contact != null) { Talk.With(contact.Id, null); return true; }
+            if (CityInteract()) return true;
             if (LawInteract()) return true;
             var door = Rooms.DoorAt(Player.Danny.Pos);
             if (door == null) return false;
@@ -439,6 +443,8 @@ namespace Chicago
             if (spot != null) { ring = Rooms.Current.People.TryGetValue(spot.id, out var p) ? p.Pos : spot.pos; return Rooms.Say("E   ", Rooms.Current.Dark && spot.id.StartsWith("lights/") ? "Switch the lights on" : spot.prompt); }
             var contact = Rooms.Current == null ? contacts.Near(Player.Danny.Pos) : null;
             if (contact != null) { ring = contact.Pos; return contact.Id == "dutch" ? "E   Talk to Dutch" : "E   Talk to Mr. Feeney"; }
+            string streetPrompt = CityPrompt(out var streetRing);
+            if (streetPrompt != "") { ring = streetRing; return streetPrompt; }
             string law = LawPrompt(out var lawRing);
             if (law != "") { ring = lawRing; return law; }
             var door = Rooms.DoorAt(Player.Danny.Pos);
@@ -533,6 +539,7 @@ namespace Chicago
             Crews.Tick(dt, Player.Pos);
             TickLaw(dt, playing);
             if (playing) TickGaming(dt);
+            TickCity(dt, playing);
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
             Meter.Life.End();
@@ -591,6 +598,7 @@ namespace Chicago
             light.Begin(View.View);
             Meter.Draw.Begin();
             Life.Draw(city, View, light);
+            DrawCity();
             Crews.Draw(city, View, light);
             DrawLaw();
             Meter.Draw.End();

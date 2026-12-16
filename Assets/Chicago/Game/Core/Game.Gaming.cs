@@ -65,6 +65,7 @@ namespace Chicago
         void BeginGaming(SaveGame from)
         {
             CloseTables();
+            ResetCity();
             Rackets.Gambling ??= new Gambling();
             Poker.Record = Rackets.Gambling.Poker ??= new PokerRecord();
             Poker.BeginNight(Rackets.Night);
@@ -84,6 +85,7 @@ namespace Chicago
         void NewNightGaming()
         {
             CloseTables();
+            ResetCity();
             Poker.BeginNight(Rackets.Night);
             cardTable.Talk.NewNight();
             wheel.BeginNight();

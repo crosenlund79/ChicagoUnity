@@ -24,6 +24,8 @@ namespace Chicago
             yield return Wheel();
             yield return Machine();
             yield return Doctor();
+            yield return Nightlife();
+            yield return CityTalk();
             yield return LivingExtras();
             InputSystem.RemoveDevice(keys);
             InputSystem.RemoveDevice(mouse);
@@ -79,6 +81,54 @@ namespace Chicago
             Check("the wheel pays by the rules", pays);
             var slots = SlotRules.Machines.Select(m => new SlotMachine(m).ExpectedReturn()).ToArray();
             Check("the machines pay back less than goes in", slots.All(x => x > .6 && x < 1), string.Join(", ", slots.Select(x => x.ToString("0.000"))));
+        }
+
+        IEnumerator Nightlife()
+        {
+            var owl = game.Rooms.Get("copper_owl");
+            game.Stage(owl.InsideOf(owl.Data.doors[0], 30f), 22 * 60 + 30, "clear");
+            yield return Wait(6f);
+            owl = game.Rooms.Get("copper_owl");   // Stage builds the rooms anew
+            int busy = owl.Life?.Guests ?? -1;
+            Check("the Owl is busy at half past ten", busy >= 4, $"{busy} guests, {owl.Life?.Dancing} dancing");
+            yield return Shot("u004_owl_night");
+            game.Stage(owl.InsideOf(owl.Data.doors[0], 30f), 3 * 60 + 50, "clear");
+            yield return Wait(4f);
+            owl = game.Rooms.Get("copper_owl");
+            int late = owl.Life?.Guests ?? -1;
+            Check("and nearly empty toward four", late >= 0 && late < busy, $"{late} guests");
+        }
+
+        IEnumerator CityTalk()
+        {
+            // a piece of talk Augie heard: he passes it on once, told as he heard it
+            game.Rackets.Rumours.Start("cards_won", "sal", game.Rackets.Night, Rackets.Dollars(4000), 4000).Known.Add("augie");
+            var talk = new Conversations(game.Rackets);
+            var x = new TalkContext();
+            var hello = talk.Open("augie", x);
+            bool offered = hello != null && hello.Choices.Any(c => c.Id == "gossip");
+            var told = offered ? talk.Choose("augie", "gossip", x) : null;
+            var again = talk.Open("augie", x);
+            Check("Augie passes on what he heard, once", offered && told != null && told.Text.Contains("heard") && !again.Choices.Any(c => c.Id == "gossip"), told?.Text);
+            var paper = game.TodaysPaper;
+            Check("the evening paper has a front page", paper != null && paper.Headline.Length > 5, $"{paper?.Headline} ({(paper?.Real == true ? "from the game" : "ordinary news")})");
+            // a street scene near Danny
+            game.Stage(Widening.Point(1650, 600), 19 * 60, "clear");
+            yield return Wait(1f);
+            bool on = game.PlayScene("flowers");
+            yield return Wait(2f);
+            Check("a street scene plays near Danny", on && game.SceneNow == "flowers", $"at {game.SceneAt}, Danny {Danny.Pos}");
+            yield return Shot("u004_street_scene");
+            Danny.Danny.Place(game.SceneAt + new Vector2(30, 0), Mathf.PI);
+            yield return Wait(.4f);
+            int money = game.Rackets.Money = 1000;
+            yield return Press();
+            yield return Wait(.4f);
+            bool talking = game.Talk.Going;
+            yield return Answer(1);
+            yield return Wait(.4f);
+            Check("E talks to the flower seller, a dime buys a carnation", talking && game.Rackets.Money == money - 10 && game.Rackets.Scenes["flowers"].Outcome == "carnation", Rackets.Dollars(game.Rackets.Money));
+            game.Talk.End();
         }
 
         IEnumerator Key1(Key k) { yield return Type(.08f, k); }

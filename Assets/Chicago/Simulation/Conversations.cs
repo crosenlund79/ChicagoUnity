@@ -45,6 +45,10 @@ namespace Chicago.Simulation
         /// <summary>U004: the Doc's prices (all of it, and the wounds only), how long the wounds have waited, whether Danny was dressed in a hurry.</summary>
         public int Treatment, WorstTreatment, Untreated, Wounds;
         public bool Dressed, ReadPepik;
+        /// <summary>U004: tonight's evening paper (Game makes it from what happened).</summary>
+        public Newspaper.Edition Paper;
+        /// <summary>U004: the street scene Danny walked into, if he is talking to one of its people.</summary>
+        public string Scene = "";
     }
 
     /// <summary>The people's words and what Danny can answer, carried over from the original game. No scene dependencies.</summary>
@@ -53,7 +57,7 @@ namespace Chicago.Simulation
         public static readonly Dictionary<string, string> Names = new()
         {
             ["augie"] = "Augie", ["sal"] = "Sal", ["rourke"] = "Rourke", ["bird"] = "The Bird", ["novak"] = "Mr. Novak",
-            ["lindqvist"] = "Mr. Lindqvist", ["eddie"] = "Eddie", ["bed"] = "Your bed",
+            ["lindqvist"] = "Mr. Lindqvist", ["eddie"] = "Eddie", ["bed"] = "Your bed", ["newsstand"] = "The newsstand",
             ["pettibone"] = "Doc Pettibone", ["dutch"] = "Dutch", ["feeney"] = "Mr. Feeney", ["union_board"] = "The noticeboard", ["heeler"] = "The precinct captain",
             ["doran_photos"] = "The photographs", ["doran_desk"] = "The alderman's desk", ["nightclerk"] = "The night clerk", ["city_board"] = "The notices",
             ["city_stairs"] = "The stairs", ["city_records"] = "The records", ["steward"] = "The steward", ["regulars_portrait"] = "The portrait",
@@ -186,7 +190,8 @@ namespace Chicago.Simulation
                 case "eddie": return Eddie(step, x);
                 case "lefty": return Lefty(step, x);
                 case "bed": return Bed(step, x);
-                default: return who.StartsWith("beat:") ? Beat(who.Substring(5), step) : who.StartsWith("arrest:") ? Arrest(who.Substring(7), step) : Elsewhere(who, step, x);
+                case "newsstand": return Newsstand(step, x);
+                default: return who.StartsWith("scene:") ? Scene(who, step, x) : who.StartsWith("beat:") ? Beat(who.Substring(5), step) : who.StartsWith("arrest:") ? Arrest(who.Substring(7), step) : Elsewhere(who, step, x);
             }
         }
 

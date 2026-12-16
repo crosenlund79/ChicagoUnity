@@ -260,10 +260,12 @@ namespace Chicago
             if (Alpha <= 0)
             {
                 foreach (var p in People.Values) p.Show(false);
+                if (lively) { Life.Empty(); lively = false; }
                 return;
             }
             foreach (var l in Data.lamps) light.Add(l.pos, l.radius, l.color, l.energy * Alpha * (Dark ? .22f : 1f));
             foreach (var p in People.Values) { p.Show(true); p.Draw(city, camera, light); }
+            if (lively) Life.Draw(city, camera, light);
             foreach (var d in leaves)
             {
                 bool near = danny.Active && (danny.Pos - d.At).magnitude <= DoorReach;
@@ -276,7 +278,18 @@ namespace Chicago
         {
             foreach (var p in People.Values) p.Tick(dt);
             Idle(dt);
+            // U004: the public come and go (made the first time Danny looks in; filled to the hour each time he does)
+            if (Built && Here && Life == null && Nightlife.Has(Data.id)) Life = new Nightlife(this, root);
+            if (Life != null && Here)
+            {
+                if (!lively) { Life.Fill(); lively = true; }
+                Life.Tick(dt);
+            }
         }
+
+        /// <summary>U004: the people who come and go here, if it is a place open to the public.</summary>
+        public Nightlife Life { get; private set; }
+        bool lively;
 
         // ------------------------------------------------------------------ U004: idle life
 

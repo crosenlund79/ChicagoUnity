@@ -308,6 +308,7 @@ namespace Chicago
                 case "talk": tilt = Mathf.Sin(t * 5.3f) * 3.5f + Mathf.Sin(t * 1.7f) * 2f; lift = Mathf.Abs(Mathf.Sin(t * 3.1f)) * .8f; break;
                 case "drink": tilt = Mathf.Sin(t * 1.2f) > .55f ? -9f : 0; break;
                 case "lean": tilt = 7f; break;
+                case "dance": tilt = Mathf.Sin(t * 4.2f) * 6f; lift = Mathf.Abs(Mathf.Sin(t * 4.2f)) * 1.6f; break;
                 case "cheer": lift = Mathf.Abs(Mathf.Sin(t * 9f)) * 3.5f * Mathf.Clamp01(1.5f - t * .5f); scale *= 1.03f; break;
                 case "slump": tilt = -4f; scale *= .96f; break;
                 case "flinch": tilt = Mathf.Sin(t * 40f) * 6f * Mathf.Clamp01(1 - t * 2.5f); break;

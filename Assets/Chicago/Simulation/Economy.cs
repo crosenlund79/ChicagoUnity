@@ -210,6 +210,13 @@ namespace Chicago.Simulation
         public Missions Missions = new();
         /// <summary>U004: the card game, the wheel and the machines as the save keeps them.</summary>
         public Gambling Gambling = new();
+        /// <summary>U004: which pieces of talk (Rumours.Item.Id) each person has already passed on to Danny.</summary>
+        public Dictionary<string, List<int>> GossipTold = new();
+        /// <summary>U004: the night Danny last bought the paper (-1 never).</summary>
+        public int PaperNight = -1;
+        /// <summary>U004: the street scenes Danny has been in, and how each came out (id -> night, outcome), so a reward is paid once and a scene keeps its distance.</summary>
+        public Dictionary<string, SceneRecord> Scenes = new();
+        public class SceneRecord { public int Night, Times; public string Outcome = ""; }
         public int DoctorFees, Fines, Skimmed, Arrests;
         public const int CollapseFee = 500, Fine = 1000;
 
