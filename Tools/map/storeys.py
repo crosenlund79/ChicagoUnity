@@ -515,6 +515,7 @@ def check(h):
                 top = (fl["rise"][1] < 0) != lower      # the open end is at the top of the picture
                 starts.append((x + w / 2, y - 13 if top else y + hh + 13, fl))
         assert starts, f"{level}: no stairs"
+        # a way counts when Danny gets through it with room to spare: 3 px more than he needs, as the smoke run's 8 px flood does
         step, seen, queue = 4, set(), [(round(starts[0][0] / 4), round(starts[0][1] / 4))]
         if blocked(starts[0][0], starts[0][1], boxes, rounds, 8.6): bad.append(f"{floors[0].id}: the first flight's landing is blocked")
         rects = [f.r["room"] for f in floors]
@@ -524,7 +525,7 @@ def check(h):
             for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
                 if (a, b) in seen: continue
                 x, y = a * step, b * step
-                if not any(r[0] - 6 < x < r[0] + r[2] + 6 and r[1] - 6 < y < r[1] + r[3] + 6 for r in rects) or blocked(x, y, boxes, rounds, 8.6): continue
+                if not any(r[0] - 6 < x < r[0] + r[2] + 6 and r[1] - 6 < y < r[1] + r[3] + 6 for r in rects) or blocked(x, y, boxes, rounds, 10.1): continue
                 seen.add((a, b)); queue.append((a, b))
         free = [(a * step, b * step) for a, b in seen]
         near = lambda x, y, r: any((a - x) ** 2 + (b - y) ** 2 < r * r for a, b in free)
