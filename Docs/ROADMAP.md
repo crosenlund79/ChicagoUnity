@@ -3,6 +3,47 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U005: Streets & Usability
+
+From the playtest by Chris and Morten (17 December 2026). No new districts, no change of style.
+
+- **Who is in front of what:** people at tables, counters and chairs are drawn by where they stand (a seated man's legs
+  go under the table); somebody lying down goes under a car that drives over him.
+- **Pavements and railways:** corners are laid as corners in all five districts, the slabs keep their size; the El and
+  the railroad bridge run on without gaps, with their supports. The trains are as they were.
+- **Under the El, the bridge, awnings and trees** what hangs over Danny thins out round him (or his car) while he is there.
+- **Rooms** (`Core/Refit.cs`): Madame's hotel, the Owl's back room (two more card tables) and the Owl are set out anew
+  with more floor; shops are as they were. Stairs stand in sight of the door, with a sign over them.
+- **The city map** is a printed street atlas, drawn by `Tools/map` (no scans). Larger badges by kind, a legend, an index of
+  places; wheel, drag, click to choose, right-click for any spot, C the whole city, R Danny, X clear.
+- **The way there:** a chosen place (or the job followed in the Journal) has an arrow, its name and the distance over the
+  minimap, along the streets, on foot and driving, until he arrives. It is saved.
+- **Facing:** without a gun Danny faces the way he walks and keeps it when he stands; with one he aims where he likes.
+  Walking backwards from his aim, his steps go backwards. No split of the body at the waist: the figures are baked whole,
+  and legs of one direction under a body of another do not join (tried on the sheets).
+- **One list of what can be done here** (`Core/Game.Interaction.cs`) in place of a fixed order: faint rings on what is
+  near, a bright one on what E would use; Q goes to the next when several are in reach; a click does the same with the
+  gun away. Nothing works through a wall.
+- **The police** (below).
+
+### Why a wanted Danny was not arrested
+
+Not one cause but seven, all found in the code. All but the lamp post (6) have a check in the `u005` smoke run:
+1. An armed copper kept his shooting distance (100 to 290 px) even when Danny had put the gun away, so he never came near
+   enough to take him. He now comes up once the gun has been out of sight for 2 s, and does not shoot.
+2. "THE POLICE ARE LOOKING" (heat of 4 or more) was only words: no copper on his beat knew Danny. One who is near
+   (170 px), sees him and faces him for 1.5 s now places the face; a "?" over his cap shows it coming.
+3. A copper sent by a witness had no idea whom to look for. He now has the description, and knows Danny by it within 280 px.
+   Sent by a sound only, he still knows nobody.
+4. On his way back to the beat he ignored the very man he had lost.
+5. Danny in a standing car was never taken. He is now had out of it.
+6. A lamp post or a hydrant between them hid Danny.
+7. With Danny round the corner of a house by the same crossing, the copper walked to the crossing and stayed there. He now
+   finds a way on foot (`Law/Footpath.cs`), and goes round parked cars.
+
+Still so, on purpose: nobody sees through walls, nobody knows Danny from afar or without being told, nobody grabs a man with
+a gun in his hand, a running Danny is faster, and a copper who took his money lets him go.
+
 ## U004: The Living City
 
 The city goes on whether Danny is there or not. Faithful where the original has it (the gambling, the Doc, Lefty's
@@ -131,7 +172,7 @@ the original's street widths and car sizes, for comparison.
 - **Pavements.** People keep to the right; queues at open doors in the evening, vendors and smokers at the kerb, more
   groups standing about, standing people against the wall so the middle stays free.
 
-## Feature parity after U004
+## Feature parity after U005
 
 | Area | Godot | Unity |
 |---|---|---|
@@ -150,7 +191,7 @@ the original's street widths and car sizes, for comparison.
 | Rye trade, Rourke's cut, protection | yes | yes |
 | Food, coffee, lodging talk and small purchases in the new districts | yes | yes |
 | Sleep, clock, weather | yes | yes |
-| City map (M): pan, zoom, districts, markers, Danny | yes | yes |
+| City map (M): pan, zoom, districts, markers, Danny | yes | yes; since U005 a street atlas with an index, places to choose and the way there |
 | Save / load, menus, options | yes | 3 slots and an autosave; U001.5 saves still load |
 | Car damage in layers, smoke, fire | yes | yes since U002.5 (layered sedan; other cars smoke and darken) |
 | Thompson | yes | yes (U003); no other weapons in either |
@@ -167,7 +208,7 @@ the original's street widths and car sizes, for comparison.
   see the U002.5 report for the wide streets).
 - The characters are still the original's 10° bakes; true 0° overhead bakes need the Godot baker (BACKLOG). U004 adds
   recoloured variants and gestures over the frames, not new frames.
-- U004: frame rates were not measured: the screen was locked during the session (see `Docs/PERFORMANCE.md`).
+- The city has no cemetery, so the map shows none.
 - U003: the squad car's men and the cafe's emergency vehicles have no faces of their own; the emergency vehicles slide
   in as pictures without crews. The cafe film is captions over the film bars, without the original's camera moves.
 - U003: frame rates in busy scenes were not measured: the screen was locked for the whole session, and a locked screen
@@ -177,7 +218,7 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. **U005** Whatever the U004 playtest turns up; 0° bakes and new gesture frames from the baker in a cloud session;
+1. **U006** Whatever the U005 playtest turns up; 0° bakes and new gesture frames from the baker in a cloud session;
    faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios, the
    jukebox); more recorded lines for the street scenes.
 
@@ -189,7 +230,8 @@ Purchased Asset Store packages never go into this repository while it is public;
   `report.txt` and screenshots there. Add `views` for the pictures only, or `city` (borders, a drive through all five
   districts, saves), `rooms` (every door), `sights` (a picture of each place), `traffic`,
   `living` (the people and cars round a drive), `crowd` (fifty rounds of coming and going), and since U002.5 `compare`
-  (four street pictures; add `-narrow` for the original's widths), `damage` and `driveby`. Its saves stay in that folder.
+  (four street pictures; add `-narrow` for the original's widths), `damage` and `driveby`, `underworld` (U003), `u004`, and since U005 `u005` (facing, E, Q and clicks, the
+  rooms, the police), `u005map` and `u005views`. Its saves stay in that folder.
 - `-dev`: F9 a crew comes for Danny, F10 for somebody on the pavement, F11 two crews (one after a car), F12 the incidents.
 - Your own sounds: `custom/audio/<same name>.wav|ogg|mp3` beside the exe, for example
   `custom/audio/weapons/pistol_shot.wav`. The names are the paths under `Assets/Chicago/Resources/Audio`.

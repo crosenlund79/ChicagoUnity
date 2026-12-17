@@ -1,3 +1,29 @@
+# U005: streets and usability
+
+Measured 17 December on the Shadow PC (not the laptop of the figures below), the released U004 build and the U005 release
+candidate (`37c4a39`; the release differs only in where the map prints ward names) one after the other, 1600x900, `-bench`, one run each. Frame by frame the two are level; differences of a few
+per cent either way are within what two runs of one build differ by.
+
+| Scene | FPS U004 | FPS U005 | median ms U004 | U005 | 99% under, ms U004 | U005 |
+|---|---|---|---|---|---|---|
+| normal night rain | 787 | 760 | 1.22 | 1.23 | 3.2 | 3.7 |
+| normal noon | 936 | 983 | 1.00 | 1.00 | 2.9 | 2.1 |
+| normal drive | 896 | 892 | 1.07 | 1.09 | 2.6 | 2.4 |
+| people 500 | 453 | 467 | 1.91 | 1.88 | 4.1 | 3.8 |
+| cars 100 | 839 | 882 | 1.12 | 1.09 | 2.7 | 2.3 |
+| people 500 cars 100 | 484 | 502 | 1.78 | 1.72 | 4.2 | 3.9 |
+| ward 2000 | 718 | 663 | 1.32 | 1.40 | 2.7 | 3.3 |
+| market noon | 1000 | 909 | 0.95 | 1.00 | 2.4 | 3.1 |
+| terrace night | 943 | 876 | 1.01 | 1.04 | 2.6 | 3.4 |
+| busy fast | 668 | 663 | 1.34 | 1.38 | 3.6 | 3.5 |
+| in and out | 786 | 811 | 1.16 | 1.19 | 3.5 | 2.6 |
+
+- No garbage per frame in either; most memory in use 402 MB (U004) and 419 MB (U005: the atlas). The build is 278 MB, 243 before.
+- **The map** is drawn once and laid out again only when it is moved or something is picked: 0.06 to 0.17 ms with 25 badges.
+- **The interaction list** is gathered every fourth frame from what is near, on no physics query of its own.
+- **A copper's way on foot** is looked for only when the straight way is shut, at most every 1.2 s a man: 2.0 ms at the
+  longest in the smoke run, and cut off at 6,000 squares.
+
 # U004: the living city
 
 **Not measured.** During the U004 session the laptop's screen was locked (Windows' LogonUI was running), and a locked

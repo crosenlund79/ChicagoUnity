@@ -21,3 +21,6 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-16 | Drive-by firing reliability, faces for the emergency vehicles' crews and the squad car's men, and traffic stops on Marlowe Avenue are still open from U003. | U004 (U003 backlog review) |
 | 2026-12-16 | The rooms' radios read the paper's front page aloud as text only; telephones and the Owl's jukebox are not usable. | U004 interactions |
 | 2026-12-16 | With the screen locked (about 3 FPS) the default smoke run fails the same timing checks on the U003 release (8) and on U004 (7): walk speed, the intro's skip, a push, a reload, the crash dent. Run them again unlocked. | U004 verification |
+| 2026-12-17 | Iron railings hide Danny from the police as a wall does, because the fences have no kind in the collision data. | U005 police |
+| 2026-12-17 | Legs and body facing different ways (walking one way, aiming another) need figures baked in two parts. | U005 orientation |
+| 2026-12-17 | In one of eight default smoke runs "Resume" in the pause menu did not answer the test's click; seven repeats passed. Cause not found. | U005 verification |
