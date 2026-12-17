@@ -309,14 +309,20 @@ namespace Chicago
                 }
                 else if (t.Does != "" && p.Gesture == "") p.Act(t.Does, 3f + (Simulation.Draw.Hash(t.Data.id, (int)(t.Wait / 5f)) & 3));
             }
-            if (!t.Waiting)
+            // Danny in the way: they go round him, to their own right if there is room there, else to the left; else they wait
+            bool blocked = same && !t.Waiting && d.magnitude < 34f && Vector2.Dot(d.normalized, MapMath.FromAngle(t.Facing)) > .2f;
+            float aside = 0;
+            if (blocked)
+            {
+                Vector2 right = MapMath.FromAngle(t.Facing + Mathf.PI * .5f);
+                aside = Clear(t.Pos + right * 9f) ? 9f : Clear(t.Pos - right * 9f) ? -9f : 0;
+            }
+            t.Aside = Mathf.MoveTowards(t.Aside, aside, dt * 40f);
+            if (!t.Waiting && !(blocked && aside == 0 && d.magnitude < 24f && t.Fright <= 0))
             {
                 Advance(t, t.Data.pace * (t.Fright > 0 ? 2.4f : 1f) * dt);
                 if (was != t.Level && here && was != level) Heard("house/footsteps", t.Pos, -16f);
             }
-            // Danny in the way: they go round him, each to their own right
-            bool blocked = same && !t.Waiting && d.magnitude < 34f && Vector2.Dot(d.normalized, MapMath.FromAngle(t.Facing)) > .2f;
-            t.Aside = Mathf.MoveTowards(t.Aside, blocked ? 9f : 0, dt * 40f);
             Vector2 at = t.Pos + MapMath.FromAngle(t.Facing + Mathf.PI * .5f) * t.Aside;
             bool notice = same && t.Waiting && d.magnitude < 60f && t.Does == "";
             p.Running = t.Fright > 0;
@@ -328,6 +334,8 @@ namespace Chicago
             string line = Conversations.Passing(t.Data.id, minute);
             if (line != null) Say(p, line);
         }
+
+        static bool Clear(Vector2 at) => Physics2D.OverlapCircle(Map.ToUnity(at), (Person.Radius - 1f) * Map.Unit, PhysicsLayers.WorldMask) == null;
 
         /// <summary>A shot in the house: they get behind the nearest door (whoever is between two places, from the next one on).</summary>
         public void Startle(Vector2 at)

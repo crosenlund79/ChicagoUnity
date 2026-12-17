@@ -209,7 +209,7 @@ namespace Chicago
                 string worst = "";
                 var last = new Dictionary<Households.Tenant, (Vector2 at, float shown, int level)>();
                 var walked = new Dictionary<Households.Tenant, float>();
-                for (float t = 0; t < 14f; t += Time.deltaTime)
+                for (float t = 0; t < 30f; t += Time.deltaTime)
                 {
                     yield return null;
                     foreach (var p in game.Households.All)
@@ -257,10 +257,16 @@ namespace Chicago
             yield return Stand("marlowe_second", flat.flights[0].upper == flat.id ? flat.flights[0].Head + flat.flights[0].rise * 18f : flat.flights[0].Foot - flat.flights[0].rise * 18f);
             yield return Wait(.5f);
             var one = game.Households.All.FirstOrDefault(p => p.Data.id == "kowalczyk");
-            if (one != null && !one.Hidden)
+            // she is met where she stops, from a side with room to stand
+            for (float t = 0; t < 60f && one != null && !(one.Waiting && !one.Hidden && one.Level == game.Rooms.Level); t += Time.deltaTime) yield return null;
+            if (one == null || !one.Waiting || one.Hidden) Check("she can be spoken to", false, "she never stopped on this floor");
+            else
             {
-                yield return Stand(game.Rooms.On(one.Building, one.Level, one.Body.Pos).Data.id, one.Body.Pos + new Vector2(0, 24f));
-                yield return Wait(.6f);
+                Vector2 near = one.Body.Pos;
+                foreach (var side in new[] { Vector2.up, Vector2.down, Vector2.right, Vector2.left })
+                    if (game.Rooms.On(one.Building, one.Level, one.Body.Pos + side * 26f) != null && Physics2D.OverlapCircle(Map.ToUnity(one.Body.Pos + side * 26f), Person.Radius * Map.Unit, PhysicsLayers.WorldMask) == null) { near = one.Body.Pos + side * 26f; break; }
+                yield return Stand(game.Rooms.On(one.Building, one.Level, near).Data.id, near, MapMath.Angle(one.Body.Pos - near));
+                yield return Wait(.4f);
                 Check("she can be spoken to", game.PromptHere.Contains("neighbor"), game.PromptHere);
                 yield return Press();
                 yield return Wait(.3f);

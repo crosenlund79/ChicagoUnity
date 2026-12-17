@@ -332,16 +332,16 @@ def _(p):
     for k in range(5): p.line([(8 + k * 6, 8.8), (10 + k * 6.6, 13.6)], [(170, 50, 40), (60, 110, 80), (196, 180, 140)][k % 3], .6)
 
 
-@piece("props/canopy_ledger", 78, 26, "U006: the Evening Ledger's canopy over its street door (wall side at the top).")
+@piece("props/canopy_ledger", 78, 26, "U006: the Evening Ledger's canopy over its street door, which faces north (wall side at the bottom, so the letters read the right way up).")
 def _(p):
-    p.box(3, 1, 75, 23, (34, 40, 46), r=1)
-    for k in range(6): p.line([(6 + k * 13, 2), (6 + k * 13, 15)], (92, 104, 112), .5)
-    p.box(3, 14.6, 75, 23, (28, 24, 22), r=.6)
-    p.words("EVENING LEDGER", 39, 18.8, 7, (214, 184, 112))
+    p.box(3, 3, 75, 25, (34, 40, 46), r=1)
+    for k in range(6): p.line([(6 + k * 13, 24), (6 + k * 13, 11)], (92, 104, 112), .5)
+    p.box(3, 3, 75, 11.4, (28, 24, 22), r=.6)
+    p.words("EVENING LEDGER", 39, 7.2, 7, (214, 184, 112))
 
 
 def light_canopy(p):
-    p.words("EVENING LEDGER", 39, 18.8, 7, (255, 208, 120)); p.glow(39, 22, 9, (255, 190, 110), 120); p.words("EVENING LEDGER", 39, 18.8, 7, (255, 226, 160))
+    p.words("EVENING LEDGER", 39, 7.2, 7, (255, 208, 120)); p.glow(39, 4, 9, (255, 190, 110), 120); p.words("EVENING LEDGER", 39, 7.2, 7, (255, 226, 160))
 
 
 def sign(text, w, h, size):

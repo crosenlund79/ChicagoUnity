@@ -18,7 +18,7 @@ namespace Chicago
     public partial class Smoke : MonoBehaviour
     {
         static string folder;
-        static bool viewsOnly, livingOnly;
+        static bool viewsOnly, livingOnly, mute;
         static string part;
         Game game;
         readonly List<string> report = new();
@@ -32,6 +32,7 @@ namespace Chicago
             folder = args[i + 1];
             viewsOnly = args.Contains("views");
             livingOnly = args.Contains("living");
+            mute = args.Contains("-mute");   // U006: a run on a machine somebody is using stays quiet
             part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby" or "underworld" or "u004" or "u005" or "u005views" or "u005map" or "u006");
             Directory.CreateDirectory(folder);
             new GameObject("Smoke").AddComponent<Smoke>();
@@ -338,6 +339,8 @@ namespace Chicago
             yield return Click(r.TransformPoint(r.rect.center));
         }
 
+        void LateUpdate() { if (mute) AudioListener.volume = 0f; }
+
         float Loudness()
         {
             var samples = new float[4096];
@@ -357,7 +360,7 @@ namespace Chicago
             Check("a click on New Game starts the opening", game.Mode == Game.Modes.Opening);
             float spoken = 0;
             for (int i = 0; i < 60; i++) { spoken = Mathf.Max(spoken, Loudness()); yield return Wait(.05f); }
-            Check("Danny is heard telling it", game.Sounds.Talking && spoken > .005f, $"level {spoken:0.0000}");
+            if (mute) Note("SKIP Danny is heard telling it: a muted run"); else Check("Danny is heard telling it", game.Sounds.Talking && spoken > .005f, $"level {spoken:0.0000}");
             yield return Type(.1f, Key.E);
             yield return Wait(2f);
             Check("E skips it", game.Mode == Game.Modes.Playing);
@@ -366,7 +369,7 @@ namespace Chicago
             Check("A walks left", Danny.Pos.x < from.x - 20f, $"{from} to {Danny.Pos}");
             float heard = 0;
             for (int i = 0; i < 30; i++) { heard = Mathf.Max(heard, Loudness()); yield return Wait(.05f); }
-            Check("the city is heard", heard > .0005f, $"level {heard:0.0000}");
+            if (mute) Note("SKIP the city is heard: a muted run"); else Check("the city is heard", heard > .0005f, $"level {heard:0.0000}");
             var gun = Danny.Danny.Gun;
             yield return Type(.1f, Key.Digit1);
             yield return Wait(.3f);

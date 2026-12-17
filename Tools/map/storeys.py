@@ -236,7 +236,7 @@ def marlowe():
     cellar.put("boiler", 284, 68, 0, (52, 50)).put("coal_pile", 290, 244, PI, (56, 38)).put("workbench", 262, 160, PI / 2, (22, 88), scale=1.0)
     cellar.put("wash_tubs", 44, 256, PI, (56, 20)).put("laundry_line", 130, 214, z=1).put("laundry_line", 110, 238, PI, z=1, scale=.8).put("potbelly", 192, 250, radius=11)
     cellar.put("crate_stack", 28, 96, 0, (28, 28)).put("sacks", 28, 128, radius=12).put("steamer_trunk", 28, 162, 0, (30, 18))
-    cellar.put("shelf_hardware", 156, 46, 0, (100, 16), scale=.9).put("crate_stack", 190, 170, 0, (28, 28)).put("barrels", 182, 96, 0, (44, 26), scale=.9)
+    cellar.put("shelf_hardware", 164, 46, 0, (88, 16), scale=.8).put("crate_stack", 190, 170, 0, (28, 28)).put("barrels", 182, 96, 0, (44, 26), scale=.9)
     cellar.link("marlowe_steam", "maintenance", "iron_door", 236, 44, N, "Try the iron door", "STEAM MAIN - CITY PROPERTY. The bar across it has been there since the pipes went in, and the padlock's newer than the bar. Warm air comes under it, and somewhere a long way off, water.")
     cellar.lamp(110, 60, "ffc27a", .6, 95).lamp(120, 206, "ffd0a0", .75, 115).lamp(284, 100, "ff9a50", .95, 110).lamp(262, 210, "ffc27a", .45, 80)
     cellar.spot("marlowe_boiler", "Look at the boiler", 276, 106, 18)
@@ -254,7 +254,7 @@ def marlowe():
     n("front2", 2, 92, 220); n("turn2", 2, 113, 176); n("hall2a", 2, 190, 176); n("hall2b", 2, 200, 176); n("hall2c", 2, 372, 176); n("hall2d", 2, 470, 176); n("@3d", 2, 190, 214); n("@3b", 2, 372, 138)
     n("3a_door", 2, 200, 136); n("3a_mid", 2, 206, 104); n("3a_piano", 2, 176, 62); n("3a_couch", 2, 250, 106)
     h.way("head1", "front2", "turn2", "hall2a", "hall2b", "hall2c", "hall2d"); h.way("hall2a", "@3d"); h.way("hall2c", "@3b"); h.way("hall2b", "3a_door", "3a_mid", "3a_piano"); h.way("3a_mid", "3a_couch")
-    n("cellar", -1, 113, 60); n("cellar_mid", -1, 113, 120); n("cellar_wash", -1, 110, 222); n("tubs", -1, 46, 234); n("boiler_door", -1, 214, 120); n("boiler", -1, 244, 106); n("coal", -1, 244, 224)
+    n("cellar", -1, 116, 64); n("cellar_mid", -1, 113, 120); n("cellar_wash", -1, 110, 222); n("tubs", -1, 46, 234); n("boiler_door", -1, 214, 120); n("boiler", -1, 244, 106); n("coal", -1, 244, 224)
     h.way("foot-1", "cellar", "cellar_mid", "cellar_wash", "tubs"); h.way("cellar_mid", "boiler_door"); n("boiler_in", -1, 238, 124); h.way("boiler_door", "boiler_in", "boiler"); h.way("boiler_in", "coal")
 
     h.person("hruska", "Frank Hruska", "worker", "Talk to the superintendent",
@@ -310,7 +310,7 @@ def ledger():
 
     r = Floor(h, "ledger_newsroom", "The Evening Ledger, the newsroom", 1, sound="typing")
     r.wall(206, 0, 206, 26)
-    for i, (x, y) in enumerate(((48, 56), (122, 56), (48, 134), (122, 134), (48, 212))):
+    for i, (x, y) in enumerate(((48, 64), (122, 64), (48, 134), (122, 134), (48, 212))):
         r.put("desk", x, y, 0, (68, 30)).put("typewriter", x + (4 if i % 2 else -2), y + 5, z=1).put("chair", x, y + 26, -PI / 2)
         r.put("paper_stack" if i % 2 else "telephone", x + (24 if i % 2 else -25), y - 4, i * .3, z=1)
     r.put("long_table", 116, 290, 0, (116, 40)).put("telephone", 74, 284, z=1).put("telephone", 160, 296, z=1).put("typewriter", 116, 298, z=1).put("chair", 116, 318, -PI / 2)
@@ -322,8 +322,8 @@ def ledger():
     for x in (60, 120): r.window(N, x, 34)
     for y in (90, 170, 250): r.window(W, y, 34)
     for x in (110, 190): r.window(S, x, 34)
-    r.person("nora", "Nora Keane", "lady", 48, 82, -PI / 2).spot("nora", "Talk to the reporter", 72, 98, 18)
-    r.person("ledger_typist", "Ida Dunphy", "lady", 122, 82, -PI / 2).spot("ledger_typist", "Talk to the typist", 146, 98, 16)
+    r.person("nora", "Nora Keane", "lady", 48, 90, -PI / 2).spot("nora", "Talk to the reporter", 72, 106, 18)
+    r.person("ledger_typist", "Ida Dunphy", "lady", 122, 90, -PI / 2).spot("ledger_typist", "Talk to the typist", 146, 106, 16)
     r.person("pruett", "Hal Pruett", "patron_man", 122, 160, -PI / 2).spot("pruett", "Talk to the racing man", 146, 174, 18)
     r.person("marsh", "Sid Marsh", "clerk", 48, 160, -PI / 2).spot("marsh", "Talk to the rewrite man", 72, 178, 16)
     r.person("mccrae", "Walter McCrae", "patron_man", 116, 320, -PI / 2).spot("mccrae", "Talk to the night city editor", 144, 324, 20)
@@ -335,8 +335,8 @@ def ledger():
     t.wall(100, 0, 100, 80).wall(0, 80, 164, 80).wall(164, 80, 164, 369, (140, 30), (290, 30)).wall(0, 204, 164, 204).wall(210, 190, 300, 190).wall(210, 190, 210, 369, (250, 30))
     t.put("desk", 138, 46, PI, (68, 30)).put("typewriter", 136, 41, PI, z=1).put("chair", 138, 20, PI / 2).put("filing_cabinet", 214, 18, 0, (20, 16)).put("telephone", 164, 48, z=1)
     t.put("armchair", 272, 24, radius=9).put("palm", 286, 52, radius=8).put("armchair", 272, 104, radius=9).put("side_table", 272, 134, radius=11).put("armchair", 272, 164, radius=9).put("wall_prints", 244, 15, scale=.8)
-    t.put("long_table", 84, 142, 0, (116, 40))
-    for x in (44, 84, 124): t.put("chair", x, 110, PI / 2).put("chair", x, 174, -PI / 2)
+    t.put("long_table", 84, 142, 0, (92, 32), scale=.8)
+    for x in (54, 84, 114): t.put("chair", x, 110, PI / 2).put("chair", x, 174, -PI / 2)
     t.put("tall_clock", 20, 95, 0, (16, 12)).put("chalkboard", 136, 91)
     t.put("desk", 84, 302, 0, (84, 38), scale=1.2).put("telephone", 56, 298, z=1).put("paper_stack", 104, 304, .3, z=1).put("chair", 84, 334, -PI / 2).put("rug", 84, 258, z=-1, scale=1.4).put("portrait", 84, 216)
     t.put("records_shelf", 18, 252, -PI / 2, (14, 60)).put("couch", 130, 224, 0, (50, 16)).put("flag_stand", 24, 350, radius=8).put("safe", 146, 350, PI, (18, 18)).put("palm", 20, 218, radius=8).put("chair", 60, 262, 0).put("chair", 108, 262, PI)
@@ -348,8 +348,8 @@ def ledger():
     t.person("vance", "Eleanor Vance", "lady", 138, 20, PI / 2).spot("vance", "Talk to the editor's secretary", 188, 44, 22)
     t.person("thorne", "Augustus Thorne", "alderman", 84, 334, -PI / 2).spot("thorne", "Talk to the editor", 84, 270, 24)
     t.person("webb", "Cornelius Webb", "patron_man", 252, 326, -PI / 2).spot("webb", "Talk to the leader writer", 252, 274, 20)
-    t.person("whitcomb", "Royce Whitcomb", "clerk", 44, 174, -PI / 2).spot("whitcomb", "Talk to the business manager", 52, 190, 18)
-    t.person("lorne", "Ada Lorne", "patron_woman", 124, 110, PI / 2).spot("lorne", "Talk to the society editor", 140, 106, 16)
+    t.person("whitcomb", "Royce Whitcomb", "clerk", 54, 174, -PI / 2).spot("whitcomb", "Talk to the business manager", 72, 186, 18)
+    t.person("lorne", "Ada Lorne", "patron_woman", 114, 110, PI / 2).spot("lorne", "Talk to the society editor", 132, 102, 16)
     t.quiet("ledger_publisher", "The publisher's office", 52, 80, N, ["OWNER - PRIVATE. Mr. Ashcombe's in Palm Beach. Mr. Ashcombe has been in Palm Beach since the crash.", "Locked, and dusted once a week all the same."], lit=False)
 
     c = Floor(h, "ledger_cellar", "The Evening Ledger, the paper store", -1, "floor_concrete", room=(0, 28, 300, 341), sound="press_below")
@@ -373,7 +373,7 @@ def ledger():
              (0, 48, [("press_a", 18, "work"), ("cell_c", 16, "work"), ("press_c", 16, "work"), ("load", 14, "work"), ("cell_b", 12, "work")]), pace=50)
     h.person("ledger_stringer", "a stringer", "patron_man", "Talk to the man with the notebook",
              (19, 27, [("@street", 50), ("aisle2", 16), ("slot", 14, "talk"), ("@street", 70)]), (0, 48, [("@street", 240)]), pace=66)
-    props = [dict(kind="props/canopy_ledger", pos=[-2369.0, 1617.0], rot=PI, height=30.0)]
+    props = [dict(kind="props/canopy_ledger", pos=[-2369.0, 1617.0], rot=0.0, height=30.0)]
     return h, {"33": b}, [], [33], props
 
 
