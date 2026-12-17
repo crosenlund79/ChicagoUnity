@@ -13,7 +13,7 @@ namespace Chicago
 
         const float MphPerPx = .168f;
         const string HelpText = "ON FOOT\nW A S D   walk      Shift   run\nMouse   aim\n1   draw the .45, or put it away      0   put it away\n2   Eddie's Thompson (on loan)      Tab   the other gun\nLeft click   shoot (hold: the Thompson)      R   reload\n" +
-                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n1   the .45 out of the window      Mouse   aim      Left click   shoot\n\nM   the city map (click a place to be shown the way)\nJ   the journal\nF1   this card      Esc   the menu";
+                                "E   talk / go in, out / use / get in a car      Q   the next thing in reach\nLeft click (gun away)   on a ringed person or thing: use it\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n1   the .45 out of the window      Mouse   aim      Left click   shoot\n\nM   the city map (click a place to be shown the way)\nJ   the journal\nF1   this card      Esc   the menu";
 
         public readonly Canvas Canvas;
         readonly RectTransform play;

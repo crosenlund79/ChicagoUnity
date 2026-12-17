@@ -254,9 +254,9 @@ namespace Chicago
             if (Rooms.Current != null || !Player.OnFoot || cafe == null) return;
             switch (MissionSpot())
             {
-                case "plant": prompt = "E   Slip the parcel under the Packard"; ring = CafeScene.Car; break;
-                case "crate": prompt = "E   Load the crate into a car"; ring = CrateAt; break;
-                case "film_can": prompt = "E   Pick up the film can"; ring = FilmCanAt; break;
+                case "plant": prompt = "Slip the parcel under the Packard"; ring = CafeScene.Car; break;
+                case "crate": prompt = "Load the crate into a car"; ring = CrateAt; break;
+                case "film_can": prompt = "Pick up the film can"; ring = FilmCanAt; break;
             }
         }
 

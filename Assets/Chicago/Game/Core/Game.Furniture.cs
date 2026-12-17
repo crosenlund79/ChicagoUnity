@@ -21,52 +21,46 @@ namespace Chicago
 
         public bool Sitting => sitting;
         /// <summary>What E would do where Danny stands (for the smoke checks).</summary>
-        public string PromptHere => Prompt(out _, out _);
+        public string PromptHere { get { if (sitting) return "Move   Get up"; Gather(); return Words(out _, out _); } }
 
-        FurnitureData NearFurniture(out string kind)
+        static string KindOf(FurnitureData f) => f.kind.Substring(f.kind.LastIndexOf('/') + 1);
+
+        /// <summary>The things of a room he can use, with what each would do.</summary>
+        void Furnishings(Room room, Vector2 me)
         {
-            kind = "";
-            var room = Rooms.Current;
-            if (room == null || room.Dark) return null;
-            FurnitureData best = null;
-            float bestD = Reach;
+            if (room.Dark) return;
             foreach (var f in room.Data.furniture)
             {
-                string k = f.kind.Substring(f.kind.LastIndexOf('/') + 1);
-                bool useful = SitOn.Contains(k) || k is "radio" or "bar_counter" || k == "shop_counter" && room.Data.name.Contains("Cigar");
-                if (!useful) continue;
-                float reach = k is "bar_counter" or "shop_counter" ? Reach + 22f : Reach;
-                float d = (f.pos - Player.Pos).magnitude;
-                if (d < reach && d < bestD + (reach - Reach)) { best = f; bestD = d; kind = k; }
+                float d = (f.pos - me).magnitude;
+                if (d > Reach + 22f + Around) continue;
+                string k = KindOf(f);
+                bool seat = SitOn.Contains(k), counter = k == "bar_counter" || k == "shop_counter" && room.Data.name.Contains("Cigar");
+                if (!seat && !counter && k != "radio") continue;
+                // a counter is as near as its nearest end; somebody may be sitting there already
+                if (counter && f.box is { } box)
+                {
+                    Vector2 local = MapMath.Rotate(me - f.pos, -f.rot), edge = new(Mathf.Clamp(local.x, -box.x * .5f, box.x * .5f), Mathf.Clamp(local.y, -box.y * .5f, box.y * .5f));
+                    d = (local - edge).magnitude;
+                }
+                if (seat && (d > Reach || room.People.Values.Any(p => p.Active && (p.Pos - f.pos).magnitude < 10f))) continue;
+                if (Walled(room, me, f.pos)) continue;
+                string words = k switch
+                {
+                    "radio" => radiosOn.Contains(f.GetHashCode()) ? "Turn the radio off" : "Turn on the radio",
+                    "bar_counter" => CourageNight == Rackets.Night ? "" : Price == 25 ? "A shot of rye at the bar (25 cents)" : "A shot of rye at the bar (15 cents)",
+                    "shop_counter" => smokesNight == Rackets.Night ? "" : "A pack of Luckies (15 cents)",
+                    _ => "Sit down"
+                };
+                Add(TargetKind.Furniture, f, counter ? me + (f.pos - me).normalized * Mathf.Min(d + 6f, 30f) : f.pos, d, Reach, .4f, words);
             }
-            // somebody already sitting there
-            if (best != null && SitOn.Contains(kind) && room.People.Values.Any(p => p.Active && (p.Pos - best.pos).magnitude < 10f)) return null;
-            return best;
-        }
-
-        string FurniturePrompt(out Vector2? ring)
-        {
-            ring = null;
-            if (sitting) return "Move   Get up";
-            var f = NearFurniture(out var k);
-            if (f == null) return "";
-            ring = f.pos;
-            return k switch
-            {
-                "radio" => radiosOn.Contains(f.GetHashCode()) ? "E   Turn the radio off" : "E   Turn on the radio",
-                "bar_counter" => CourageNight == Rackets.Night ? "" : $"E   A shot of rye at the bar ({Rackets.Dollars(Price)})",
-                "shop_counter" => smokesNight == Rackets.Night ? "" : $"E   A pack of Luckies ({Rackets.Dollars(15)})",
-                _ => "E   Sit down"
-            };
         }
 
         int Price => Rooms.Current?.Data.id == "copper_owl" ? 25 : 15;
 
-        bool FurnitureInteract()
+        bool UseFurniture(FurnitureData f)
         {
-            var f = NearFurniture(out var k);
-            if (f == null || sitting) return false;
-            switch (k)
+            if (sitting) return false;
+            switch (KindOf(f))
             {
                 case "radio":
                     int id = f.GetHashCode();

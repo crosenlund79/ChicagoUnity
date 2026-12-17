@@ -102,7 +102,7 @@ namespace Chicago
             var danny = new Person(actors, "danny", "characters/danny", Appearances.Pick("characters/danny", "danny", 1), 1932);
             foreach (var c in data.cars) Parked.Add(new Car(actors, vehicles[c.type], c.paint, c.pos, c.rot, c.owner, DetailedSedan(c)));
             Ground.Build(data.bounds, city.Root, data.buildings);
-            Player = new Player(danny, city, gunfire) { Cars = Parked, Interact = Interact };
+            Player = new Player(danny, city, gunfire) { Cars = Parked, Interact = Interact, Click = ClickAt };
             Life = new StreetLife(whole, actors, vehicles, Parked, danny);
             this.vehicles = vehicles;
             Car.Fx = new CarFx(actors);
@@ -395,33 +395,6 @@ namespace Chicago
 
         // ------------------------------------------------------------------ what E does
 
-        SpotData Spot()
-        {
-            var room = Rooms.Current;
-            var spot = room?.SpotAt(Player.Danny.Pos);
-            return spot != null && room.People.TryGetValue(spot.id, out var p) && (p.Down || !p.Active) ? null : spot;
-        }
-
-        bool Interact()
-        {
-            var spot = Spot();
-            if (spot != null) { Use(spot, Rooms.Current); return true; }
-            var contact = Rooms.Current == null ? contacts.Near(Player.Danny.Pos) : null;
-            if (contact != null) { Talk.With(contact.Id, null); return true; }
-            if (CityInteract()) return true;
-            if (LawInteract()) return true;
-            if (Rooms.DoorAt(Player.Danny.Pos) == null && FurnitureInteract()) return true;
-            var door = Rooms.DoorAt(Player.Danny.Pos);
-            if (door == null) return false;
-            var d = door.Value;
-            if (d.Room == null) { hud.Notice(d.Closed); sounds.Play("places/door", -12f); return true; }
-            Vector2 to = d.Outside ? d.Room.InsideOf(d.Data, 16f) : d.Room.Outside(d.Data, 18f);
-            Player.Danny.Place(to, MapMath.Angle(d.Outside ? -d.Data.side : d.Data.side));
-            sounds.Play("places/door", -4f);
-            if (d.Outside && d.Room.Data.id is "barber_shop" or "grocery" or "hardware") sounds.Play("places/shop_bell", -6f);
-            return true;
-        }
-
         /// <summary>Something in a room: most of it is talk, some of it is a switch or a flight of stairs.</summary>
         void Use(SpotData spot, Room room)
         {
@@ -450,28 +423,6 @@ namespace Chicago
             Player.Danny.Place(Rooms.PlaceOf(up ? "bohemia_upstairs" : "bohemia").Plan.room.position + at, facing);
             Rooms.Follow(Player.Danny.Pos, true);
             sounds.Play("house/footsteps", -8f);
-        }
-
-        string Prompt(out Vector2? ring, out Room atDoor)
-        {
-            ring = null;
-            atDoor = null;
-            if (Mode != Modes.Playing || Talk.Going || !Player.OnFoot || Player.Danny.Down || GamingBusy) return "";
-            var spot = Spot();
-            if (spot != null) { ring = Rooms.Current.People.TryGetValue(spot.id, out var p) ? p.Pos : spot.pos; return Rooms.Say("E   ", Rooms.Current.Dark && spot.id.StartsWith("lights/") ? "Switch the lights on" : spot.prompt); }
-            var contact = Rooms.Current == null ? contacts.Near(Player.Danny.Pos) : null;
-            if (contact != null) { ring = contact.Pos; return contact.Id == "dutch" ? "E   Talk to Dutch" : "E   Talk to Mr. Feeney"; }
-            string streetPrompt = CityPrompt(out var streetRing);
-            if (streetPrompt != "") { ring = streetRing; return streetPrompt; }
-            string law = LawPrompt(out var lawRing);
-            if (law != "") { ring = lawRing; return law; }
-            var door = Rooms.DoorAt(Player.Danny.Pos);
-            if (door != null) { atDoor = door.Value.Outside ? door.Value.Room : null; return Rooms.Say("E   ", door.Value.Prompt); }
-            string seat = FurniturePrompt(out var seatRing);
-            if (seat != "") { ring = seatRing; return seat; }
-            var car = Player.EnterableCar();
-            if (car == null) return "";
-            return car.Owner == "danny" ? "E   Get in your car" : Rooms.Say("E   Take the ", car.Type.id is "coupe" or "sedan" ? car.Type.id : car.Type.id == "police" ? "police car" : "car");
         }
 
         // ------------------------------------------------------------------ time
@@ -546,6 +497,7 @@ namespace Chicago
             {
                 bool busy = Talk.Going || hud.Covered || LawBusy || GamingBusy;
                 if (Talk.Going) Talk.Tick(Controls);
+                else if (Controls.Next && !busy) NextTarget();
                 Player.Tick(Controls, aim, busy || Talk.Going, dt);
             }
             else Controls.Used();
@@ -650,7 +602,7 @@ namespace Chicago
             if (Player.OnFoot && room == null && Mode == Modes.Playing) light.Add(Player.DrawnPos, 90f, new Color(.95f, .88f, .75f), .55f * sky.Lamps);
 
             string prompt = Prompt(out var ring, out var atDoor);
-            signs.Update(View, light, Player.DrawnPos, room, atDoor, ring, Clock.Minute, dt);
+            signs.Update(View, light, Player.DrawnPos, room, atDoor, ring, rings, !Player.GunOut && ring != null && Pointed(View.ScreenToMap(Controls.Mouse)) is { } under ? under.At : null, Clock.Minute, dt);
             light.Render(sky.Ambient, View.Camera.pixelWidth, View.Camera.pixelHeight);
             if (Mode is Modes.Playing or Modes.Paused)
                 hud.Refresh(whole.At(Player.Pos), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, Guide, WayOut(room), dt);

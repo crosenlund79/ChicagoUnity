@@ -12,6 +12,8 @@ namespace Chicago.Simulation
         public const float PatrolSpeed = 60f, ChaseSpeed = 104f, SearchSpeed = 78f;
         /// <summary>How far he sees at night; a shot carries for him as far as this or the gun's own noise, the smaller.</summary>
         public const float SightRange = 430f, HearingRange = 960f;
+        /// <summary>U005: how near a copper must be to know Danny from a witness's description, or (the precinct has his name) from a circular, and for how long he must have him in sight.</summary>
+        public const float KnowFromReport = 280f, KnowFromCircular = 170f, KnowTime = 1.5f, GunForgotten = 2f, ShotForgotten = 5f;
         public const float AlertTime = .7f, SearchTime = 8f, FollowThrough = 140f, BeatPause = 2.5f, CloseDistance = 30f;
         // armed response: only after he has *seen* a serious violent crime tonight
         public const float ArmedKeepAt = 230f, ArmedTooClose = 100f, FireRange = 380f, FireGap = 1.8f, FireJitter = .9f, FirstShot = 1.2f, ArmedMoveSpeed = 96f;
@@ -95,6 +97,8 @@ namespace Chicago.Simulation
         public bool Armed;
         /// <summary>He knows Danny is the man he is after (he saw him do it, or saw him run): close enough, he makes an arrest.</summary>
         public bool KnowsHim;
+        /// <summary>U005: somebody told him what the man looked like. It takes a good look at Danny, near, to know him by it.</summary>
+        public bool Described;
         public readonly Marksman Marksman;
         float timer, pause, lookPhase;
         bool pending, wasSeeing;
@@ -137,7 +141,10 @@ namespace Chicago.Simulation
         public void WitnessTheft(Vector2 at) { KnowsHim = true; Notice(at, State != States.Chase); }
 
         /// <summary>Somebody told him where it happened (a report): he goes there, but does not know whom he is after.</summary>
-        public void Reported(Vector2 at) => Notice(at, State is States.Patrol or States.Return);
+        public void Reported(Vector2 at, bool described = false) { Described |= described; Notice(at, State is States.Patrol or States.Return); }
+
+        /// <summary>U005: a good look, and he knows him (from a description, or the precinct's circular).</summary>
+        public void Recognise(Vector2 at) { KnowsHim = true; Notice(at, State != States.Chase); }
 
         void Arm()
         {
@@ -150,7 +157,7 @@ namespace Chicago.Simulation
         public void StandDown()
         {
             if (Hunting) State = States.Return;
-            wasSeeing = false;
+            wasSeeing = KnowsHim = Described = Armed = false;
         }
 
         void Notice(Vector2 at, bool startle)
@@ -163,9 +170,9 @@ namespace Chicago.Simulation
             pending = true;
         }
 
-        public Order Update(float dt, Vector2 me, bool sees, Vector2 player, Vector2 velocity, bool clearShot)
+        public Order Update(float dt, Vector2 me, bool sees, Vector2 player, Vector2 velocity, bool clearShot, bool yields = false)
         {
-            var o = Decide(dt, me, sees, player, velocity, clearShot);
+            var o = Decide(dt, me, sees, player, velocity, clearShot, yields);
             o.Draw = Armed && Hunting;
             return o;
         }
@@ -174,7 +181,8 @@ namespace Chicago.Simulation
         public const float LoseAfter = 12f;
         float unseen;
 
-        Order Decide(float dt, Vector2 me, bool sees, Vector2 player, Vector2 velocity, bool clearShot)
+        /// <param name="yields">U005: the gun is away and quiet, and Danny on foot or standing still in his car: even an armed copper comes to take him, and does not shoot.</param>
+        Order Decide(float dt, Vector2 me, bool sees, Vector2 player, Vector2 velocity, bool clearShot, bool yields)
         {
             NoticedNow = pending;
             pending = false;
@@ -195,7 +203,7 @@ namespace Chicago.Simulation
                     if (timer <= 0) State = States.Chase;
                     return new Order { Target = me, Look = LastKnown, Icon = "alert" };
                 case States.Chase:
-                    if (sees && Armed)
+                    if (sees && Armed && !yields)
                     {
                         Saw(player, velocity);
                         var shot = Marksman.Engage(dt, me, player, clearShot);
@@ -226,7 +234,14 @@ namespace Chicago.Simulation
                     Vector2 goal = searchPoints.Count == 0 ? me : searchPoints[0];
                     Vector2 look = goal != me ? goal : me + MapMath.FromAngle(lookPhase * 1.6f) * 100f;
                     return new Order { Target = goal, Speed = PoliceRules.SearchSpeed, Look = look, Icon = "search" };
-                default: return Return(me);
+                default:
+                    // U005: on his way back he meets the man he lost
+                    if (!sees) return Return(me);
+                    Saw(player, velocity);
+                    State = States.Chase;
+                    unseen = 0;
+                    NoticedNow = true;
+                    return new Order { Target = player, Speed = PoliceRules.ChaseSpeed, Look = player, Icon = "alert" };
             }
         }
 
@@ -264,7 +279,7 @@ namespace Chicago.Simulation
             if (Beat.Length == 0) { State = States.Patrol; return new Order { Target = me, Look = me, Icon = "" }; }
             int nearest = 0;
             for (int i = 0; i < Beat.Length; i++) if ((me - Beat[i]).sqrMagnitude < (me - Beat[nearest]).sqrMagnitude) nearest = i;
-            if ((me - Beat[nearest]).magnitude <= 12f) { State = States.Patrol; BeatIndex = nearest; pause = 0; KnowsHim = false; }
+            if ((me - Beat[nearest]).magnitude <= 12f) { State = States.Patrol; BeatIndex = nearest; pause = 0; KnowsHim = Described = false; }
             return new Order { Target = Beat[nearest], Speed = PoliceRules.PatrolSpeed, Look = Beat[nearest], Icon = "" };
         }
     }

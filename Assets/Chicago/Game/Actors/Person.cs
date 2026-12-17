@@ -58,7 +58,7 @@ namespace Chicago
         SpriteRenderer crate, trunk;
         bool painted;
         Vector2 previous;
-        float walked = -1f, flash;
+        float walked = -1f, stride, flash;
         int shown = int.MinValue;
         string sheet = "";
         bool active = true, solid = true;
@@ -211,7 +211,10 @@ namespace Chicago
                 }
                 else Walk(dt);
             }
-            walked = Speed > 8f ? Mathf.Max(walked, 0) + (Pos - previous).magnitude : -1f;
+            float step = (Pos - previous).magnitude;
+            walked = Speed > 8f ? Mathf.Max(walked, 0) + step : -1f;
+            // U005: backing away from what he aims at, his feet go backwards too
+            stride = walked < 0 ? 0 : stride + (Vector2.Dot(Velocity, MapMath.FromAngle(Facing)) < -.3f * Speed ? -step : step);
         }
 
         /// <summary>Something solid is near: out of it, then along it.</summary>
@@ -386,7 +389,7 @@ namespace Chicago
             int cols = want == "_down" ? 1 : aiming ? 9 : 10, frame = 0;
             if (!lying)
             {
-                int col = walked >= 0 ? 1 + (int)(walked / (Cycle * (Running ? 1.45f : 1f)) * 8f) % 8 : Seated && want == "" ? 9 : 0;
+                int col = walked >= 0 ? 1 + (Mathf.FloorToInt(stride / (Cycle * (Running ? 1.45f : 1f)) * 8f) % 8 + 8) % 8 : Seated && want == "" ? 9 : 0;
                 int d = ((Mathf.RoundToInt(Facing / (Mathf.PI / 8f)) % 16) + 16) % 16;
                 frame = d * cols + col;
             }

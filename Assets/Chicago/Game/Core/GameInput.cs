@@ -15,6 +15,8 @@ namespace Chicago
         public bool Interact, FirePressed, Reload;
         /// <summary>U003: Tab, from one gun to the other.</summary>
         public bool Switch;
+        /// <summary>U005: Q, the next of the things in reach.</summary>
+        public bool Next;
         /// <summary>A number key just pressed, or -1.</summary>
         public int Slot = -1;
 
@@ -41,6 +43,7 @@ namespace Chicago
             Interact |= k.eKey.wasPressedThisFrame;
             Reload |= k.rKey.wasPressedThisFrame;
             Switch |= k.tabKey.wasPressedThisFrame;
+            Next |= k.qKey.wasPressedThisFrame;
             for (int i = 0; i <= 9; i++) if (Number(k, i)) Slot = i;
         }
 
@@ -50,7 +53,7 @@ namespace Chicago
         /// <summary>The presses have been dealt with.</summary>
         public void Used()
         {
-            Interact = FirePressed = Reload = Switch = false;
+            Interact = FirePressed = Reload = Switch = Next = false;
             Slot = -1;
         }
 

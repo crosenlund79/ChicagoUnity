@@ -29,7 +29,10 @@ namespace Chicago
         public string LastState;
         readonly List<Vector2> path = new();
         Vector2 pathFor;
-        float replan;
+        float replan, stuck, dodge, dodgeSide = 1f;
+        Vector2 lastPos;
+        /// <summary>U005: how far along he is in placing a face (seconds of a good look).</summary>
+        public float Familiar;
 
         public Officer(Transform parent, string district, Vector2[] beat, int seed)
         {
@@ -56,6 +59,7 @@ namespace Chicago
             Body.Gun.Holster();
             Drawn = false;
             Post = PostFace = null;
+            Familiar = stuck = dodge = 0;
             if (Beat.Length > 0) Body.Place(Beat[0], Mathf.PI * .5f);
             path.Clear();
         }
@@ -69,25 +73,32 @@ namespace Chicago
             Vector2 to = goal - p.Pos;
             if (speed <= 0 || to.magnitude < 6f) { p.Move = Vector2.zero; return; }
             Vector2 aim = goal;
-            if (!Police.Clear(p.Pos, goal))
+            if (!Police.Sight(p.Pos, goal) || to.magnitude > 60f && !Footpath.Open(p.Pos, goal))
             {
                 replan -= dt;
                 if (path.Count == 0 || replan <= 0 || (goal - pathFor).magnitude > 120f)
                 {
                     replan = 1.2f;
                     pathFor = goal;
-                    path.Clear();
-                    int a = roads.Nearest(p.Pos), b = roads.Nearest(goal);
-                    var nodes = a >= 0 && b >= 0 ? roads.Path(a, b) : null;
-                    if (nodes != null) foreach (int n in nodes) path.Add(roads.Nodes[n]);
+                    if (!Footpath.Find(p.Pos, goal, path))
+                    {
+                        int a = roads.Nearest(p.Pos), b = roads.Nearest(goal);
+                        var nodes = a >= 0 && b >= 0 ? roads.Path(a, b) : null;
+                        if (nodes != null) foreach (int n in nodes) path.Add(roads.Nodes[n]);
+                    }
                 }
                 // the furthest point of the way that can be seen from here
-                while (path.Count > 1 && Police.Clear(p.Pos, path[1])) path.RemoveAt(0);
+                while (path.Count > 1 && Footpath.Open(p.Pos, path[1])) path.RemoveAt(0);
                 if (path.Count > 0 && (path[0] - p.Pos).magnitude < 16f) path.RemoveAt(0);
                 if (path.Count > 0) aim = path[0];
             }
             else path.Clear();
             p.Move = (aim - p.Pos).normalized;
+            // U005: held up by a parked car, a hydrant, a tree: he goes round it, one side and then the other
+            stuck = to.magnitude > 80f && (p.Pos - lastPos).magnitude < speed * dt * .35f ? stuck + dt : Mathf.Max(0, stuck - dt * 2f);
+            lastPos = p.Pos;
+            if (stuck > .35f) { stuck = 0; dodge = .9f; dodgeSide = -dodgeSide; }
+            if (dodge > 0) { dodge -= dt; p.Move = MapMath.Rotate(p.Move, dodgeSide * 1.35f); }
         }
     }
 
@@ -180,6 +191,19 @@ namespace Chicago
 
         public static bool Clear(Vector2 a, Vector2 b) => !Physics2D.Linecast(Map.ToUnity(a), Map.ToUnity(b), PhysicsLayers.WorldMask);
 
+        static readonly RaycastHit2D[] between = new RaycastHit2D[16];
+        /// <summary>U005: nothing a man could not see past or step round: a house, a wall, a counter hides him; a lamp post, a hydrant or a tree trunk does not.</summary>
+        public static bool Sight(Vector2 a, Vector2 b)
+        {
+            int n = Physics2D.Linecast(Map.ToUnity(a), Map.ToUnity(b), Motion.Filter(PhysicsLayers.WorldMask), between);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 size = between[i].collider.bounds.size;
+                if (Mathf.Max(size.x, size.y) > 44f * Map.Unit) return false;
+            }
+            return true;
+        }
+
         Rackets R => Rackets();
         public float Heat01 => R == null ? 0 : R.Underworld.Heat;
         void Heat(float amount) => R?.Underworld.AddHeat(amount);
@@ -218,7 +242,7 @@ namespace Chicago
         {
             if (o.Down || !o.Body.Active) return false;
             float reach = PoliceRules.SightRange * PoliceRules.DaylightReach(Daylight());
-            return (o.Body.Pos - p).sqrMagnitude <= reach * reach && Clear(o.Body.Pos, p);
+            return (o.Body.Pos - p).sqrMagnitude <= reach * reach && Sight(o.Body.Pos, p);
         }
 
         bool SeesDanny(Officer o) => !DannyIndoors() && !player.Danny.Down && Sees(o, player.Pos);
@@ -324,7 +348,7 @@ namespace Chicago
                 if (best != null && (best.Body.Pos - rep.at).magnitude < 2600f)
                 {
                     if (!serious && LooksAway(best)) { Notice?.Invoke("Somebody ran for the copper. The copper takes his time."); continue; }
-                    best.Brain.Reported(rep.at);
+                    best.Brain.Reported(rep.at, true);
                     if ((player.Pos - rep.at).magnitude < 1400f) Notice?.Invoke("Somebody's fetched the police.");
                 }
                 if (serious && Heat01 >= 2f) Dispatch(rep.at, rep.what);
@@ -386,10 +410,13 @@ namespace Chicago
             if (body.Knocked > 0) { body.Tick(dt); return; }
             // he goes after Danny only when he has reason to: he saw him do it, the gun is in his hand, or he has just fired
             bool reason = o.Brain.KnowsHim || player.GunOut || (Time.time - dannyShot < 20f && (dannyShotAt - player.Pos).magnitude < 400f);
-            bool sees = o.Brain.Hunting && reason && SeesDanny(o);
+            if (player.GunOut) gunSeen = Time.time;
+            Places(o, dt);
+            bool sees = (o.Brain.Hunting && (reason || o.Brain.KnowsHim) || o.Brain.State == OfficerBrain.States.Return && o.Brain.KnowsHim) && SeesDanny(o);
+            bool yields = Time.time - gunSeen > PoliceRules.GunForgotten && Time.time - dannyShot > PoliceRules.ShotForgotten && Standing;
             bool clear = sees && o.Brain.Armed && ClearShot(o);
             if (sees && !o.Brain.KnowsHim && (player.GunOut || Time.time - dannyShot < 20f)) o.Brain.KnowsHim = true;
-            var order = o.Brain.Update(dt, body.Pos, sees, player.Pos, player.Velocity, clear);
+            var order = o.Brain.Update(dt, body.Pos, sees, player.Pos, player.Velocity, clear, yields);
             if (o.Post is { } post && o.Brain.State == OfficerBrain.States.Patrol && !o.FromCar)
             {
                 bool there = (body.Pos - post).magnitude <= 8f;
@@ -404,10 +431,32 @@ namespace Chicago
             if (o.Brain.GaveUpNow) Notice?.Invoke("You lost him.");
             o.Walk(order.Target, order.Speed, roads, dt);
             body.AimPoint = order.Look;
-            o.IconKind = order.Icon;
+            o.IconKind = order.Icon == "" && o.Familiar > .25f ? "search" : order.Icon;
             body.Tick(dt);
             Gun(o, order, dt);
             Collar(o, sees, dt);
+        }
+
+        float gunSeen = -99f;
+        bool Standing => player.OnFoot || player.Car.Speed < 25f;
+
+        /// <summary>
+        /// U005: a copper who has Danny's description (a witness's, for the place he was sent to) or his name from the
+        /// precinct (heat) places him after a good look from near by: never from afar, from behind a wall or from behind his
+        /// own back. The "?" over his cap shows him wondering; walk on, and he lets it go.
+        /// </summary>
+        void Places(Officer o, float dt)
+        {
+            var b = o.Brain;
+            float gap = (o.Body.Pos - player.Pos).magnitude;
+            bool told = b.Described && gap < PoliceRules.KnowFromReport, circular = Heat01 >= Corruption.TooHot && gap < PoliceRules.KnowFromCircular;
+            bool looks = !b.KnowsHim && (told || circular) && Vector2.Dot(MapMath.FromAngle(o.Body.Facing), (player.Pos - o.Body.Pos).normalized) > -.2f && SeesDanny(o);
+            if (!looks) { o.Familiar = Mathf.Max(0, o.Familiar - dt * .7f); return; }
+            o.Familiar += dt * (gap < 80f ? 1.8f : 1f) * (player.OnFoot ? 1f : .6f);
+            if (o.Familiar < PoliceRules.KnowTime) return;
+            o.Familiar = 0;
+            b.Recognise(player.Pos);
+            Notice?.Invoke($"{o.Name} knows your face!");
         }
 
         bool ClearShot(Officer o)
@@ -445,10 +494,11 @@ namespace Chicago
         /// </summary>
         void Collar(Officer o, bool sees, float dt)
         {
-            float reach = player.OnFoot ? 34f : 46f;
-            bool can = sees && o.Brain.KnowsHim && o.Brain.State == OfficerBrain.States.Chase && !player.GunOut
-                       && player.OnFoot && (o.Body.Pos - player.Pos).magnitude < reach + (o.Brain.Armed ? 40f : 0f);
-            o.CloseFor = can ? o.CloseFor + dt : 0;
+            // U005: in a car that stands still he is taken from the door of it
+            bool near = player.OnFoot ? (o.Body.Pos - player.Pos).magnitude < (o.Brain.Armed ? 74f : 36f) : player.Car.DistanceTo(o.Body.Pos) < 28f;
+            bool can = sees && o.Brain.KnowsHim && o.Brain.State == OfficerBrain.States.Chase && !player.GunOut && Standing && near;
+            // thrown off his stride (below zero) he needs that time again, whether Danny stays or not
+            o.CloseFor = o.CloseFor < 0 ? Mathf.Min(0, o.CloseFor + dt) : can ? o.CloseFor + dt : 0;
             if (o.CloseFor < (o.Brain.Armed ? 1.4f : .6f)) return;
             o.CloseFor = -4f;   // not again straight away if Danny twists free
             Arrests?.Invoke(o);
@@ -615,7 +665,7 @@ namespace Chicago
             }
             var car = Car;
             bool sees = false;
-            foreach (var m in Men) if (!m.Down && !police.DannyIndoors() && (car.Pos - player.Pos).magnitude < 520f && Police.Clear(car.Pos, player.Pos)) sees = true;
+            foreach (var m in Men) if (!m.Down && !police.DannyIndoors() && (car.Pos - player.Pos).magnitude < 520f && Police.Sight(car.Pos, player.Pos)) sees = true;
             bool known = Pursuing || (player.GunOut || police.Wanted >= 2);
             if (sees && known && !Leaving)
             {
@@ -661,7 +711,7 @@ namespace Chicago
                 m.Body.Active = true;
                 m.Body.Place(Car.Pos + side * (k == 0 ? -1f : 1f), Car.Heading);
                 m.Beat[0] = Car.Pos;
-                m.Brain.Reported(search);
+                m.Brain.Reported(search, true);
             }
         }
 

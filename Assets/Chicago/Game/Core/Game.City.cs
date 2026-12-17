@@ -230,35 +230,9 @@ namespace Chicago
             scene = null;
         }
 
-        /// <summary>The one in a scene Danny may speak to, when he is close.</summary>
-        Person SceneTalker(out string prompt)
-        {
-            prompt = "";
-            if (scene == null || scene.Scene.Talker == "" || !scene.Cast.TryGetValue(scene.Scene.Talker, out var p) || !p.Active || p.Down || scene.Going.ContainsKey(p)) return null;
-            if ((p.Pos - Player.Pos).magnitude > 46f) return null;
-            prompt = "E   " + scene.Scene.Prompt;
-            return p;
-        }
-
-        bool CityInteract()
-        {
-            if (Rooms.Current != null) return false;
-            var talker = SceneTalker(out _);
-            if (talker != null) { talker.AimPoint = Player.Pos; Talk.With("scene:" + scene.Scene.Id, null); return true; }
-            if (NearStand() != null) { Talk.With("newsstand", null); return true; }
-            return false;
-        }
-
-        string CityPrompt(out Vector2? ring)
-        {
-            ring = null;
-            if (Rooms.Current != null) return "";
-            var talker = SceneTalker(out var prompt);
-            if (talker != null) { ring = talker.Pos; return prompt; }
-            var s = NearStand();
-            if (s != null) { ring = s.Pos; return Rackets.PaperNight == Rackets.Night ? "E   Read the Ledger again" : "E   Look at the evening paper"; }
-            return "";
-        }
+        /// <summary>The one in the scene under way whom Danny may speak to.</summary>
+        Person SceneTalker() =>
+            scene == null || scene.Scene.Talker == "" || !scene.Cast.TryGetValue(scene.Scene.Talker, out var p) || !p.Active || p.Down || scene.Going.ContainsKey(p) ? null : p;
 
         static readonly Dictionary<string, string[]> Shouts = new()
         {
@@ -300,8 +274,6 @@ namespace Chicago
             string v = "voice/street/" + Talk.Slug(text);
             if (sounds.Clip(v) != null) sounds.PlayAt(v, who.Pos, -4f, 1f, 650f, Bus.Voice);
         }
-
-        Stand NearStand() => stands.FirstOrDefault(s => (s.Pos - Player.Pos).magnitude < 52f);
 
         void DrawCity()
         {

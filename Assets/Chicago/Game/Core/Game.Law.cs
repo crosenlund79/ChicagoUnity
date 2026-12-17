@@ -203,35 +203,6 @@ namespace Chicago
             Objective();
         }
 
-        // ------------------------------------------------------------------ E in the street
-
-        bool LawInteract()
-        {
-            bool used = false;
-            MissionInteract(ref used);
-            if (used) return true;
-            if (Rooms.Current != null) return false;
-            Vector2 me = Player.Danny.Pos;
-            if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active && (Lefty.Body.Pos - me).magnitude < 46f) { Talk.With("lefty", null); return true; }
-            foreach (var o in Police.Officers)
-                if (!o.Down && !o.Brain.Hunting && o.Body.Active && (o.Body.Pos - me).magnitude < 46f) { Talk.With("beat:" + o.District, null); return true; }
-            return false;
-        }
-
-        string LawPrompt(out Vector2? ring)
-        {
-            ring = null;
-            string mission = "";
-            MissionPrompt(ref mission, ref ring);
-            if (mission != "") return mission;
-            if (Rooms.Current != null) return "";
-            Vector2 me = Player.Danny.Pos;
-            if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active && (Lefty.Body.Pos - me).magnitude < 46f) { ring = Lefty.Body.Pos; return "E   Talk to Lefty Moran"; }
-            foreach (var o in Police.Officers)
-                if (!o.Down && !o.Brain.Hunting && o.Body.Active && (o.Body.Pos - me).magnitude < 46f) { ring = o.Body.Pos; return "E   Talk to " + o.Name; }
-            return "";
-        }
-
         // ------------------------------------------------------------------ what the talk did
 
         void Effects(string who, Page page)
@@ -267,7 +238,8 @@ namespace Chicago
 
         void Collared(Officer o)
         {
-            if (Talk.Going || Player.Danny.Down || fightDial.Going || !Player.OnFoot || collaring != null) return;
+            if (Talk.Going || Player.Danny.Down || fightDial.Going || collaring != null) return;
+            if (!Player.OnFoot && !Player.PulledOut()) return;
             collaring = o;
             Player.Holster();
             Onlookers(Player.Pos, "arrest");

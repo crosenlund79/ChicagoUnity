@@ -18,6 +18,8 @@ namespace Chicago
         /// <summary>E on foot: a door or somebody to talk to comes before the car.</summary>
         public Func<bool> Interact = () => false;
         public List<Car> Cars;
+        /// <summary>U005: a click with empty hands on something in reach.</summary>
+        public Func<Vector2, bool> Click = _ => false;
         /// <summary>U003: Danny's own .45, and Eddie's Thompson while it is on loan (null otherwise). Danny.Gun is the one in his hand.</summary>
         public Gun Pistol, Thompson;
         /// <summary>U003: E at a car of the street's with its driver at the wheel (the carjacking), when no door or talk came first.</summary>
@@ -55,18 +57,27 @@ namespace Chicago
         {
             if (Car != null) { if (busy) Car.Release(); else Drive(input, aim); }
             else if (busy) { Danny.Move = Vector2.zero; Danny.Running = false; }
-            else Walk(input, aim);
+            else Walk(input, aim, dt);
             input.Used();
             Danny.Tick(dt);
             if (Car == null) StepGun(aim, dt);
             else StepCarGun(aim, dt);
         }
 
-        void Walk(GameInput input, Vector2 aim)
+        const float Turn = 15f;   // radians a second, unarmed
+
+        void Walk(GameInput input, Vector2 aim, float dt)
         {
             Danny.Move = input.Move;
             Danny.Running = input.Sprint && input.Move != Vector2.zero;
-            Danny.AimPoint = aim;
+            // U005: with a gun in his hand he faces what he aims at; without one, the way he walks (and standing, the way he stood)
+            if (Danny.Gun.IsDrawn) Danny.AimPoint = aim;
+            else
+            {
+                float to = input.Move == Vector2.zero ? Danny.Facing : MapMath.Angle(input.Move);
+                float now = Danny.Facing + Mathf.Clamp(Mathf.DeltaAngle(Danny.Facing * Mathf.Rad2Deg, to * Mathf.Rad2Deg) * Mathf.Deg2Rad, -Turn * dt, Turn * dt);
+                Danny.AimPoint = Danny.Pos + MapMath.FromAngle(now) * 50f;
+            }
             if (Danny.Down || Danny.Knocked > 0) return;
             if (input.Interact)
             {
@@ -76,6 +87,7 @@ namespace Chicago
                 if (StreetCar()) return;
             }
             fireLock &= input.Fire;
+            if (input.FirePressed && !Danny.Gun.IsDrawn && !fireLock && Click(aim)) { fireLock = true; return; }
             if (input.Slot == 0) Holster();
             else if (input.Slot == 1) Take(Pistol);
             else if (input.Slot == 2) { if (Thompson != null) Take(Thompson); else Notice?.Invoke("Nothing in that pocket. Eddie rents out a Thompson, in the back of Lindqvist Hardware."); }
@@ -124,6 +136,17 @@ namespace Chicago
         }
 
         // ------------------------------------------------------------------ cars
+
+        /// <summary>He could get into this one from here.</summary>
+        public bool CanEnter(Car c, out float distance)
+        {
+            distance = float.MaxValue;
+            if (!c.Active || c.Driven || c.Speed > EnterSpeed) return false;
+            return (distance = c.DistanceTo(Danny.Pos)) <= EnterRange;
+        }
+
+        /// <summary>U005: a copper has him out of a standing car.</summary>
+        public bool PulledOut() => Car != null && Exit();
 
         public Car EnterableCar()
         {

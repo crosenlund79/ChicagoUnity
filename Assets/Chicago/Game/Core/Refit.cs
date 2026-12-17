@@ -151,13 +151,13 @@ namespace Chicago
             p.Put("chair", 240, 118, South);
             p.Put("chair", 284, 118, North);
             p.Put("armchair", 318, 84, North, radius: 9f);
-            p.Put("radio", 180, 150, 0, new Vector2(14, 12));
+            p.Put("radio", 326, 138, 0, new Vector2(14, 12));
             p.Put("palm", 178, 228, radius: 8f);
             p.Put("smoke", 264, 112, z: 11);
             // the office
             p.Put("desk", 282, 202, 0, new Vector2(64, 26));
             p.Put("safe", 320, 172, 0, new Vector2(18, 18));
-            p.Put("filing_cabinet", 224, 172, 0, new Vector2(18, 14));
+            p.Put("filing_cabinet", 222, 236, 0, new Vector2(18, 14));
             p.Put("portrait", 282, 238);
             p.Lamp(90, 96, "ffc78c", .95f, 165f);
             p.Lamp(40, 92, "ffd9a0", .8f, 80f);

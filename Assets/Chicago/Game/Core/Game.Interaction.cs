@@ -1,0 +1,246 @@
+using System.Collections.Generic;
+using System.Linq;
+using Chicago.Simulation;
+using UnityEngine;
+
+namespace Chicago
+{
+    /// <summary>
+    /// U005: one list of what Danny can do where he stands - people, doors, stairs, counters, things, cars - in place of the
+    /// fixed order the port began with. What is near gets a faint ring, what he could use now a brighter one, and the one E
+    /// would use the brightest, with its words below. The nearest sensible one is taken; Q goes to the next when several are
+    /// in reach; with the gun away a click on one uses that one. Nothing works through a wall.
+    /// </summary>
+    public partial class Game
+    {
+        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car }
+
+        public struct Target
+        {
+            public TargetKind Kind;
+            public object What;
+            public Vector2 At;
+            public string Prompt;
+            public float Score;
+            public bool InReach;
+            public Rooms.Door Door;
+        }
+
+        const float Around = 120f, ClickNear = 36f;
+        readonly List<Target> targets = new();
+        readonly List<(Vector2 at, bool inReach)> rings = new();
+        object wanted;
+        int gathered;
+
+        /// <summary>Everything near him, the ones in reach first by how sensible they are (for the smoke checks).</summary>
+        public IReadOnlyList<Target> Targets { get { Gather(); return targets; } }
+        public Target? Active { get { Gather(); return Best(); } }
+
+        bool MayAct => Mode == Modes.Playing && !Talk.Going && Player.OnFoot && !Player.Danny.Down && !GamingBusy;
+
+        void Add(TargetKind kind, object what, Vector2 at, float distance, float reach, float lag, string prompt)
+        {
+            bool inReach = distance <= reach;
+            if (!inReach && distance > reach + Around || prompt == "") return;
+            targets.Add(new Target { Kind = kind, What = what, At = at, InReach = inReach, Score = distance / reach + lag, Prompt = prompt });
+        }
+
+        void Gather()
+        {
+            gathered = Time.frameCount;
+            targets.Clear();
+            if (!MayAct || sitting) return;
+            Vector2 me = Player.Danny.Pos;
+            var room = Rooms.Current;
+            if (room != null)
+            {
+                foreach (var s in room.Data.spots)
+                {
+                    if ((s.pos - me).sqrMagnitude > 200f * 200f) continue;
+                    bool person = room.People.TryGetValue(s.id, out var p);
+                    if (person && (p.Down || !p.Active)) continue;
+                    if (Walled(room, me, s.pos)) continue;
+                    bool light = s.id.StartsWith("lights/");
+                    Add(TargetKind.Spot, s, person ? p.Pos : s.pos, (s.pos - me).magnitude, s.radius, light ? .45f : 0, light && room.Dark ? "Switch the lights on" : s.prompt);
+                }
+                Furnishings(room, me);
+                foreach (var d in room.Data.doors)
+                {
+                    Vector2 at = room.InsideOf(d, 10f);
+                    if ((at - me).magnitude is > 24f and < 24f + Around && !Walled(room, me, at)) targets.Add(new Target { Kind = TargetKind.Door, What = d, At = at, Prompt = "", Score = 9f });
+                }
+            }
+            else
+            {
+                foreach (var c in contacts.People)
+                    if (c.Active && !c.Down) Add(TargetKind.Contact, c, c.Pos, (c.Pos - me).magnitude, 44f, 0, c.Id == "dutch" ? "Talk to Dutch" : "Talk to Mr. Feeney");
+                if (SceneTalker() is { } talker) Add(TargetKind.Scene, talker, talker.Pos, (talker.Pos - me).magnitude, 46f, 0, scene.Scene.Prompt);
+                foreach (var s in stands) Add(TargetKind.Stand, s, s.Pos, (s.Pos - me).magnitude, 52f, .1f, Rackets.PaperNight == Rackets.Night ? "Read the Ledger again" : "Look at the evening paper");
+                string mission = "";
+                Vector2? ring = null;
+                MissionPrompt(ref mission, ref ring);
+                if (mission != "") targets.Add(new Target { Kind = TargetKind.Mission, What = "mission", At = ring ?? me, InReach = true, Score = -.5f, Prompt = mission });
+                if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active) Add(TargetKind.Lefty, Lefty, Lefty.Body.Pos, (Lefty.Body.Pos - me).magnitude, 46f, 0, "Talk to Lefty Moran");
+                foreach (var o in Police.Officers)
+                    if (!o.Down && !o.Brain.Hunting && o.Body.Active) Add(TargetKind.Officer, o, o.Body.Pos, (o.Body.Pos - me).magnitude, 46f, 0, Rooms.Say("Talk to ", o.Name));
+            }
+            if (Rooms.DoorAt(me) is { } door)
+            {
+                Vector2 at = door.Data == null ? me + MapMath.FromAngle(Player.Danny.Facing) * 12f : door.Room == null ? me : door.Outside ? door.Room.Outside(door.Data, 8f) : door.Room.InsideOf(door.Data, 10f);
+                targets.Add(new Target { Kind = TargetKind.Door, What = (object)door.Data ?? "door", At = at, InReach = true, Score = .2f + (at - me).magnitude / 24f, Prompt = door.Prompt, Door = door });
+            }
+            if (room == null)
+                foreach (var c in Player.Cars)
+                {
+                    if ((c.Pos - me).sqrMagnitude > 160f * 160f || !Player.CanEnter(c, out float d)) continue;
+                    string words = c.Owner == "danny" ? "Get in your car" : Rooms.Say("Take the ", c.Type.id is "coupe" or "sedan" ? c.Type.id : c.Type.id == "police" ? "police car" : "car");
+                    targets.Add(new Target { Kind = TargetKind.Car, What = c, At = me + (c.Pos - me).normalized * (d + 9f), InReach = true, Score = .35f + d / 26f, Prompt = words });
+                }
+            targets.Sort((a, b) => a.InReach != b.InReach ? (a.InReach ? -1 : 1) : a.Score.CompareTo(b.Score));
+        }
+
+        /// <summary>A partition stands between two places of a room, and no open door in it on the way.</summary>
+        static bool Walled(Room room, Vector2 a, Vector2 b)
+        {
+            if (room.Data.partitions == null) return false;
+            foreach (var p in room.Data.partitions)
+            {
+                bool flat = Mathf.Abs(p.a.y - p.b.y) < Mathf.Abs(p.a.x - p.b.x);
+                float wall = flat ? p.a.y : p.a.x, from = flat ? a.y : a.x, to = flat ? b.y : b.x;
+                if ((from - wall) * (to - wall) >= 0) continue;
+                float t = (wall - from) / (to - from), along = flat ? Mathf.Lerp(a.x, b.x, t) : Mathf.Lerp(a.y, b.y, t);
+                float lo = flat ? Mathf.Min(p.a.x, p.b.x) : Mathf.Min(p.a.y, p.b.y), hi = flat ? Mathf.Max(p.a.x, p.b.x) : Mathf.Max(p.a.y, p.b.y);
+                if (along < lo || along > hi) continue;
+                if (p.door_at is { } gap && Mathf.Abs(along - gap) < p.door_width * .5f) continue;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>The one E would use: what Q went to, as long as it stays in reach, or else the most sensible.</summary>
+        Target? Best()
+        {
+            if (targets.Count == 0 || !targets[0].InReach) { wanted = null; return null; }
+            if (wanted != null)
+            {
+                foreach (var t in targets) if (t.InReach && Equals(t.What, wanted)) return t;
+                wanted = null;
+            }
+            return targets[0];
+        }
+
+        Target? After(Target t)
+        {
+            int n = 0, at = 0;
+            foreach (var x in targets) { if (!x.InReach) break; if (Equals(x.What, t.What)) at = n; n++; }
+            return n < 2 ? null : targets[(at + 1) % n];
+        }
+
+        /// <summary>Q: the next of those in reach.</summary>
+        void NextTarget()
+        {
+            Gather();
+            if (Best() is { } now && After(now) is { } next) { wanted = next.What; sounds.Play("cues/light_switch", -20f); }
+        }
+
+        /// <summary>E. Cars are the Player's own business (false).</summary>
+        bool Interact()
+        {
+            Gather();
+            return Best() is { } t && t.Kind != TargetKind.Car && Do(t);
+        }
+
+        /// <summary>A click with empty hands, on something in reach.</summary>
+        bool ClickAt(Vector2 at)
+        {
+            Gather();
+            if (Pointed(at) is not { } t) return false;
+            if (t.Kind != TargetKind.Car) return Do(t);
+            Player.Enter((Car)t.What);
+            return true;
+        }
+
+        Target? Pointed(Vector2 at)
+        {
+            Target? best = null;
+            float bestD = ClickNear;
+            foreach (var t in targets)
+            {
+                if (!t.InReach) break;
+                float d = t.Kind == TargetKind.Car ? Mathf.Max(((Car)t.What).DistanceTo(at), 6f) : Mathf.Min((t.At - at).magnitude, (t.At + new Vector2(0, -16f) - at).magnitude);
+                if (d < bestD) { bestD = d; best = t; }
+            }
+            return best;
+        }
+
+        bool Do(Target t)
+        {
+            wanted = null;
+            if (t.Kind is TargetKind.Contact or TargetKind.Scene or TargetKind.Lefty or TargetKind.Officer or TargetKind.Stand or TargetKind.Spot && (t.At - Player.Danny.Pos).sqrMagnitude > 16f) Player.Danny.AimPoint = t.At;
+            switch (t.Kind)
+            {
+                case TargetKind.Spot: Use((SpotData)t.What, Rooms.Current); return true;
+                case TargetKind.Contact: Talk.With(((Person)t.What).Id, null); return true;
+                case TargetKind.Scene: ((Person)t.What).AimPoint = Player.Pos; Talk.With("scene:" + scene.Scene.Id, null); return true;
+                case TargetKind.Stand: Talk.With("newsstand", null); return true;
+                case TargetKind.Mission: bool used = false; MissionInteract(ref used); return used;
+                case TargetKind.Lefty: Talk.With("lefty", null); return true;
+                case TargetKind.Officer: Talk.With("beat:" + ((Officer)t.What).District, null); return true;
+                case TargetKind.Furniture: return UseFurniture((FurnitureData)t.What);
+                case TargetKind.Door: return Through(t.Door);
+            }
+            return false;
+        }
+
+        bool Through(Rooms.Door d)
+        {
+            if (d.Room == null) { hud.Notice(d.Closed); sounds.Play("places/door", -12f); return true; }
+            Vector2 to = d.Outside ? d.Room.InsideOf(d.Data, 16f) : d.Room.Outside(d.Data, 18f);
+            Player.Danny.Place(to, MapMath.Angle(d.Outside ? -d.Data.side : d.Data.side));
+            sounds.Play("places/door", -4f);
+            if (d.Outside && d.Room.Data.id is "barber_shop" or "grocery" or "hardware") sounds.Play("places/shop_bell", -6f);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ what is shown
+
+        string promptShown = "", promptOne = "", promptTwo = "";
+
+        /// <summary>The words for E (and Q), put together only when they change; the rings; the door he stands at.</summary>
+        string Prompt(out Vector2? ring, out Room atDoor)
+        {
+            ring = null;
+            atDoor = null;
+            if (!MayAct) { targets.Clear(); rings.Clear(); return ""; }
+            if (sitting) { rings.Clear(); return "Move   Get up"; }
+            if (Time.frameCount - gathered >= 4 || gathered > Time.frameCount) Gather();
+            return Words(out ring, out atDoor);
+        }
+
+        string Words(out Vector2? ring, out Room atDoor)
+        {
+            ring = null;
+            atDoor = null;
+            rings.Clear();
+            var best = Best();
+            foreach (var t in targets)
+            {
+                if (best is { } b && Equals(b.What, t.What)) continue;
+                // chairs and switches would dot the floor: they show only when he is by them
+                bool small = t.Kind == TargetKind.Furniture || t.Kind == TargetKind.Spot && ((SpotData)t.What).id.StartsWith("lights/");
+                if (t.InReach || !small) rings.Add((t.At, t.InReach));
+            }
+            if (best is not { } now) return "";
+            ring = now.At;
+            if (now.Kind == TargetKind.Door && now.Door.Outside) atDoor = now.Door.Room;
+            string one = now.Prompt, two = After(now)?.Prompt ?? "";
+            if (one != promptOne || two != promptTwo)
+            {
+                promptOne = one;
+                promptTwo = two;
+                promptShown = two == "" ? "E   " + one : $"E   {one}\n<size=15><color=#b9a884>Q   or: {two}</color></size>";
+            }
+            return promptShown;
+        }
+    }
+}

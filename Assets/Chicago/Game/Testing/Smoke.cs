@@ -45,7 +45,7 @@ namespace Chicago
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("title");
             SaveGame.Folder = Path.Combine(folder, "saves");
-            if (part != null) { yield return part == "u005views" ? UsabilityViews() : part == "u005map" ? MapAndWay() : part == "u004" ? LivingCity() : part == "compare" ? Compare() : part == "underworld" ? Underworld() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
+            if (part != null) { yield return part == "u005views" ? UsabilityViews() : part == "u005map" ? MapAndWay() : part == "u005" ? StreetsAndUse() : part == "u004" ? LivingCity() : part == "compare" ? Compare() : part == "underworld" ? Underworld() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
             if (livingOnly) { yield return Living(); Note("DONE"); Application.Quit(); yield break; }
             if (!viewsOnly) yield return Devices();
             game.Scripted = true;
