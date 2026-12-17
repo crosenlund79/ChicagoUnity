@@ -1,3 +1,31 @@
+# U006: the vertical city
+
+Measured 18 December on the desktop (not the Shadow PC of U005) with the U006 release build (`ff2ee30`), 1600x900, the smoke
+run's `u006` part, while a game and other programs ran on the same machine. The numbers move a lot between runs (an earlier
+run of the same scenes gave about half these frame rates while the machine was busier), so they compare floors with the street
+in the same run, not with U005.
+
+| Scene (2 s each) | FPS | median ms | 99% under, ms |
+|---|---|---|---|
+| street before the Copper Owl, night, rain | 466 | 2.05 | 3.67 |
+| Marlowe Flats, ground floor | 411 | 2.52 | 3.87 |
+| Marlowe Flats, second floor | 433 | 2.38 | 3.80 |
+| Evening Ledger, press room | 425 | 2.50 | 3.84 |
+| Evening Ledger, newsroom | 423 | 2.49 | 3.99 |
+| Evening Ledger, cellar | 439 | 2.35 | 4.94 |
+| Hotel Bohemia, parlour | 470 | 2.26 | 4.58 |
+| Hotel Bohemia, second floor | 840 | 0.98 | 3.68 |
+
+- **Only one floor is live.** The floor Danny is on is solid, lit and drawn; the floors next to it are built while he is in
+  the building and stay hidden; the rest of the house is not built. Residents of a house Danny is not in are worked out from the
+  clock, not walked.
+- **The stairs** change floors over 0.3 s without moving Danny or the view: the view's fastest move on a flight was 116 to
+  124 px/s (no jump), the change came at 56 % of the way going up and at 43 to 44 % coming down, on all nine flights.
+- 542 MB reserved at the end of the run (U005: 419 MB most in use, measured differently on the other PC). The build is 279.5 MB.
+- **Building it on a machine in use:** the compile check and the builds ran at BelowNormal priority with a watchdog that would
+  stop them if commit memory fell under 0.8 GB (it never did; the least free was 0.37 GB of RAM and 2.0 GB of commit). The
+  first build took 4.9 min, the later ones 1.4 to 1.9 min from the warm cache. No hard CPU or RAM limit was set.
+
 # U005: streets and usability
 
 Measured 17 December on the Shadow PC (not the laptop of the figures below), the released U004 build and the U005 release

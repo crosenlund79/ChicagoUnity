@@ -6,7 +6,10 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 ## Current
 
 ### U006 - The Vertical City
-- Status: In progress (2026-12-17), branch `claude/chicago-unity-u006-vertical-city`
+- Status: Delivered (2026-12-18) as GitHub pre-release `u006`, branch `claude/chicago-unity-u006-vertical-city`, not merged;
+  build `ff2ee30`. Compile check and build passed; smoke `u006` 65/65 and the default run (39 passed, 2 sound checks skipped:
+  muted) on `ff2ee30`, `u005` 42/42 and `rooms`
+  5/5 on `2fa19ff` (the same game; `ff2ee30` changes only the checks).
 - Scope: a reusable system for buildings with floors; stairs that are walked, without a key; Danny's house as an apartment
   building with neighbours; the newspaper on three floors; the Hotel Bohemia on three floors; basements with places for
   later links underground; saves on every floor; one place for the city's name (the city will be renamed later).

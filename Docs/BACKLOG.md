@@ -28,3 +28,6 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-17 | The new residents and the newspaper's people have no recordings. | U006 audio |
 | 2026-12-17 | The Belvedere has one floor and a lift that does not run. It could be the second hotel with floors. | U006 hotel |
 | 2026-12-17 | Police do not follow Danny indoors (as before), so a house with floors is as safe as a shop. For U007's surveillance. | U006 police |
+| 2026-12-18 | Every batch run of Unity 6000.7 rewrites three tracked files: `Assets/Settings/DefaultVolumeProfile.asset` (adds an ExposureVolume), `ProjectSettings/MultiplayerManager.asset` and `ProjectSettings/UnityConnectSettings.asset` (`m_Enabled: 1`). They were restored after each run and never committed; the U006 builds were made with them as Unity wrote them. Whether to commit them once, or to keep Unity Connect off, is the owner's call. | U006 build |
+| 2026-12-18 | The smoke run's "somebody left behind" check could fail by chance: when all eight marked strollers had been sent in by the evening's thinning it followed citizen 0. U006 marks sixteen and says so; the thinning itself is unchanged since U002. | U006 checks |
+| 2026-12-18 | The smoke run reports the player's working set as 0 MB (`Process.WorkingSet64` is not available in the player); the reserved figure is right. | U006 checks |
