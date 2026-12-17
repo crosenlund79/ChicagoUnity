@@ -163,7 +163,7 @@ namespace Chicago
     }
     public class DoorData { public Vector2 side; public float at, width; public bool inner; }
     public class PartitionData { public Vector2 a, b; public float? door_at, shut_at; public float door_width = 28f; }
-    public class FurnitureData { public string kind; public Vector2 pos; public float rot; public Vector2? box; public float? radius; public int z; }
+    public class FurnitureData { public string kind; public Vector2 pos; public float rot; public Vector2? box; public float? radius; public int z; public float scale = 1f; public Vector2 Size => Art.Size(kind) * scale; }
     public class RoomLampData { public Vector2 pos; public Color color; public float energy, radius; }
     public class OccupantData { public string id, name, look; public Vector2 pos; public float facing; }
     public class SpotData { public string id, prompt; public Vector2 pos; public float radius; }
@@ -219,6 +219,7 @@ namespace Chicago
             Task.WaitAll(tasks);
             var districts = Array.ConvertAll(tasks, t => t.Result);
             // U002.5: wider streets and pavements, worked on the original layout before anything else reads it
+            Refit.Apply(districts);
             Widening.Prepare(districts);
             Parallel.ForEach(districts, Widening.Apply);
             return new City(districts);

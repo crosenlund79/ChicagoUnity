@@ -211,7 +211,7 @@ namespace Chicago
             foreach (var l in Data.lamps)
                 batch.Sprite(M("fx/glow", Lit.Unlit, true), Z.Order(Z.RaisedGlow), l.pos, Vector2.one * 70f, 0, 0, new Color(l.color.r, l.color.g, l.color.b, .35f));
             foreach (var item in Data.furniture)
-                batch.Sprite(M(item.kind), Z.Order(Z.Prop + item.z), item.pos, Art.Size(item.kind), item.rot, 0, Color.white);
+                batch.Sprite(M(item.kind), Z.Order(Z.Prop + item.z), item.pos, item.Size, item.rot, 0, Color.white);
 
             TableTops(batch);
 
@@ -251,7 +251,7 @@ namespace Chicago
         {
             var tables = new List<(FurnitureData item, Rect top, bool round, Vector2 size)>();
             foreach (var item in Data.furniture)
-                if (Tops.TryGetValue(item.kind.Substring(item.kind.LastIndexOf('/') + 1), out var t)) tables.Add((item, t.top, t.round, Art.Size(item.kind)));
+                if (Tops.TryGetValue(item.kind.Substring(item.kind.LastIndexOf('/') + 1), out var t)) tables.Add((item, t.top, t.round, item.Size));
             foreach (var (item, top, round, size) in tables)
             {
                 var look = new Look(item.kind, Lit.Street);
@@ -272,8 +272,8 @@ namespace Chicago
                 {
                     if (t.item == item) continue;
                     Vector2 q = MapMath.Rotate(item.pos - t.item.pos, -t.item.rot);
-                    if (!t.top.Contains(new Vector2(q.x / t.size.x, q.y / t.size.y) + Vector2.one * .5f) || Art.Size(item.kind).x > t.size.x) continue;
-                    batch.Sprite(new Look(item.kind, Lit.Street), Person.TableTop + 1, item.pos, Art.Size(item.kind), item.rot, 0, Color.white);
+                    if (!t.top.Contains(new Vector2(q.x / t.size.x, q.y / t.size.y) + Vector2.one * .5f) || item.Size.x > t.size.x) continue;
+                    batch.Sprite(new Look(item.kind, Lit.Street), Person.TableTop + 1, item.pos, item.Size, item.rot, 0, Color.white);
                     break;
                 }
             }

@@ -288,6 +288,7 @@ namespace Chicago
             danny.Condition.Dressed = s.Dressed;
             if (s.Room != null && Rooms.PlaceOf(s.Room) is { Upstairs: true }) Rooms.Floor(s.Room, true);
             Put(new Vector2(s.X, s.Y), s.Facing);
+            Standable();
             Life.View = View.View;
             Life.Reset(s.Minute, Weather.Rain);
             Life.Lose(s.Fallen);
@@ -302,6 +303,15 @@ namespace Chicago
             Pause(false);
             Mode = Modes.Playing;
             hud.Notice($"{Clock.Weekday(Rackets.Night)} {Clock.Period.ToUpperInvariant()}, {Clock.Text}");
+        }
+
+        /// <summary>U005: a save from before a room was set out again may have Danny inside a table or a wall: he stands by its door, or its stairs.</summary>
+        void Standable()
+        {
+            var room = Rooms.Current;
+            if (room == null || Physics2D.OverlapCircle(Map.ToUnity(Player.Pos), Person.Radius * .8f * Map.Unit, PhysicsLayers.WorldMask) == null) return;
+            if (room.Data.id == "bohemia_upstairs") Put(room.Data.room.position + Refit.Landing, 0);
+            else if (room.Data.doors.Length > 0) Put(room.InsideOf(room.Data.doors[0], 18f), Player.Danny.Facing);
         }
 
         public bool Save(int slot)
@@ -414,11 +424,12 @@ namespace Chicago
             switch (spot.id)
             {
                 case "bohemia_up":
-                    Stairs(true, new Vector2(48, 74), 0);
+                    Stairs(true, Refit.Landing, 0);
                     if (warned != Rackets.Night) hud.Notice("Gus watches you go up. He doesn't stop you - but Madame will hear of it.");
                     warned = Rackets.Night;
                     return;
-                case "bohemia_down": Stairs(false, new Vector2(52, 76), -Mathf.PI * .5f); return;
+                case "bohemia_down": Stairs(false, Refit.Foot, 0); return;
+                case Refit.RopedStairs: hud.Notice("A rope across the bottom step. Whoever lives up there isn't expecting you."); return;
             }
             if (!spot.id.StartsWith("bohemia_room_")) { Talk.With(spot.id, room); return; }
             int n = spot.id[^1] - '0';

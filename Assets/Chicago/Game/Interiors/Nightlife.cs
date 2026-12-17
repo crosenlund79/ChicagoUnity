@@ -37,6 +37,7 @@ namespace Chicago
         static readonly Dictionary<string, Profile> Profiles = new()
         {
             ["copper_owl"] = new Profile { Looks = new[] { "characters/patron_man", "characters/patron_woman", "characters/patron_man", "characters/worker", "characters/lady" }, Busy = Club, Dancing = true, Host = "augie" },
+            ["back_room"] = new Profile { Looks = new[] { "characters/worker", "characters/patron_man", "characters/clerk" }, Busy = Club },
             ["paradise"] = new Profile { Looks = new[] { "characters/patron_man", "characters/patron_woman", "characters/patron_woman", "characters/lady" }, Busy = Club, Dancing = true },
             ["bld/terrace/17"] = new Profile { Looks = new[] { "characters/patron_man", "characters/patron_woman", "characters/lady" }, Busy = Club },
             ["golden_lantern"] = new Profile { Looks = new[] { "characters/patron_man", "characters/worker", "characters/clerk", "characters/lady" }, Busy = Dining },
@@ -96,9 +97,13 @@ namespace Chicago
                 string k = x.kind.Substring(x.kind.LastIndexOf('/') + 1);
                 if (k is "stool" or "booth" or "chair" or "bench")
                 {
+                    if (k == "chair" && f.Any(t => t.kind.EndsWith("poker_table") && (t.pos - x.pos).magnitude < 60f)) continue;   // the game's own
                     Vector2 to = k == "chair" ? Nearest("table_club", x.pos) : Nearest("counter", x.pos);
                     if (Free(x.pos)) seats.Add(new Seat { Pos = x.pos, Facing = MapMath.Angle(to - x.pos) });
                 }
+                else if (k == "card_table")
+                    foreach (var side in new[] { -1, 1 })
+                        seats.Add(new Seat { Pos = x.pos + MapMath.Rotate(new Vector2(side * 18f * x.scale, 0), x.rot), Facing = side > 0 ? Mathf.PI : 0 });
                 else if (k is "table_club" or "table")
                     foreach (var side in new[] { -1, 1 })
                     {
@@ -108,7 +113,9 @@ namespace Chicago
                 else if (k == "bandstand" && profile.Dancing)
                     for (int i = 0; i < 4; i++)
                     {
-                        var p = x.pos + new Vector2(-52f - (i % 2) * 22f, 60f + (i / 2) * 22f);
+                        // before the stage, or beside it where it stands against a side wall
+                        bool beside = x.pos.x > room.Data.room.xMax - 70f;
+                        var p = x.pos + (beside ? new Vector2(-74f - (i % 2) * 30f, -14f + (i / 2) * 34f) : new Vector2(-52f - (i % 2) * 22f, 60f + (i / 2) * 22f));
                         if (room.Data.room.Contains(p) && Free(p)) seats.Add(new Seat { Pos = p, Floor = true });
                     }
             }
