@@ -141,7 +141,7 @@ namespace Chicago
             return l;
         }
 
-        int Node(Tenant t, int stop) => t.House.Names[t.Data.modes[t.Mode].stops[stop].node];
+        int StopAt(Tenant t, int stop) => t.House.Names[t.Data.modes[t.Mode].stops[stop].node];
 
         /// <summary>Puts somebody where they would be at this minute, as if they had been at it all along.</summary>
         void Settle(Tenant t, float minute)
@@ -152,20 +152,20 @@ namespace Chicago
             float total = 0;
             for (int i = 0; i < n; i++)
             {
-                Way(t.House, Node(t, i), Node(t, (i + 1) % n), t.Path);
-                total += m.stops[i].wait + Length(t.House, Node(t, i), t.Path) / t.Data.pace;
+                Way(t.House, StopAt(t, i), StopAt(t, (i + 1) % n), t.Path);
+                total += m.stops[i].wait + Length(t.House, StopAt(t, i), t.Path) / t.Data.pace;
             }
             if (m.hours[1] - m.hours[0] >= 1440f) since += (Simulation.Draw.Hash(t.Data.id, 7) & 0xffff) % total;
             float left = since % total;
             for (int i = 0; ; i = (i + 1) % n)
             {
                 t.Stop = i;
-                t.At = Node(t, i);
+                t.At = StopAt(t, i);
                 t.Path.Clear();
                 t.Along = 0;
                 if (left < m.stops[i].wait) { Arrive(t); t.Wait = m.stops[i].wait - left; break; }
                 left -= m.stops[i].wait;
-                Way(t.House, t.At, Node(t, (i + 1) % n), t.Path);
+                Way(t.House, t.At, StopAt(t, (i + 1) % n), t.Path);
                 float walk = Length(t.House, t.At, t.Path) / t.Data.pace;
                 if (left < walk) { t.Stop = (i + 1) % n; t.Waiting = false; Advance(t, left * t.Data.pace); break; }
                 left -= walk;
@@ -300,12 +300,12 @@ namespace Chicago
                     // the hour has come for something else
                     t.Mode = mode;
                     t.Stop = 0;
-                    Leave(t, Node(t, 0));
+                    Leave(t, StopAt(t, 0));
                 }
                 else if (t.Wait <= 0)
                 {
                     t.Stop = (t.Stop + 1) % t.Data.modes[t.Mode].stops.Length;
-                    Leave(t, Node(t, t.Stop));
+                    Leave(t, StopAt(t, t.Stop));
                 }
                 else if (t.Does != "" && p.Gesture == "") p.Act(t.Does, 3f + (Simulation.Draw.Hash(t.Data.id, (int)(t.Wait / 5f)) & 3));
             }

@@ -402,7 +402,7 @@ namespace Chicago.Simulation
         }
 
         /// <summary>Somebody or something in the buildings with floors; null if it is neither.</summary>
-        Page Upstairs(string who, string step, TalkContext x)
+        Page OnTheFloors(string who, string step, TalkContext x)
         {
             if (Things.TryGetValue(who, out var thing)) return Look(who, thing.name, thing.text);
             var paper = x.Paper;

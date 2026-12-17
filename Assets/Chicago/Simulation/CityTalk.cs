@@ -85,7 +85,7 @@ namespace Chicago.Simulation
                         ? Tell(who, "\"The market's a dangerous place, friend. Fires. Breakages. Carts that tip over in the night.\" He taps his cigar into the soy sauce. \"Insurance. Fifty cents a stall, Saturdays. Cheaper than a fire.\"")
                         : Tell(who, "A heavy man in a good coat, a plate of egg foo young and a cigar going at once. \"Kaz Wrobel. And you're Rourke's boy from Riverside, the one who goes about in other people's business.\" He pushes a chair out with his foot. \"Sit, if you're sitting.\"", C("business", "How's business?"));
             }
-            var p = House(who, step) ?? Upstairs(who, step, x);   // U006: and who lives and works on the floors
+            var p = House(who, step) ?? OnTheFloors(who, step, x);   // U006: and who lives and works on the floors
             if (p != null && Recorded.Contains(who + " " + step)) p.Voice = "voice/underworld/" + who + "_" + Slug(Spoken(p.Text));
             return p;
         }
