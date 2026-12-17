@@ -562,7 +562,9 @@ namespace Chicago
                 foreach (var ward in WardRows(d))
                 {
                     Vector2 at = Pin(ward);
-                    Rect box = Box(at, name.Length * size * .76f, size);
+                    float half = name.Length * size * .38f, left = Pin(whole.min).x + half + 12f, right = Pin(whole.max).x - half - 12f;
+                    if (left < right) at.x = Mathf.Clamp(at.x, left, right);   // printed on the sheet, not over its edge
+                    Rect box = Box(at, half * 2f, size);
                     if (!Seen(at, -size) || !Free(box)) continue;
                     taken.Add(box);
                     Word(name, size, Red, at);
