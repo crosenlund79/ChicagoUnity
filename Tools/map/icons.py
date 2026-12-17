@@ -75,6 +75,11 @@ def query(p, c): p.arc(0, -12, 15, 170, 405, 8, c); p.line([(9, -2), (0, 8), (0,
 def steps(p, c): p.poly([(-30, 28), (-30, 16), (-14, 16), (-14, 2), (2, 2), (2, -12), (18, -12), (18, -26), (32, -26), (32, 28)], c)
 def stairs_up(p, c): steps(p, c); p.poly([(-20, -34), (-6, -16), (-34, -16)], c); p.box(-24, -18, 8, 14, c)
 def stairs_down(p, c): steps(p, c); p.poly([(-20, 2), (-6, -16), (-34, -16)], c); p.box(-24, -32, 8, 18, c)
+def paper(p, c):
+    p.box(-26, -30, 52, 60, c, 3); ink = CIVIC + (255,)
+    p.box(-20, -24, 40, 9, ink); p.box(-20, -9, 18, 16, ink)
+    for y in (-9, -2, 5): p.box(3, y, 17, 3, ink)
+    for y in (13, 20): p.box(-20, y, 40, 3, ink)
 def phone(p, c): p.arc(0, 4, 26, 200, 340, 11, c); p.box(-31, -8, 15, 14, c, 4); p.box(16, -8, 15, 14, c, 4); p.poly([(-12, 4), (12, 4), (20, 28), (-20, 28)], c); p.dot(0, 16, 6, LAW + (255,))
 
 
@@ -127,7 +132,7 @@ ICONS = {
     "barber": badge("round", SHOP, barber), "grocery": badge("round", SHOP, basket), "hardware": badge("round", SHOP, hammer), "eats": badge("round", SHOP, fork),
     "market": badge("round", SHOP, stall), "pawn": badge("round", SHOP, balls), "freight": badge("eight", WORK, truck),
     "home": badge("house", HOME, home), "doctor": badge("square", (250, 240, 214), cross), "police": badge("shield", LAW, badge_star), "callbox": badge("shield", LAW, phone),
-    "civic": badge("eight", CIVIC, columns), "union": badge("eight", CIVIC, hook), "morgue": badge("eight", CIVIC, coffin),
+    "civic": badge("eight", CIVIC, columns), "union": badge("eight", CIVIC, hook), "morgue": badge("eight", CIVIC, coffin), "press": badge("eight", CIVIC, paper),
     "contact": badge("round", TEAL, man), "job": badge("diamond", GOLD, star5, INK), "offer": badge("diamond", (250, 240, 214), query, RED + (255,)),
     "stairs_up": badge("square", HOME, stairs_up), "stairs_down": badge("square", HOME, stairs_down),
     "flag": flag(), "goal": goal(), "danny": danny(), "motor": motor(), "arrow": arrow(),

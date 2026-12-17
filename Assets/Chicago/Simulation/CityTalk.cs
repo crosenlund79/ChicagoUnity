@@ -85,7 +85,7 @@ namespace Chicago.Simulation
                         ? Tell(who, "\"The market's a dangerous place, friend. Fires. Breakages. Carts that tip over in the night.\" He taps his cigar into the soy sauce. \"Insurance. Fifty cents a stall, Saturdays. Cheaper than a fire.\"")
                         : Tell(who, "A heavy man in a good coat, a plate of egg foo young and a cigar going at once. \"Kaz Wrobel. And you're Rourke's boy from Riverside, the one who goes about in other people's business.\" He pushes a chair out with his foot. \"Sit, if you're sitting.\"", C("business", "How's business?"));
             }
-            var p = House(who, step);
+            var p = House(who, step) ?? Upstairs(who, step, x);   // U006: and who lives and works on the floors
             if (p != null && Recorded.Contains(who + " " + step)) p.Voice = "voice/underworld/" + who + "_" + Slug(Spoken(p.Text));
             return p;
         }
@@ -383,7 +383,12 @@ namespace Chicago.Simulation
             ["quilty"] = new[] { (1500f, 2040f, "The alderman's office is dark. Office hours from ten, the card on the door says.") },
             ["odette"] = new[] { (1770f, 2340f, "Madame Lavigne sees nobody before three in the afternoon, Gus says.") },
             ["gus"] = new[] { (1770f, 2400f, "") }, ["lottie"] = new[] { (1740f, 2580f, "") }, ["mae"] = new[] { (1740f, 2580f, "") }, ["clara"] = new[] { (1680f, 2460f, "") },
-            ["malloy"] = new[] { (1170f, 1320f, ""), (1530f, 2610f, "") }, ["nell"] = new[] { (1170f, 1260f, ""), (1620f, 2610f, "") }
+            ["malloy"] = new[] { (1170f, 1320f, ""), (1530f, 2610f, "") }, ["nell"] = new[] { (1170f, 1260f, ""), (1620f, 2610f, "") },
+            // U006: the Evening Ledger goes home by turns, and the Bohemia's upstairs guests do sleep
+            ["pell"] = new[] { (1560f, 1890f, "The switchboard's dark. Reception opens at half past seven.") },
+            ["thorne"] = new[] { (1560f, 2040f, "") }, ["vance"] = new[] { (1500f, 2010f, "") }, ["webb"] = new[] { (1440f, 2040f, "") }, ["whitcomb"] = new[] { (1380f, 1980f, "") }, ["lorne"] = new[] { (1500f, 2100f, "") },
+            ["pruett"] = new[] { (1620f, 2100f, "") }, ["nora"] = new[] { (1680f, 2100f, "") }, ["mccrae"] = new[] { (1740f, 2460f, "") }, ["abernathy"] = new[] { (1380f, 1920f, "") }, ["marsh"] = new[] { (1740f, 2280f, "") },
+            ["ledger_typist"] = new[] { (1620f, 1920f, "") }, ["brandt"] = new[] { (1800f, 2280f, "") }, ["tibbs"] = new[] { (1920f, 2520f, "") }, ["irina"] = new[] { (1290f, 1590f, "") }
         };
 
         /// <summary>Is somebody with hours of their own in their room now? If not, what the room says about it.</summary>

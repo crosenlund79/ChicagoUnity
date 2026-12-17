@@ -188,8 +188,10 @@ namespace Chicago
             yield return Wait(.5f);
             house = game.Rooms.Get("bohemia");
             var corner = house.Data.building_rect.position;
-            // the parlour's palm corner and Madame's desk have a wall between them; so have the lobby and the parlour
-            Danny.Danny.Place(corner + new Vector2(282, 146), 0);
+            // the other side of Madame's office wall from her desk
+            var desk = house.Data.spots.First(s => s.id == "odette").pos;
+            var wall = house.Data.partitions.Where(w => Mathf.Abs(w.a.x - w.b.x) < 1f && Mathf.Min(w.a.y, w.b.y) < desk.y && Mathf.Max(w.a.y, w.b.y) > desk.y && !(w.door_at is { } gap && Mathf.Abs(gap - desk.y) < 30f)).OrderBy(w => Mathf.Abs(w.a.x - desk.x)).FirstOrDefault();
+            Danny.Danny.Place(wall != null ? new Vector2(wall.a.x + Mathf.Sign(wall.a.x - desk.x) * 14f, desk.y) : corner + new Vector2(282, 146), 0);
             yield return Wait(.2f);
             Check("Madame cannot be spoken to through her wall", game.Targets.All(t => (t.What as SpotData)?.id != "odette"), $"{string.Join(", ", game.Targets.Select(t => t.Prompt))}");
             Danny.Danny.Place(house.Data.spots.First(s => s.id == "odette").pos, 0);
@@ -204,10 +206,11 @@ namespace Chicago
             foreach (var id in new[] { "back_room", "copper_owl", "bohemia", "bohemia_upstairs" })
             {
                 var place = game.Rooms.PlaceOf(id);
-                if (id == "bohemia_upstairs") { game.Rooms.Floor(id, true); yield return Wait(.3f); }
+                var flight = game.Rooms.PlaceOf("bohemia").Plan.flights.First(f => f.lower == "bohemia");
+                if (id == "bohemia_upstairs") yield return Stand(id, flight.Head + flight.rise * 14f);
                 else { game.Stage(game.Rooms.Get(id).InsideOf(place.Plan.doors[0], 20f), 1380, "clear"); yield return Wait(.8f); }
                 var room = game.Rooms.Get(id);
-                Vector2 from = id == "bohemia_upstairs" ? room.Data.room.position + Refit.Landing : room.InsideOf(place.Plan.doors[0], 20f);
+                Vector2 from = id == "bohemia_upstairs" ? flight.Head + flight.rise * 14f : room.InsideOf(place.Plan.doors[0], 20f);
                 var free = Flood(room, from);
                 string bad = "";
                 foreach (var s in room.Data.spots) if (!free.Any(p => (p - s.pos).magnitude < s.radius)) bad += " " + s.id;
@@ -217,17 +220,15 @@ namespace Chicago
             // up and down as a player does it, and a save made inside what is now a table
             game.Stage(DoorOf("bohemia", 24f), 1380, "clear");
             yield return Wait(.5f);
-            Danny.Danny.Place(game.Rooms.Get("bohemia").Data.spots.First(s => s.id == "bohemia_up").pos, 0);
+            var up = game.Rooms.Get("bohemia").Data.flights.First(f => f.lower == "bohemia");
+            Danny.Danny.Place(up.Foot - up.rise * 20f, 0);
             yield return Wait(.3f);
-            Check("the stairs say so", game.PromptHere.Contains("Go upstairs"), game.PromptHere);
             yield return Shot("use_stairs");
-            yield return Press();
+            yield return Go(up.rise, (up.Length + 50f) / 108f);
             yield return Wait(.6f);
             yield return Shot("use_stairs_up");
             Check("up", game.Rooms.Current?.Data.id == "bohemia_upstairs");
-            Danny.Danny.Place(game.Rooms.Get("bohemia_upstairs").Data.spots.First(s => s.id == "bohemia_down").pos, 0);
-            yield return Wait(.3f);
-            yield return Press();
+            yield return Go(-up.rise, (up.Length + 50f) / 108f);
             yield return Wait(.6f);
             Check("and down", game.Rooms.Current?.Data.id == "bohemia");
             var back = game.Rooms.PlaceOf("back_room").Plan;

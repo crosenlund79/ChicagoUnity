@@ -71,12 +71,14 @@ namespace Chicago
             foreach (var a in data.alleys) alley = Mathf.Max(alley, 1f - Distance(a.rect, p) / 70f);
             foreach (var w in data.water) river = Mathf.Min(river, Distance(w, p));
             float nearRiver = Mathf.Pow(Mathf.Clamp01(1f - (river - 60f) / 840f), 1.5f);
-            float streetCut = indoors ? 650f : driving ? 2800f : Open;
+            float streetCut = room != null && room.Data.level < 0 ? 240f : indoors ? 650f : driving ? 2800f : Open;
 
             Band("", club, "music/copper_owl_jazz", p, id == "copper_owl", indoors, driving, act, quiet > 0, dt);
             Band("paradise ", paradise, "music/paradise_band", p, id == "paradise", indoors, driving, act, clock.Hour is >= 4f and < 19f, dt);
             // Madame Lavigne's phonograph: low, a little slow, and heard from the pavement
-            bool inHouse = id is "bohemia" or "bohemia_upstairs";
+            string bed = room?.Data.sound ?? "";
+            bool inHouse = bed.StartsWith("bohemia"), below = room != null && room.Data.level < 0;
+            if (below) { act *= .35f; nearRiver *= .3f; alley = 0; }   // little of the street comes down here
             float away = Distance(bohemia, p);
             Set("phonograph", "music/copper_owl_jazz", Bus.Music, inHouse ? (id == "bohemia" ? -19f : -27f) : away < 520f && !indoors ? -31f - away * .03f : Silent, inHouse ? 5200f : 500f, dt);
             beds["phonograph"].Source.pitch = .92f;
@@ -86,8 +88,18 @@ namespace Chicago
             Set("river", "ambience/river", Bus.Street, Db(-10, nearRiver * (driving ? .5f : 1f) * (indoors ? .4f : 1f)), streetCut, dt);
             Set("rain", "ambience/rain", Bus.Street, Db(-8, weather.RainStrength * (indoors ? .45f : driving ? .7f : 1f)), streetCut, dt);
             Set("downpour", "ambience/downpour", Bus.Street, Db(-7, weather.Downpour * (indoors ? .35f : driving ? .7f : 1f)), streetCut, dt);
+            Houses(bed, dt);
             Zones(p, room, clock, weather, streetCut, dt);
             FarOff(p, inClub, act, nearRiver, alley, dt);
+        }
+
+        /// <summary>U006: what a floor sounds like, its own or what comes through the ceiling (InteriorData.sound).</summary>
+        void Houses(string bed, float dt)
+        {
+            Set("press", "ambience/press", Bus.Street, bed == "press" ? -13f : bed == "press_below" ? -19f : bed is "typing" ? -31f : bed == "office" ? -38f : Silent, bed == "press" ? Open : bed == "press_below" ? 700f : 320f, dt);
+            Set("typing", "ambience/typing", Bus.Street, bed == "typing" ? -15f : bed == "office" ? -29f : bed == "press" ? -36f : Silent, bed == "typing" ? Open : 1100f, dt);
+            Set("boiler", "ambience/boiler", Bus.Street, bed == "boiler" ? -14f : bed == "press_below" ? -22f : Silent, Open, dt);
+            Set("landing", "ambience/zone_apartment", Bus.Street, bed == "house" ? -21f : bed == "bohemia_up" ? -27f : Silent, 2600f, dt);
         }
 
         /// <summary>A house with a band: full inside, through its walls from the street.</summary>
@@ -156,8 +168,8 @@ namespace Chicago
                     if (z != "nightlife") Set(Beds[z].DayKey, Beds[z].Day, Bus.Street, db + Fade(day), cutoff, dt, 0, 1.2f);
                 }
             }
-            bool shop = room != null && !room.Data.is_home && !inClubs(room.Data.id);
-            static bool inClubs(string id) => id is "copper_owl" or "paradise" or "bohemia" or "bohemia_upstairs" or "back_room" or "gaming_room";
+            bool shop = room != null && !room.Data.is_home && room.Data.sound == "" && !inClubs(room.Data.id);
+            static bool inClubs(string id) => id is "copper_owl" or "paradise" or "back_room" or "gaming_room";
             Set("shop", "ambience/zone_room_business", Bus.Street, shop ? -18f : Silent, Open, dt);
             Set("flat", "ambience/zone_apartment", Bus.Street, room != null && room.Data.is_home ? -18f : Silent, Open, dt);
 

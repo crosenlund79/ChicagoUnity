@@ -11,14 +11,13 @@ namespace Chicago
     /// than half of the building they stand in. Those two take the whole depth of their buildings; the Copper Owl, which
     /// fills its building already, is set out again round an open floor. No building, door or person is added or taken
     /// away: every spot and everybody in a room keeps their name, so talk, missions and saves go on as they were.
+    /// (U006: the Bohemia, once the third of them, has floors now: Storeys.)
     ///
     /// Places are given from the building's north-west corner.
     /// </summary>
     public static class Refit
     {
         public const string RopedStairs = "stairs/roped";
-        /// <summary>Where Danny stands when he has gone up or come down the Bohemia's stairs, from the room's corner.</summary>
-        public static readonly Vector2 Landing = new(76, 206), Foot = new(76, 80);
 
         public static void Apply(DistrictData[] districts)
         {
@@ -29,8 +28,6 @@ namespace Chicago
                     {
                         case "back_room": BackRoom(r); break;
                         case "copper_owl": Owl(r); break;
-                        case "bohemia": Bohemia(r); break;
-                        case "bohemia_upstairs": BohemiaUpstairs(r); break;
                     }
                 foreach (var r in d.interiors) Roped(r);
                 if (d.rooms != null) foreach (var r in d.rooms) if (r.plan != null) Roped(r.plan);
@@ -125,93 +122,6 @@ namespace Chicago
             p.Spot("augie", 89, 84, 34);
             p.Spot("rourke", 190, 214, 26);
             p.Spot("bird", 192, 168, 22);
-            p.Done();
-        }
-
-        /// <summary>340 x 248 in place of 340 x 170: a lobby with the stairs in sight of the door, a parlour with room to cross, Madame's office behind it.</summary>
-        static void Bohemia(InteriorData r)
-        {
-            var p = new Plan(r);
-            p.Wall(158, 0, 158, 248, 98, 36);
-            p.Wall(206, 156, 340, 156);
-            p.Wall(206, 156, 206, 248, 200, 32);
-            // the lobby
-            p.Put("stair_flight", 40, 146, West, new Vector2(42, 86), scale: 1.5f);
-            p.Put("rug", 100, 76, South, z: -1);
-            p.Put("desk", 112, 196, 0, new Vector2(68, 24));
-            p.Put("bench", 120, 20, West, new Vector2(62, 12));
-            p.Put("coat_rack", 20, 22, radius: 6f);
-            p.Put("palm", 142, 46, radius: 8f);
-            // the parlour
-            p.Put("couch", 206, 22, 0, new Vector2(50, 14), scale: 1.1f);
-            p.Put("side_table", 246, 22, radius: 10f);
-            p.Put("piano", 300, 34, 0, new Vector2(40, 30));
-            p.Put("rug", 236, 72, z: -1, scale: 1.25f);
-            p.Put("table_club", 262, 118, radius: 17f);
-            p.Put("chair", 240, 118, South);
-            p.Put("chair", 284, 118, North);
-            p.Put("armchair", 318, 84, North, radius: 9f);
-            p.Put("radio", 326, 138, 0, new Vector2(14, 12));
-            p.Put("palm", 178, 228, radius: 8f);
-            p.Put("smoke", 264, 112, z: 11);
-            // the office
-            p.Put("desk", 282, 202, 0, new Vector2(64, 26));
-            p.Put("safe", 320, 172, 0, new Vector2(18, 18));
-            p.Put("filing_cabinet", 222, 236, 0, new Vector2(18, 14));
-            p.Put("portrait", 282, 238);
-            p.Lamp(90, 96, "ffc78c", .95f, 165f);
-            p.Lamp(40, 92, "ffd9a0", .8f, 80f);
-            p.Lamp(240, 84, "ff8f78", .95f, 165f);
-            p.Lamp(282, 196, "ffd999", .75f, 95f);
-            p.Lamp(182, 200, "ffa070", .45f, 70f);
-            p.Person("gus", 112, 222, North);
-            p.Person("odette", 282, 226, North);
-            p.Person("lottie", 206, 24, South);
-            p.Person("mae", 262, 36, 0);
-            p.Person("clara", 240, 118, 0);
-            p.Person("malloy", 284, 118, West);
-            p.Spot("gus", 112, 168, 22);
-            p.Spot("bohemia_up", 40, 82, 22);
-            p.Spot("odette", 282, 176, 20);
-            p.Spot("lottie", 206, 50, 18);
-            p.Spot("mae", 258, 60, 16);
-            p.Spot("clara", 232, 94, 18);
-            p.Spot("malloy", 292, 94, 18);
-            p.Done();
-        }
-
-        /// <summary>The stairs come up on a landing, and a corridor wide enough to pass somebody runs the length of the house.</summary>
-        static void BohemiaUpstairs(InteriorData r)
-        {
-            var p = new Plan(r);
-            foreach (float x in new[] { 104f, 182f, 260f }) { p.Wall(x, 0, x, 100); p.Wall(x, 144, x, 248); }
-            p.Wall(104, 100, 182, 100, shut: 143);
-            p.Wall(182, 100, 260, 100, shut: 221);
-            p.Wall(260, 100, 340, 100, shut: 300);
-            p.Wall(104, 144, 182, 144, 143, 28);
-            p.Wall(182, 144, 260, 144, 221, 28);
-            p.Wall(260, 144, 340, 144, shut: 300);
-            p.Put("stair_flight", 40, 146, West, new Vector2(42, 86), scale: 1.5f);
-            p.Put("palm", 18, 24, radius: 7f);
-            p.Put("bench", 60, 20, West, new Vector2(56, 12), scale: .85f);
-            p.Put("wall_prints", 221, 108);
-            p.Put("bed", 130, 44, 0, new Vector2(32, 56)); p.Put("armchair", 164, 28); p.Put("side_table", 158, 64);
-            p.Put("bed", 208, 44, 0, new Vector2(32, 56)); p.Put("rug", 236, 58, South, z: -1, scale: .8f); p.Put("wardrobe", 238, 18);
-            p.Put("bed", 286, 44, 0, new Vector2(32, 56)); p.Put("wardrobe", 314, 18);
-            p.Put("rug", 138, 196, z: -1, scale: .9f); p.Put("bed", 162, 206, 0, new Vector2(32, 56)); p.Put("wardrobe", 118, 226, South, new Vector2(24, 44)); p.Put("chair", 120, 176, South);
-            p.Put("cabinet", 242, 226, 0, new Vector2(30, 24)); p.Put("sacks", 200, 226, radius: 11f); p.Put("stool", 220, 206);
-            p.Put("bed", 318, 206, 0, new Vector2(32, 56)); p.Put("couch", 284, 230); p.Put("portrait", 300, 242);
-            p.Lamp(56, 70, "ffae78", .7f, 115f);
-            p.Lamp(52, 214, "ffd9a0", .75f, 80f);
-            p.Lamp(150, 122, "ffae78", .6f, 90f);
-            p.Lamp(270, 122, "ffae78", .6f, 90f);
-            p.Lamp(143, 196, "ffcc99", .4f, 70f);
-            p.Lamp(221, 196, "ffcc99", .35f, 65f);
-            p.Spot("bohemia_room_1", 143, 116, 15);
-            p.Spot("bohemia_room_2", 221, 116, 15);
-            p.Spot("bohemia_room_3", 300, 113, 13);
-            p.Spot("bohemia_room_6", 300, 131, 13);
-            p.Spot("bohemia_down", 40, 212, 20);
             p.Done();
         }
 

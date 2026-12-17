@@ -40,10 +40,8 @@ namespace Chicago
                 yield return Shot("room_" + id);
             }
             game.Stage(DoorOf("bohemia", 30f), 1380, "clear");
-            var up = game.Rooms.Get("bohemia").Data.spots.First(s => s.id == "bohemia_up").pos;
-            Danny.Danny.Place(up, 0);
-            yield return Wait(.5f);
-            yield return Press();
+            var stairs = game.Rooms.Get("bohemia").Data.flights.First(f => f.lower == "bohemia");
+            yield return Stand("bohemia_upstairs", stairs.Head + stairs.rise * 20f);
             yield return Wait(1.2f);
             yield return Shot("room_bohemia_upstairs");
             // somebody down under a car

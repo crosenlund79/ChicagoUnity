@@ -67,7 +67,7 @@ namespace Chicago
             string bad = "";
             foreach (var place in game.Rooms.Places.ToArray())
             {
-                if (place.Upstairs) continue;
+                if (!place.OnStreet) continue;
                 var door = place.Plan.doors.FirstOrDefault(d => !d.inner);
                 if (door == null) continue;
                 Vector2 before = Room.Outside(place.Plan, door, 12f);
@@ -108,7 +108,7 @@ namespace Chicago
                 foreach (var s in place.Plan.spots)
                 {
                     spots++;
-                    if (s.id.StartsWith("lights/") || s.id.StartsWith("bohemia_") || s.id.StartsWith("slot_") || s.id == Refit.RopedStairs || s.id is "poker" or "roulette" or "bed") continue;
+                    if (s.id.StartsWith("lights/") || s.id.StartsWith("bohemia_room_") || s.id.StartsWith("slot_") || s.id == Refit.RopedStairs || s.id is "poker" or "roulette" or "bed") continue;
                     game.Talk.With(s.id, room);
                     if (!game.Talk.Going) { bad += $" {s.id} says nothing;"; continue; }
                     foreach (int n in Enumerable.Range(0, game.Talk.Page.Choices.Count).ToArray())
@@ -131,9 +131,10 @@ namespace Chicago
             // up Madame Lavigne's stairs and down again
             game.Stage(Widening.Point(2230, 600), 1320, "clear");
             var house = game.Rooms.Get("bohemia");
-            Danny.Danny.Place(house.Data.spots.First(s => s.id == "bohemia_up").pos, 0);
+            var flight = house.Data.flights.First(f => f.lower == "bohemia");
+            Danny.Danny.Place(flight.Foot - flight.rise * 20f, 0);
             yield return Wait(.6f);
-            yield return Press();
+            yield return Go(flight.rise, (flight.Length + 50f) / 108f);
             yield return Wait(.6f);
             Check("up the stairs", game.Rooms.Current?.Data.id == "bohemia_upstairs", $"in {game.Rooms.Current?.Data.id}");
             yield return Shot("room_bohemia_upstairs");
@@ -142,9 +143,7 @@ namespace Chicago
             game.Load(SaveGame.Read(2));
             yield return Wait(.3f);
             Check("saved upstairs, found upstairs", game.Rooms.Current?.Data.id == "bohemia_upstairs" && (Danny.Pos - up).magnitude < 3f, $"in {game.Rooms.Current?.Data.id} at {Danny.Pos}");
-            Danny.Danny.Place(game.Rooms.Get("bohemia_upstairs").Data.spots.First(s => s.id == "bohemia_down").pos, 0);
-            yield return Wait(.2f);
-            yield return Press();
+            yield return Go(-flight.rise, (flight.Length + 50f) / 108f);
             yield return Wait(.6f);
             Check("and down", game.Rooms.Current?.Data.id == "bohemia", $"in {game.Rooms.Current?.Data.id}");
         }

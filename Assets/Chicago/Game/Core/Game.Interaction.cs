@@ -13,7 +13,7 @@ namespace Chicago
     /// </summary>
     public partial class Game
     {
-        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car }
+        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link }
 
         public struct Target
         {
@@ -62,6 +62,19 @@ namespace Chicago
                     if (Walled(room, me, s.pos)) continue;
                     bool light = s.id.StartsWith("lights/");
                     Add(TargetKind.Spot, s, person ? p.Pos : s.pos, (s.pos - me).magnitude, s.radius, light ? .45f : 0, light && room.Dark ? "Switch the lights on" : s.prompt);
+                }
+                foreach (var t in Households.All)
+                    if (t.Building == room.Data.building && t.Level == room.Data.level && t.Shown > .6f && !t.Body.Down && !Walled(room, me, t.Body.Pos))
+                        Add(TargetKind.Tenant, t, t.Body.Pos, (t.Body.Pos - me).magnitude, 42f, .02f, t.Data.prompt);
+                foreach (var q in room.Data.quiet)
+                {
+                    Vector2 at = q.pos - q.side * 14f;
+                    if (q.id != "" && !Walled(room, me, at)) Add(TargetKind.Knock, q, at, (at - me).magnitude, 22f, .25f, Rooms.Say(q.name.Length > 3 ? "Try the door: " : "Knock at ", q.name));
+                }
+                foreach (var l in room.Data.links)
+                {
+                    Vector2 at = l.pos - l.side * 20f;
+                    Add(TargetKind.Link, l, at, (at - me).magnitude, 30f, .1f, l.prompt);
                 }
                 Furnishings(room, me);
                 foreach (var d in room.Data.doors)
@@ -176,7 +189,7 @@ namespace Chicago
         bool Do(Target t)
         {
             wanted = null;
-            if (t.Kind is TargetKind.Contact or TargetKind.Scene or TargetKind.Lefty or TargetKind.Officer or TargetKind.Stand or TargetKind.Spot && (t.At - Player.Danny.Pos).sqrMagnitude > 16f) Player.Danny.AimPoint = t.At;
+            if (t.Kind is TargetKind.Tenant or TargetKind.Contact or TargetKind.Scene or TargetKind.Lefty or TargetKind.Officer or TargetKind.Stand or TargetKind.Spot && (t.At - Player.Danny.Pos).sqrMagnitude > 16f) Player.Danny.AimPoint = t.At;
             switch (t.Kind)
             {
                 case TargetKind.Spot: Use((SpotData)t.What, Rooms.Current); return true;
@@ -186,6 +199,9 @@ namespace Chicago
                 case TargetKind.Mission: bool used = false; MissionInteract(ref used); return used;
                 case TargetKind.Lefty: Talk.With("lefty", null); return true;
                 case TargetKind.Officer: Talk.With("beat:" + ((Officer)t.What).District, null); return true;
+                case TargetKind.Tenant: Talk.With(((Households.Tenant)t.What).Data.id, null); return true;
+                case TargetKind.Knock: Knock((QuietData)t.What); return true;
+                case TargetKind.Link: Try((LinkData)t.What); return true;
                 case TargetKind.Furniture: return UseFurniture((FurnitureData)t.What);
                 case TargetKind.Door: return Through(t.Door);
             }
@@ -227,7 +243,7 @@ namespace Chicago
             {
                 if (best is { } b && Equals(b.What, t.What)) continue;
                 // chairs and switches would dot the floor: they show only when he is by them
-                bool small = t.Kind == TargetKind.Furniture || t.Kind == TargetKind.Spot && ((SpotData)t.What).id.StartsWith("lights/");
+                bool small = t.Kind is TargetKind.Furniture or TargetKind.Knock || t.Kind == TargetKind.Spot && ((SpotData)t.What).id.StartsWith("lights/");
                 if (t.InReach || !small) rings.Add((t.At, t.InReach));
             }
             if (best is not { } now) return "";

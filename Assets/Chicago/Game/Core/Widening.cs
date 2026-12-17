@@ -424,6 +424,11 @@ namespace Chicago
             foreach (var l in r.lamps) l.pos += by;
             foreach (var o in r.people) o.pos += by;
             foreach (var s in r.spots) s.pos += by;
+            for (int i = 0; i < r.voids.Length; i++) r.voids[i].position += by;
+            foreach (var f in r.flights) f.rect.position += by;
+            foreach (var q in r.quiet) q.pos += by;
+            foreach (var l in r.links) l.pos += by;
+            foreach (var w in r.windows) w.at += w.side.y != 0 ? by.x : by.y;
         }
 
         /// <summary>The size of a ground picture laid by world position (uv = position / size), or 0 for a strip.</summary>

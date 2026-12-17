@@ -233,7 +233,7 @@ namespace Chicago
             var card = NewPage("Credits", 560);
             foreach (var (what, who) in new[]
                      {
-                         ("Chicago, 1932", "a game of the Prohibition years"), ("Engine", "Unity 6"), ("Type", "Caladea and Fredoka (SIL Open Font Licence)"),
+                         (Simulation.CityIdentity.GameTitle, "a game of the Prohibition years"), ("Engine", "Unity 6"), ("Type", "Caladea and Fredoka (SIL Open Font Licence)"),
                          ("\"Leave the Lights Low\"", "the Copper Owl's song, recorded for the game"), ("Voices", "the city's people, performed with ElevenLabs voices"),
                          ("Art and sound", "made for the game; your own in the custom folder take their place")
                      })

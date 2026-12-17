@@ -19,7 +19,7 @@ namespace Chicago
         readonly RectTransform play;
         readonly Minimap minimap;
         DistrictData quarter;
-        readonly Text district, place, purse, clock, tired, wanted, objective, prompt, car, gun, notice, speaker, line, card, subtitle, skip;
+        readonly Text district, place, storey, purse, clock, tired, wanted, objective, prompt, car, gun, notice, speaker, line, card, subtitle, skip;
         readonly UnityEngine.UI.Image crosshairImage;
         readonly RectTransform top, promptPanel, carPanel, gunPanel, helpPanel, talkPanel, crosshair, bars;
         readonly Image cardBack, upperBar, lowerBar, dark;
@@ -61,6 +61,8 @@ namespace Chicago
             top = UiKit.Panel(root, "Place", -2).At(new Vector2(0, 1), new Vector2(18, 16));
             district = UiKit.Label(top, "", 13, UiKit.Copper);
             place = UiKit.Label(top, "", 21, UiKit.Cream);
+            storey = UiKit.Label(top, "", 16, UiKit.Dim);   // U006: the floors of the building he is in, his own lit up
+            storey.gameObject.SetActive(false);
             purse = UiKit.Label(top, "", 16, UiKit.Dim);
             objective = UiKit.Label(top, "", 15, UiKit.Gilt);
             objective.gameObject.SetActive(false);
@@ -132,8 +134,9 @@ namespace Chicago
         bool Changed(int what, int now) { if (shown[what] == now) return false; shown[what] = now; return true; }
         static void Show(Component c, bool on) { if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
 
-        public void Refresh(DistrictData here, Player player, Rackets rackets, GameClock time, string where, string promptText, Vector2 mouse, CityCamera camera, Guide guide, Vector2? door, float dt)
+        public void Refresh(DistrictData here, Player player, Rackets rackets, GameClock time, string where, string promptText, Vector2 mouse, CityCamera camera, Guide guide, Vector2? door, List<int> floors, int level, float dt)
         {
+            Floors(floors, level, dt);
             if (here != quarter) { quarter = here; district.text = here.name.ToUpperInvariant(); }
             Set(place, where);
             // words are put together only when what they say has changed
@@ -164,13 +167,39 @@ namespace Chicago
             crosshair.anchoredPosition = mouse / Canvas.scaleFactor;
             float ratio = player.Car != null ? player.Car.Speed / player.Car.Type.@params.max_speed : 0;
             minimap.Update(player.DrawnPos, player.Car?.DrawnHeading ?? player.Danny.Facing, ratio, guide.Chosen, dt);
-            Way(guide, door, player, camera, dt);
+            Way(guide, door, level, player, camera, dt);
             Overheard(camera, dt);
             Card(dt);
         }
 
+        float arrived;
+        int floorsShown = -1;
+
+        /// <summary>U006: he has come to another floor: its name lights up for a moment.</summary>
+        public void Arrived() => arrived = 2.4f;
+
+        /// <summary>"Second floor" and where that is among the others, from the basement up.</summary>
+        void Floors(List<int> floors, int level, float dt)
+        {
+            bool on = floors.Count > 1;
+            Show(storey, on);
+            if (!on) { floorsShown = -1; return; }
+            arrived = Mathf.Max(0, arrived - dt);
+            storey.color = Color.Lerp(UiKit.Dim, UiKit.Gilt, Mathf.Clamp01(arrived));
+            int key = HashCode.Combine(floors.Count, floors[0], level);
+            if (key == floorsShown) return;
+            floorsShown = key;
+            var b = new System.Text.StringBuilder(Rooms.NameOf(level)).Append("    ");
+            foreach (int f in floors)
+            {
+                string sign = f < 0 ? (f == -1 ? "B" : "B" + -f) : f == 0 ? "G" : (f + 1).ToString();
+                b.Append(f == level ? $"  <b><color=#ffd98a>[{sign}]</color></b>" : $"  <color=#8d8069>{sign}</color>");
+            }
+            Set(storey, b.ToString());
+        }
+
         /// <summary>Which way, and how far. Indoors both hands point to the door (<paramref name="door"/>).</summary>
-        void Way(Guide guide, Vector2? door, Player player, CityCamera camera, float dt)
+        void Way(Guide guide, Vector2? door, int level, Player player, CityCamera camera, float dt)
         {
             var t = guide.Now;
             bool on = t != null && guide.Way.Count > 0;
@@ -184,10 +213,10 @@ namespace Chicago
             var turn = Quaternion.Euler(0, 0, Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg - 90f);
             wayArrow.localRotation = turn;
             int yards = Mathf.RoundToInt(guide.Distance / 120f);
-            if (Changed(4, HashCode.Combine(t, yards, door != null)))
+            if (Changed(4, HashCode.Combine(t, yards, door != null, level != 0)))
             {
                 Set(wayName, t.Name == "" ? "Your case" : t.Name);
-                Set(wayFar, door != null ? "out by the door" : Guide.Words(guide.Distance));
+                Set(wayFar, door != null ? level != 0 ? "out by the stairs" : "out by the door" : Guide.Words(guide.Distance));
             }
             if (wayShown <= .01f) return;
             Vector2 from = camera.Camera.WorldToScreenPoint(Map.ToUnity(at, 0));

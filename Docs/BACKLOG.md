@@ -24,3 +24,7 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-17 | Iron railings hide Danny from the police as a wall does, because the fences have no kind in the collision data. | U005 police |
 | 2026-12-17 | Legs and body facing different ways (walking one way, aiming another) need figures baked in two parts. | U005 orientation |
 | 2026-12-17 | In one of eight default smoke runs "Resume" in the pause menu did not answer the test's click; seven repeats passed. Cause not found. | U005 verification |
+| 2026-12-17 | Rebranding: `Simulation/CityIdentity.cs` holds the city's, the state's, the paper's and the game's name. Dialogue, recordings, the map's printed title, signs, the product name and the window title still say Chicago and need their own pass once a name is chosen. | U006 city identity |
+| 2026-12-17 | The new residents and the newspaper's people have no recordings. | U006 audio |
+| 2026-12-17 | The Belvedere has one floor and a lift that does not run. It could be the second hotel with floors. | U006 hotel |
+| 2026-12-17 | Police do not follow Danny indoors (as before), so a house with floors is as safe as a shop. For U007's surveillance. | U006 police |

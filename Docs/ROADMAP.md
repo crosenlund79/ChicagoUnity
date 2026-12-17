@@ -3,6 +3,34 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U006: The Vertical City
+
+Buildings with floors. No new districts; the city, its districts and the game keep their names for now.
+
+- **Stairs are walked.** A flight stands in the same place on the two floors it joins. Half way along it the floor he leaves
+  fades into the one he goes to (0.3 s); neither Danny nor the view moves, and turning round brings the other floor back.
+  From below a flight climbs into the light, from above it goes down into the dark; a sign floats at its open end. The HUD
+  names the floor and shows it among the others (`B G 2 3`).
+- **One floor at a time.** Only his floor is solid, lit and drawn; the ones next to it are got ready while he is in the
+  building. Above the street the street lies dim round the house; round a basement there is earth, and no rain.
+- **The Marlowe Flats** (Danny's house): lobby with mailboxes, the super's flat, 2nd floor with Danny's own flat and Mrs.
+  Kowalczyk's, 3rd floor with Vincent Lupo's, a cellar with the boiler and the wash. Twelve more doors can be knocked at.
+- **The Evening Ledger** (Halloran Square): press room and reception, newsroom, the editor's floor, the paper cellar.
+- **The Hotel Bohemia:** the parlour floor as it was, two floors of rooms above it (two of them furnished and lived in), a wine
+  cellar and laundry. Its activities and people are unchanged.
+- **Twelve people on rounds** (`Interiors/Households.cs`): neighbours, a copy boy, a paper handler, a chambermaid, a porter.
+  Where they are follows from the clock; they come and go by doors and stairs only, and a shot sends them behind one.
+- **Under the street:** three shut ways (a steam main, the freight tunnel, a bricked-up arch) are data with a kind and a room to
+  lead to (`LinkData`), empty until U007.
+- **The city's name** is in one file, `Simulation/CityIdentity.cs`. Older texts that say Chicago are as they were.
+
+### A building with floors
+
+`Tools/map/storeys.py` holds the floor plans: it draws them, checks them (everything can be walked to, no round goes through a
+wall) and writes `Resources/Data/storeys.json`, which `Core/Storeys.cs` puts into the districts at start. A floor is a room with a
+`level`; `flights` join two floors, `voids` are parts of a floor that belong to another room, `quiet` are doors with somebody
+behind them, `links` are ways on that are shut. Another building is another function in that script and needs no new code.
+
 ## U005: Streets & Usability
 
 From the playtest by Chris and Morten (17 December 2026). No new districts, no change of style.
@@ -209,6 +237,8 @@ the original's street widths and car sizes, for comparison.
 - The characters are still the original's 10° bakes; true 0° overhead bakes need the Godot baker (BACKLOG). U004 adds
   recoloured variants and gestures over the frames, not new frames.
 - The city has no cemetery, so the map shows none.
+- U006: no floor above the third can be reached; the Belvedere keeps its one floor (its lift
+  does not run). Residents walk round Danny but not round each other. Who was shot in a house is gone till the evening.
 - U003: the squad car's men and the cafe's emergency vehicles have no faces of their own; the emergency vehicles slide
   in as pictures without crews. The cafe film is captions over the film bars, without the original's camera moves.
 - U003: frame rates in busy scenes were not measured: the screen was locked for the whole session, and a locked screen
@@ -218,7 +248,8 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. **U006** Whatever the U005 playtest turns up; 0° bakes and new gesture frames from the baker in a cloud session;
+1. **U007** Under the city: subway stations, sewers, maintenance passages and smuggling routes, from the three shut doors of U006.
+2. Whatever the U006 playtest turns up; 0° bakes and new gesture frames from the baker in a cloud session;
    faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios, the
    jukebox); more recorded lines for the street scenes.
 
@@ -231,7 +262,7 @@ Purchased Asset Store packages never go into this repository while it is public;
   districts, saves), `rooms` (every door), `sights` (a picture of each place), `traffic`,
   `living` (the people and cars round a drive), `crowd` (fifty rounds of coming and going), and since U002.5 `compare`
   (four street pictures; add `-narrow` for the original's widths), `damage` and `driveby`, `underworld` (U003), `u004`, and since U005 `u005` (facing, E, Q and clicks, the
-  rooms, the police), `u005map` and `u005views`. Its saves stay in that folder.
+  rooms, the police), `u005map` and `u005views`; `u006` walks every staircase, floor, save and resident. Its saves stay in that folder.
 - `-dev`: F9 a crew comes for Danny, F10 for somebody on the pavement, F11 two crews (one after a car), F12 the incidents.
 - Your own sounds: `custom/audio/<same name>.wav|ogg|mp3` beside the exe, for example
   `custom/audio/weapons/pistol_shot.wav`. The names are the paths under `Assets/Chicago/Resources/Audio`.

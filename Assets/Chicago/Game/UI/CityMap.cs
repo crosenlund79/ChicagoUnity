@@ -208,7 +208,7 @@ namespace Chicago
             }
         }
 
-        static int Order(string icon) => icon switch { "home" => 0, "bar" => 1, "doctor" => 2, "contact" => 4, "civic" => 5, "union" => 5, "freight" => 5, _ => 3 };
+        static int Order(string icon) => icon switch { "home" => 0, "bar" => 1, "doctor" => 2, "contact" => 4, "civic" => 5, "press" => 5, "union" => 5, "freight" => 5, _ => 3 };
 
         // ------------------------------------------------------------------ open, moved and shut
 

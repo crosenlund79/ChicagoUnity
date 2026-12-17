@@ -32,7 +32,7 @@ namespace Chicago
             folder = args[i + 1];
             viewsOnly = args.Contains("views");
             livingOnly = args.Contains("living");
-            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby" or "underworld" or "u004" or "u005" or "u005views" or "u005map");
+            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby" or "underworld" or "u004" or "u005" or "u005views" or "u005map" or "u006");
             Directory.CreateDirectory(folder);
             new GameObject("Smoke").AddComponent<Smoke>();
         }
@@ -45,7 +45,7 @@ namespace Chicago
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("title");
             SaveGame.Folder = Path.Combine(folder, "saves");
-            if (part != null) { yield return part == "u005views" ? UsabilityViews() : part == "u005map" ? MapAndWay() : part == "u005" ? StreetsAndUse() : part == "u004" ? LivingCity() : part == "compare" ? Compare() : part == "underworld" ? Underworld() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
+            if (part != null) { yield return part == "u006" ? Floors() : part == "u005views" ? UsabilityViews() : part == "u005map" ? MapAndWay() : part == "u005" ? StreetsAndUse() : part == "u004" ? LivingCity() : part == "compare" ? Compare() : part == "underworld" ? Underworld() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
             if (livingOnly) { yield return Living(); Note("DONE"); Application.Quit(); yield break; }
             if (!viewsOnly) yield return Devices();
             game.Scripted = true;
@@ -610,6 +610,7 @@ namespace Chicago
             yield return Wait(.3f);
             Check("save and load", written && game.Rackets.Money == 4321 && (Danny.Pos - Widening.Point(2200, 700)).magnitude < 2f && Mathf.Abs(game.Clock.Minute - minute) < 2f, $"{Rackets.Dollars(game.Rackets.Money)} at {Danny.Pos}, {game.Clock.Text}");
             var bed = game.Rooms.Get("home").Data.spots.First(s => s.id == "bed");
+            game.Rooms.Floor("home");
             Danny.Danny.Place(bed.pos, 0);
             yield return Wait(.3f);
             yield return Press();

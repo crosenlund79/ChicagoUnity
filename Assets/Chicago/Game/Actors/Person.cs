@@ -31,6 +31,8 @@ namespace Chicago
         /// that swings out from the body) under the table tops, the trunk and the head above them.
         /// </summary>
         public bool Indoors;
+        /// <summary>U006: on a flight of stairs, how much nearer the viewer (or further) than the floor he is shown on: a little larger or smaller.</summary>
+        public float Rise;
         /// <summary>
         /// U004: what the body is doing besides walking, drawn over the baked frames (the baker that would make new frames
         /// needs Godot): "talk", "drink", "lean", "cheer", "slump", "flinch", "recover", "" - for GestureFor seconds, or
@@ -193,11 +195,7 @@ namespace Chicago
                 glanceFor -= dt;
                 if (Speed < 8f && Move == Vector2.zero && (glanceAt - Pos).sqrMagnitude > 4f) Facing = MapMath.Angle(glanceAt - Pos);
             }
-            if (Gesture != "")
-            {
-                gestureTime += dt;
-                if (GestureFor >= 0 && (GestureFor -= dt) <= 0) Gesture = "";
-            }
+            Gesturing(dt);
             Vector2 target = Vector2.ClampMagnitude(Move * Condition.SpeedFactor, 1f) * (Running ? RunSpeed : WalkSpeed);
             Velocity = Vector2.MoveTowards(Velocity, target, (target != Vector2.zero ? 900f : 1300f) * dt);
             Touched = false;
@@ -211,6 +209,32 @@ namespace Chicago
                 }
                 else Walk(dt);
             }
+            Stride();
+        }
+
+        void Gesturing(float dt)
+        {
+            if (Gesture == "") return;
+            gestureTime += dt;
+            if (GestureFor >= 0 && (GestureFor -= dt) <= 0) Gesture = "";
+        }
+
+        /// <summary>U006: somebody on a round that is laid out for them goes where it says (no walls to feel for).</summary>
+        public void Guide(Vector2 to, float facing, float dt)
+        {
+            previous = Pos;
+            if (!active || Down) return;
+            Gesturing(dt);
+            Pos = to;
+            Velocity = (Pos - previous) / dt;
+            Facing += Mathf.Clamp(MapMath.AngleDifference(Facing, facing), -9f * dt, 9f * dt);
+            AimPoint = Pos + MapMath.FromAngle(Facing) * 50f;
+            body.position = Map.ToUnity(Pos);
+            Stride();
+        }
+
+        void Stride()
+        {
             float step = (Pos - previous).magnitude;
             walked = Speed > 8f ? Mathf.Max(walked, 0) + step : -1f;
             // U005: backing away from what he aims at, his feet go backwards too
@@ -297,7 +321,7 @@ namespace Chicago
             else Baked(lying);
             flash = Mathf.Max(0, flash - Time.deltaTime / .3f);
             Color rest = Down ? new Color(.6f, .56f, .54f) : new Color(tone, tone * .99f, tone * .97f), c = Color.Lerp(rest, new Color(1.7f, .55f, .5f), flash);
-            view.localScale = Vector3.one * build;
+            view.localScale = Vector3.one * (build * (1f + Rise));
             if (!painted && !lying) Gestures(c);
             else if (ember != null) ember.enabled = smoke.enabled = false;
             c.a = Alpha;
@@ -331,12 +355,17 @@ namespace Chicago
         /// <summary>U004: gestures and smoking over the baked frames - a sway, a tilt, a hop, a slump; an ember and its smoke.</summary>
         void Gestures(Color c)
         {
-            float t = gestureTime, tilt = 0, lift = 0, scale = build;
+            float t = gestureTime, tilt = 0, lift = 0, scale = build * (1f + Rise);
             switch (Gesture)
             {
                 case "talk": tilt = Mathf.Sin(t * 5.3f) * 3.5f + Mathf.Sin(t * 1.7f) * 2f; lift = Mathf.Abs(Mathf.Sin(t * 3.1f)) * .8f; break;
                 case "drink": tilt = Mathf.Sin(t * 1.2f) > .55f ? -9f : 0; break;
                 case "lean": tilt = 7f; break;
+                // U006: at a typewriter, at a machine, with a broom, at the keys
+                case "type": tilt = Mathf.Sin(t * 13f) * 1.2f; lift = Mathf.Sin(t * 1.1f) > -.5f ? Mathf.Abs(Mathf.Sin(t * 17f)) * .6f : 0; break;
+                case "work": tilt = Mathf.Sin(t * 2.3f) * 7f; lift = Mathf.Abs(Mathf.Sin(t * 2.3f)) * 1.2f; break;
+                case "sweep": tilt = Mathf.Sin(t * 3f) * 9f; break;
+                case "play": tilt = Mathf.Sin(t * 1.9f) * 5f; lift = Mathf.Abs(Mathf.Sin(t * 3.8f)) * .5f; break;
                 case "dance": tilt = Mathf.Sin(t * 4.2f) * 6f; lift = Mathf.Abs(Mathf.Sin(t * 4.2f)) * 1.6f; break;
                 case "cheer": lift = Mathf.Abs(Mathf.Sin(t * 9f)) * 3.5f * Mathf.Clamp01(1.5f - t * .5f); scale *= 1.03f; break;
                 case "slump": tilt = -4f; scale *= .96f; break;

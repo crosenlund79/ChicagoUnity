@@ -13,7 +13,10 @@ namespace Chicago
         public const float Wall = 8f;
         const float FadeTime = .3f, DoorReach = 40f;
 
-        class Leaf { public Transform Node; public float Closed, Open, T; public Vector2 At; }
+        class Leaf { public Transform Node; public float Closed, Open, T; public Vector2 At; public bool Theirs; }
+
+        /// <summary>U006: somebody on their rounds opened a door in sight or hearing.</summary>
+        public static System.Action<Vector2> Opened = _ => { };
 
         static readonly HashSet<string> Seats = new() { "chair", "armchair", "barber_chair", "bench", "booth", "couch", "pew", "stool" };
         static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -30,15 +33,18 @@ namespace Chicago
         public float Alpha { get; private set; } = -1f;
         public bool Built => step > Data.people.Length;
         readonly Transform root, solids;
-        readonly List<MeshRenderer> own = new();
+        readonly List<MeshRenderer> own = new(), shell = new();
         readonly List<SpriteRenderer> sprites = new();
         readonly List<Leaf> leaves = new();
         readonly MaterialPropertyBlock block = new();
         readonly BuildingData building;
+        readonly MaterialPropertyBlock shellBlock = new();
+        float shellShown = -1f, time;
         int step;
 
-        /// <param name="others">Rooms that share the building: where they are it is not solid.</param>
-        public Room(InteriorData data, RoomRecord record, BuildingData building, List<Rect> others, Transform parent)
+        /// <param name="floor">Every room on this floor of the building: where they are it is not solid.</param>
+        /// <param name="fills">The first of them: it sees to the rest of the floor.</param>
+        public Room(InteriorData data, RoomRecord record, BuildingData building, List<Rect> floor, bool fills, Transform parent)
         {
             Data = data;
             Record = record;
@@ -47,7 +53,7 @@ namespace Chicago
             root.SetParent(parent, false);
             solids = new GameObject("Solids").transform;
             solids.SetParent(root, false);
-            foreach (var b in SolidBoxes(others)) CityView.Box(solids, b.center, b.size);
+            foreach (var b in SolidBoxes(floor, fills)) CityView.Box(solids, b.center, b.size);
             foreach (var f in data.furniture)
                 if (f.box != null) CityView.Box(solids, f.pos, f.box.Value, f.rot);
                 else if (f.radius > 0) CityView.Circle(solids, f.pos, f.radius.Value);
@@ -57,7 +63,7 @@ namespace Chicago
         public void BuildOn()
         {
             if (Built) return;
-            if (step == 0) { Furnish(); Fade(0); }
+            if (step == 0) { Furnish(); Fade(0); Shell(0); }
             else if (step <= Data.people.Length)
             {
                 var p = Data.people[step - 1];
@@ -88,7 +94,12 @@ namespace Chicago
 
         // ------------------------------------------------------------------ shape
 
-        public bool Contains(Vector2 p, float margin = 0) => Map.Grow(Data.room, margin).Contains(p);
+        public bool Contains(Vector2 p, float margin = 0)
+        {
+            if (!Map.Grow(Data.room, margin).Contains(p)) return false;
+            if (margin <= 0) foreach (var v in Data.voids) if (v.Contains(p)) return false;
+            return true;
+        }
 
         List<Rect> WallBoxes()
         {
@@ -127,13 +138,26 @@ namespace Chicago
             }
         }
 
-        /// <summary>The walls, and whatever part of the building the room does not use.</summary>
-        List<Rect> SolidBoxes(List<Rect> others)
+        /// <summary>The walls, the stairs' rails, and whatever part of the building no room uses.</summary>
+        List<Rect> SolidBoxes(List<Rect> floor, bool fills)
         {
             var list = WallBoxes();
-            if (others == null) return list;   // another room of the building has seen to it
-            var left = new List<Rect> { Data.building_rect };
-            foreach (var r in others)
+            foreach (var f in Data.flights) Rails(f, list);
+            foreach (var v in Data.voids)
+            {
+                bool room = false;
+                foreach (var o in floor) if (o != Data.room && o.Contains(v.center)) room = true;
+                if (!room) list.Add(v);
+            }
+            if (fills) list.AddRange(Minus(Data.building_rect, floor));
+            return list;
+        }
+
+        /// <summary>What is left of a rectangle without some others.</summary>
+        static List<Rect> Minus(Rect whole, IEnumerable<Rect> without)
+        {
+            var left = new List<Rect> { whole };
+            foreach (var r in without)
                 for (int i = left.Count - 1; i >= 0; i--)
                 {
                     Rect b = left[i];
@@ -145,9 +169,28 @@ namespace Chicago
                     if (r.xMin > b.xMin) left.Add(Rect.MinMaxRect(b.xMin, y0, r.xMin, y1));
                     if (r.xMax < b.xMax) left.Add(Rect.MinMaxRect(r.xMax, y0, b.xMax, y1));
                 }
-            list.AddRange(left);
-            return list;
+            return left;
         }
+
+        /// <summary>U006: a flight is open at one end only: from below at its foot, from above at its head.</summary>
+        void Rails(FlightData f, List<Rect> into)
+        {
+            Rect r = f.rect;
+            Vector2 shut = f.lower == Data.id ? f.rise : -f.rise;   // the end one cannot walk in at from this floor
+            if (Mathf.Abs(f.rise.y) > .5f)
+            {
+                into.Add(new Rect(r.xMin - 2f, r.yMin, 2f, r.height));
+                into.Add(new Rect(r.xMax, r.yMin, 2f, r.height));
+                into.Add(new Rect(r.xMin, shut.y < 0 ? r.yMin : r.yMax - 3f, r.width, 3f));
+            }
+            else
+            {
+                into.Add(new Rect(r.xMin, r.yMin - 2f, r.width, 2f));
+                into.Add(new Rect(r.xMin, r.yMax, r.width, 2f));
+                into.Add(new Rect(shut.x < 0 ? r.xMin : r.xMax - 3f, r.yMin, 3f, r.height));
+            }
+        }
+
         public static Vector2 DoorCentre(InteriorData data, DoorData d)
         {
             Rect r = data.room;
@@ -187,14 +230,33 @@ namespace Chicago
             Look M(string tex, Lit lit = Lit.Street, bool add = false) => new(tex, lit, Glow.Always, add);
             void Fill(Rect r, int order, Color c) => batch.Quad(M(null), order, Corners(r), flat, null, new[] { c });
 
-            // the building cut open: its roof's material, dark, with the room in it
+            // the building cut open: its roof's material, dark, with the room in it (under the street: earth)
+            var under = new MeshBatch();
             var c = Corners(building.rect);
-            batch.Quad(M(building.roof), Z.Order(Z.Decal, 5), c, flat, System.Array.ConvertAll(c, p => p / 256f), new[] { building.tint * new Color(.62f, .62f, .7f) });
-            Fill(Map.Grow(building.rect, 0), Z.Order(Z.Decal, 6), new Color(.085f, .07f, .065f, .35f));
-            Rect inner = Map.Grow(Data.room, -Wall * .5f);
+            if (Data.level < 0) under.Quad(M(building.roof), Z.Order(Z.Decal, 7), c, flat, System.Array.ConvertAll(c, p => p / 256f), new[] { new Color(.2f, .17f, .15f) });
+            else
+            {
+                under.Quad(M(building.roof), Z.Order(Z.Decal, 5), c, flat, System.Array.ConvertAll(c, p => p / 256f), new[] { building.tint * new Color(.62f, .62f, .7f) });
+                under.Quad(M(null), Z.Order(Z.Decal, 6), c, flat, null, new[] { new Color(.085f, .07f, .065f, .35f) });
+            }
+            shell.AddRange(under.Build(root));
             float tile = Art.Spec(Data.floor)?.tile_world_size ?? 128f;
-            var f = Corners(inner);
-            batch.Quad(M(Data.floor), Z.Order(Z.Decal + 1, 10), f, flat, System.Array.ConvertAll(f, p => p / tile), new[] { Color.white });
+            foreach (var piece in Minus(Map.Grow(Data.room, -Wall * .5f), Data.voids))
+            {
+                var f = Corners(piece);
+                batch.Quad(M(Data.floor), Z.Order(Z.Decal + 1, 10), f, flat, System.Array.ConvertAll(f, p => p / tile), new[] { Color.white });
+            }
+            foreach (var f in Data.flights) Stairs(f, batch);
+            foreach (var w in Data.windows) Window(w, batch);
+            foreach (var q in Data.quiet)
+            {
+                // a door in the wall, the lamp behind it showing at the sill
+                Vector2 along = MapMath.Orthogonal(q.side), half = new(Mathf.Abs(along.x), Mathf.Abs(along.y)), thick = new(Mathf.Abs(q.side.x), Mathf.Abs(q.side.y));
+                Vector2 size = half * (q.width + 6f) + thick * Wall, gap = half * q.width + thick * Wall;
+                Fill(new Rect(q.pos - size * .5f, size), Z.Order(Z.Prop + 4, 2), new Color(.36f, .27f, .2f));
+                Fill(new Rect(q.pos - gap * .5f, gap), Z.Order(Z.Prop + 4, 3), new Color(.07f, .055f, .05f));
+                if (q.lit) batch.Sprite(M("fx/glow", Lit.Unlit, true), Z.Order(Z.Decal + 2, 12), q.pos - q.side * 7f, new Vector2(q.width + 16f, 22f), MapMath.Angle(along), 0, new Color(1f, .74f, .4f, .5f));
+            }
             Color dark = new(0, 0, 0, .55f), clear = new(0, 0, 0, 0);
             foreach (var box in WallBoxes())
             {
@@ -227,7 +289,87 @@ namespace Chicago
                 float shut = p.shut_at.Value >= from && p.shut_at.Value <= to ? p.shut_at.Value : (from + to) * .5f;
                 Door(across ? new Vector2(shut, p.a.y) : new Vector2(p.a.x, shut), side, p.door_width, false);
             }
+            foreach (var q in Data.quiet) Door(q.pos, -q.side, q.width, true, true);
             own.AddRange(batch.Build(root));
+        }
+
+        // ------------------------------------------------------------------ U006: stairs, windows
+
+        /// <summary>
+        /// A flight seen from above. From below it climbs into the light; from above it goes down into the dark: which way is
+        /// up can be told without the sign. The rails stand where one cannot step off.
+        /// </summary>
+        void Stairs(FlightData f, MeshBatch batch)
+        {
+            float[] flat = { 0, 0, 0, 0 };
+            bool up = f.lower == Data.id;
+            Rect r = f.rect;
+            Color wood = f.style switch { "iron" => new Color(.5f, .52f, .55f), "carpet" => new Color(.5f, .36f, .25f), _ => new Color(.58f, .42f, .28f) };
+            Vector2 across = MapMath.Orthogonal(f.rise) * ((Mathf.Abs(f.rise.x) > .5f ? r.height : r.width) * .5f);
+            var look = new Look(null, Lit.Street);
+            void Band(float from, float to, float side, int sub, Color a, Color b, float shift = 0)
+            {
+                Vector2 p = Vector2.LerpUnclamped(f.Foot, f.Head, from), q = Vector2.LerpUnclamped(f.Foot, f.Head, to), s = across * side, o = across * shift;
+                batch.Quad(look, Z.Order(Z.Decal + 3, sub), new[] { p - s + o, p + s + o, q + s + o, q - s + o }, flat, null, new[] { a, a, b, b });
+            }
+            const int steps = 11;
+            for (int i = 0; i < steps; i++)
+            {
+                float t = i / (float)steps, next = (i + 1) / (float)steps;
+                float light = up ? Mathf.Lerp(.62f, 1.3f, t) : Mathf.Lerp(.1f, .95f, t * t);
+                Color tread = wood * light, edge = wood * (light * 1.35f), drop = wood * (light * .45f);
+                tread.a = edge.a = drop.a = 1;
+                Band(t, next, 1, 0, tread * new Color(.86f, .86f, .86f, 1), tread);
+                // the nosing catches the light, the riser under it is dark
+                Band(t, t + .022f, 1, 2, edge, edge);
+                Band(t - .016f, t, 1, 2, drop, drop);
+                if (f.style != "carpet") continue;
+                Color runner = new Color(.55f, .13f, .12f) * light;
+                runner.a = 1;
+                Band(t + .022f, next - .016f, .62f, 3, runner, runner);
+            }
+            // the well's sides are in shadow; the far end goes under the ceiling, or into the dark
+            Color dark = new(0, 0, 0, up ? .3f : .55f), clear = new(0, 0, 0, 0);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector2 e = across * side, w = across * side * .55f;
+                batch.Quad(look, Z.Order(Z.Decal + 3, 5), new[] { f.Foot + e, f.Head + e, f.Head + w, f.Foot + w }, flat, null, new[] { dark, dark, clear, clear });
+            }
+            if (up) Band(.86f, 1f, 1, 6, clear, new Color(0, 0, 0, .7f));
+            else Band(0, .3f, 1, 6, new Color(0, 0, 0, .9f), clear);
+            // rails and posts
+            Color rail = f.style == "iron" ? new Color(.2f, .21f, .23f) : new Color(.26f, .16f, .1f), shine = f.style == "iron" ? new Color(.62f, .65f, .7f) : new Color(.68f, .47f, .29f);
+            var bars = new List<Rect>();
+            Rails(f, bars);
+            foreach (var b in bars)
+            {
+                Rect fat = b.width < b.height ? new Rect(b.center.x - 2.5f, b.yMin, 5f, b.height) : new Rect(b.xMin, b.center.y - 2.5f, b.width, 5f);
+                Rect thin = b.width < b.height ? new Rect(b.center.x - .9f, b.yMin, 1.4f, b.height) : new Rect(b.xMin, b.center.y - .9f, b.width, 1.4f);
+                batch.Quad(look, Z.Order(Z.Prop + 4, 4), Corners(fat), flat, null, new[] { rail });
+                batch.Quad(look, Z.Order(Z.Prop + 4, 5), Corners(thin), flat, null, new[] { shine });
+            }
+            Vector2 open = up ? f.Foot : f.Head;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector2 post = open + across * side * (1f + 1f / across.magnitude);
+                batch.Quad(look, Z.Order(Z.Prop + 4, 6), Corners(new Rect(post - Vector2.one * 4f, Vector2.one * 8f)), flat, null, new[] { rail });
+                batch.Quad(look, Z.Order(Z.Prop + 4, 7), Corners(new Rect(post - Vector2.one * 2f, Vector2.one * 4f)), flat, null, new[] { shine });
+            }
+        }
+
+        /// <summary>A window in an outer wall: the sky in its glass, and by day its light on the floor.</summary>
+        void Window(WindowData w, MeshBatch batch)
+        {
+            float[] flat = { 0, 0, 0, 0 };
+            Vector2 at = DoorCentre(Data, new DoorData { side = w.side, at = w.at }), along = MapMath.Orthogonal(w.side) * (w.width * .5f), into = -w.side;
+            void Box(float half, float thick, int sub, Color c, Lit lit) =>
+                batch.Quad(new Look(null, lit), Z.Order(Z.Prop + 4, sub), new[] { at - along * half - into * thick, at + along * half - into * thick, at + along * half + into * thick, at - along * half + into * thick }, flat, null, new[] { c });
+            Box(1.12f, 4f, 8, new Color(.5f, .4f, .3f), Lit.Street);
+            Box(1f, 2.4f, 9, new Color(.7f, .82f, 1f), Lit.Roof);
+            Box(.04f, 2.4f, 10, new Color(.4f, .32f, .24f), Lit.Street);
+            Vector2 sill = at + into * 4f, far = at + into * 62f;
+            Color glow = new(.8f, .88f, 1f, .2f), none = new(.8f, .88f, 1f, 0);
+            batch.Quad(new Look(null, Lit.Roof, Glow.Always, true), Z.Order(Z.Decal + 2, 13), new[] { sill - along, sill + along, far + along * 1.5f, far - along * 1.5f }, flat, null, new[] { glow, glow, none, none });
         }
 
         /// <summary>
@@ -280,7 +422,8 @@ namespace Chicago
         }
 
         /// <summary>A leaf hung at one end of the gap, swinging into the room.</summary>
-        void Door(Vector2 centre, Vector2 side, float width, bool swings)
+        /// <param name="theirs">U006: somebody's own door: it opens for them and not for Danny.</param>
+        void Door(Vector2 centre, Vector2 side, float width, bool swings, bool theirs = false)
         {
             Vector2 along = MapMath.Orthogonal(side), hinge = centre - along * width * .5f;
             var pivot = new GameObject("Door").transform;
@@ -291,7 +434,7 @@ namespace Chicago
             sprites.Add(s);
             float closed = MapMath.Angle(along);
             pivot.localRotation = Map.Rotation(closed);
-            if (swings) leaves.Add(new Leaf { Node = pivot, Closed = closed, Open = MapMath.Angle(-side), At = centre });
+            if (swings) leaves.Add(new Leaf { Node = pivot, Closed = closed, Open = MapMath.Angle(-side), At = centre, Theirs = theirs });
         }
 
         void Fade(float alpha)
@@ -305,10 +448,28 @@ namespace Chicago
             foreach (var p in People.Values) p.Alpha = alpha;
         }
 
-        public void Draw(CityView city, CityCamera camera, LightField light, Person danny, float dt, bool atOnce)
+        /// <summary>The building cut open behind the room. Two floors changing places share it, so that no roof shows between them.</summary>
+        void Shell(float alpha)
+        {
+            if (shellShown == alpha) return;
+            shellShown = alpha;
+            shellBlock.SetColor(ColorId, new Color(1, 1, 1, alpha));
+            foreach (var r in shell) { r.enabled = alpha > 0; r.SetPropertyBlock(shellBlock); }
+        }
+
+        /// <summary>Shows or hides a little more of it.</summary>
+        public void Turn(float dt, bool atOnce)
         {
             float target = Inside ? 1f : 0f;
             Fade(atOnce ? target : Mathf.MoveTowards(Alpha, target, dt / FadeTime));
+        }
+
+        /// <param name="open">How far the building is open, all its rooms together.</param>
+        /// <param name="walkers">U006: the people on their rounds, for whom doors open too.</param>
+        public void Draw(CityView city, CityCamera camera, LightField light, Person danny, float dt, float open, List<Rooms.Walker> walkers)
+        {
+            time += dt;
+            Shell(Alpha <= 0 ? 0 : Data.level < 0 ? Alpha : open);
             if (Alpha <= 0)
             {
                 foreach (var p in People.Values) p.Show(false);
@@ -318,9 +479,24 @@ namespace Chicago
             foreach (var l in Data.lamps) light.Add(l.pos, l.radius, l.color, l.energy * Alpha * (Dark ? .22f : 1f));
             foreach (var p in People.Values) { p.Show(true); p.Draw(city, camera, light); }
             if (lively) Life.Draw(city, camera, light);
+            foreach (var q in Data.quiet)
+            {
+                if (!q.lit) continue;
+                // now and then somebody behind the door walks past the lamp
+                float past = Mathf.Repeat(time + (q.pos.x * 7f + q.pos.y * 3f), 13f), shade = past < .5f ? .25f : 1f;
+                light.Add(q.pos - q.side * 12f, 44f, new Color(1f, .74f, .42f), .55f * Alpha * shade);
+            }
             foreach (var d in leaves)
             {
-                bool near = danny.Active && (danny.Pos - d.At).magnitude <= DoorReach;
+                bool near = !d.Theirs && danny.Active && (danny.Pos - d.At).magnitude <= DoorReach;
+                if (!near)
+                    foreach (var w in walkers)
+                        if (w.Building == Data.building && w.Level == Data.level && (w.At - d.At).sqrMagnitude < 22f * 22f)
+                        {
+                            near = true;
+                            if (d.T <= 0 && Alpha > .5f) Opened(d.At);
+                            break;
+                        }
                 d.T = Mathf.MoveTowards(d.T, near ? 1f : 0f, dt * 4f);
                 d.Node.localRotation = Map.Rotation(MapMath.LerpAngle(d.Closed, d.Open, MapMath.Smooth(0, 1, d.T)));
             }
@@ -347,6 +523,12 @@ namespace Chicago
 
         /// <summary>Who works behind a bar or a counter (they lean on it between customers, and never smoke on the job).</summary>
         static readonly HashSet<string> Staff = new() { "augie", "gus", "croupier", "pettibone", "sal", "novak", "hrabal", "lindqvist", "chu", "leon", "pratt", "dutch" };
+        /// <summary>U006: who is at work while Danny looks on, and at what.</summary>
+        static readonly Dictionary<string, string> Busy = new()
+        {
+            ["nora"] = "type", ["ledger_typist"] = "type", ["marsh"] = "type", ["webb"] = "type", ["vance"] = "type",
+            ["brandt"] = "work", ["ledger_stereo"] = "work", ["hanley"] = "work", ["abernathy"] = "work"
+        };
         readonly Dictionary<Person, float> idleNext = new();
         float idleClock;
 
@@ -367,7 +549,8 @@ namespace Chicago
                 if (!idleNext.TryGetValue(p, out float next)) idleNext[p] = next = idleClock + 1f + (Simulation.Draw.Hash(kv.Key, Data.id) & 0xff) / 40f;
                 if (idleClock < next || p.Gesture != "") continue;
                 int roll = Simulation.Draw.Hash(kv.Key, (int)(idleClock / 7f)) & 0xffff;
-                if (staff) p.Act(roll % 3 == 0 ? "lean" : "", 4f + roll % 5);
+                if (Busy.TryGetValue(kv.Key, out var at)) p.Act(roll % 4 == 0 ? "" : at, 4f + roll % 5);
+                else if (staff) p.Act(roll % 3 == 0 ? "lean" : "", 4f + roll % 5);
                 else if (p.Seated) p.Act(roll % 3 == 0 ? "drink" : roll % 3 == 1 ? "talk" : "", 3f + roll % 4);
                 else p.Act(roll % 4 == 0 ? "drink" : roll % 4 == 1 ? "talk" : "", 2.5f + roll % 3);
                 idleNext[p] = idleClock + 5f + roll % 9;

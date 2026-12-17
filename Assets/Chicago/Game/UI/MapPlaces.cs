@@ -22,7 +22,7 @@ namespace Chicago
         {
             ["ui/marker_bar"] = "bar", ["ui/marker_barber"] = "barber", ["ui/marker_grocery"] = "grocery", ["ui/marker_hardware"] = "hardware", ["ui/marker_home"] = "home",
             ["ui/marker_vet"] = "doctor", ["ui/marker_union"] = "union", ["ui/marker_market"] = "market", ["ui/marker_eats"] = "eats", ["ui/marker_pawn"] = "pawn",
-            ["ui/marker_hotel"] = "hotel", ["ui/marker_dance"] = "dance"
+            ["ui/marker_hotel"] = "hotel", ["ui/marker_dance"] = "dance", ["ui/marker_press"] = "press"
         };
         /// <summary>Places Danny has business in that the original left off its map.</summary>
         static readonly Dictionary<string, string> More = new()
@@ -31,7 +31,7 @@ namespace Chicago
         };
         static readonly Dictionary<string, string> Short = new()
         {
-            ["home"] = "Your flat", ["vet"] = "Doc Pettibone", ["union_hall"] = "Union hall, Local 9", ["quilty_office"] = "Ald. Quilty", ["doran_office"] = "Ald. Doran",
+            ["home_hall"] = "Your flat", ["vet"] = "Doc Pettibone", ["union_hall"] = "Union hall, Local 9", ["quilty_office"] = "Ald. Quilty", ["doran_office"] = "Ald. Doran",
             ["regulars_club"] = "Regulars' Club", ["freight_shed"] = "North Branch Freight", ["belvedere"] = "The Belvedere"
         };
 

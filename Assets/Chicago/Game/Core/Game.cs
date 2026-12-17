@@ -109,6 +109,7 @@ namespace Chicago
             Crews = new DriveBys(data, actors, vehicles, gunfire, Life, () => View.View);
             contacts = new Contacts(actors);
             MakeLaw(actors);
+            MakeFloors(actors);
             train = new ElTrain(actors, data.el_line, sounds);
             lamps = new DynamicQuads(actors, "Car lamps", Art.World("fx/glow", Lit.Unlit, additive: true), Z.Order(Z.Raised, -1));   // under the El and the railroad bridge
             glare = new DynamicQuads(actors, "Wet glare", Art.World("fx/reflection", Lit.Unlit, additive: true), Z.Order(Z.Reflection, 2));
@@ -146,7 +147,7 @@ namespace Chicago
             Player.Entered += c => sounds.Play("vehicles/door", -4f);
             Player.Left += c => sounds.Play("vehicles/door", -4f);
             Player.GunDid += e => { if (e is GunEvent.Reload) sounds.Play("weapons/pistol_reload", -4f); };
-            Life.Said += hud.Say;
+            Life.Said += (who, line) => { if (Rooms.Level == 0) hud.Say(who, line); };   // the street is not heard word for word from upstairs
             Life.Delivered += p => sounds.PlayAt("places/crate_down", p, -10f, 1f, 700f);
             gunfire.Shot += (at, reach) => { Life.HearGunshot(at); Rooms.At(at)?.Life?.Startle(); Onlookers(at, "shot"); View.Shake(Mathf.Lerp(3f, .5f, Mathf.Clamp01(((at - Player.Pos).magnitude - 200f) / 600f))); };
             // the record: who fired, what was hit, who saw it, what came of it
@@ -183,9 +184,10 @@ namespace Chicago
                 foreach (var p in r.People.Values) p.Fell += CarryOff;
                 Present(r);
             };
-            void CarryOff(Person who) => carriedOff.Add((Time.time + 4f, who));
             WireLaw();
         }
+
+        void CarryOff(Person who) => carriedOff.Add((Time.time + 4f, who));
 
         /// <summary>Who keeps hours of their own is in the room only then; nobody comes or goes before Danny's eyes.</summary>
         void Present(Room r)
@@ -226,6 +228,9 @@ namespace Chicago
             carriedOff.Clear();
             Sheet.Hide();
             Rooms.Begin(from?.Away, from?.Dark);
+            Households.Reset();
+            on = null;
+            rise = aloft = earth = 0;
             contacts.Reset(Rooms.Away);
             if (Player.Car != null) Player.StepOut(data.spawn, data.spawn_facing);
             for (int i = 0; i < Parked.Count; i++) { Parked[i].Place(data.cars[i].pos, data.cars[i].rot); Parked[i].Repair(); }
@@ -291,9 +296,9 @@ namespace Chicago
             if (s.Hurt != null) foreach (var h in s.Hurt) danny.Condition.Damage[h.Key] = h.Value;
             danny.Condition.Untreated = s.Untreated;
             danny.Condition.Dressed = s.Dressed;
-            if (s.Room != null && Rooms.PlaceOf(s.Room) is { Upstairs: true }) Rooms.Floor(s.Room, true);
+            if (s.Room != null && Rooms.PlaceOf(s.Room) is { OnStreet: false }) Rooms.Floor(s.Room);
             Put(new Vector2(s.X, s.Y), s.Facing);
-            Standable();
+            Standable(s.Room);
             Life.View = View.View;
             Life.Reset(s.Minute, Weather.Rain);
             Life.Lose(s.Fallen);
@@ -308,15 +313,6 @@ namespace Chicago
             Pause(false);
             Mode = Modes.Playing;
             hud.Notice($"{Clock.Weekday(Rackets.Night)} {Clock.Period.ToUpperInvariant()}, {Clock.Text}");
-        }
-
-        /// <summary>U005: a save from before a room was set out again may have Danny inside a table or a wall: he stands by its door, or its stairs.</summary>
-        void Standable()
-        {
-            var room = Rooms.Current;
-            if (room == null || Physics2D.OverlapCircle(Map.ToUnity(Player.Pos), Person.Radius * .8f * Map.Unit, PhysicsLayers.WorldMask) == null) return;
-            if (room.Data.id == "bohemia_upstairs") Put(room.Data.room.position + Refit.Landing, 0);
-            else if (room.Data.doors.Length > 0) Put(room.InsideOf(room.Data.doors[0], 18f), Player.Danny.Facing);
         }
 
         public bool Save(int slot)
@@ -395,19 +391,13 @@ namespace Chicago
 
         // ------------------------------------------------------------------ what E does
 
-        /// <summary>Something in a room: most of it is talk, some of it is a switch or a flight of stairs.</summary>
+        /// <summary>Something in a room: most of it is talk, some of it is a switch.</summary>
         void Use(SpotData spot, Room room)
         {
             if (spot.id.StartsWith("lights/")) { Rooms.Switch(room); sounds.Play("cues/light_switch", -6f); return; }
             if (UseGaming(spot)) return;
             switch (spot.id)
             {
-                case "bohemia_up":
-                    Stairs(true, Refit.Landing, 0);
-                    if (warned != Rackets.Night) hud.Notice("Gus watches you go up. He doesn't stop you - but Madame will hear of it.");
-                    warned = Rackets.Night;
-                    return;
-                case "bohemia_down": Stairs(false, Refit.Foot, 0); return;
                 case Refit.RopedStairs: hud.Notice("A rope across the bottom step. Whoever lives up there isn't expecting you."); return;
             }
             if (!spot.id.StartsWith("bohemia_room_")) { Talk.With(spot.id, room); return; }
@@ -415,14 +405,6 @@ namespace Chicago
             sounds.Play("places/door", -12f);
             hud.Notice(n == 6 ? "Madame Lavigne's own rooms. Locked, and Gus has the only other key."
                 : (n + Rackets.Night) % 2 == 0 ? $"Room {n}. Locked - nobody in it just now." : $"Room {n}. Somebody's in there - the door's locked, and you leave it be.");
-        }
-
-        void Stairs(bool up, Vector2 at, float facing)
-        {
-            Rooms.Floor("bohemia_upstairs", up);
-            Player.Danny.Place(Rooms.PlaceOf(up ? "bohemia_upstairs" : "bohemia").Plan.room.position + at, facing);
-            Rooms.Follow(Player.Danny.Pos, true);
-            sounds.Play("house/footsteps", -8f);
         }
 
         // ------------------------------------------------------------------ time
@@ -436,6 +418,7 @@ namespace Chicago
             foreach (var c in carriedOff) Rooms.Away.Add(c.who.Id);
             carriedOff.Clear();
             if (until == "evening") Rooms.ResetPeople();
+            Households.Reset();
             contacts.Reset(Rooms.Away);
             blood.Clear();
             var worse = Player.Danny.Condition.Rest();   // U004, the original's rest: grazes heal, wounds wait for the Doc
@@ -462,7 +445,7 @@ namespace Chicago
         {
             float before = Clock.Minute;
             Rackets.Advance(dt);
-            if (Clock.Advance(dt)) { TurnOver(); hud.Notice("Another night in Chicago."); Save(0); before = Clock.Minute; }
+            if (Clock.Advance(dt)) { TurnOver(); hud.Notice($"Another night in {CityIdentity.City}."); Save(0); before = Clock.Minute; }
             Weather.Advance(Clock.Minute);
             foreach (var t in Weather.ThunderBetween(before, Clock.Minute))
             {
@@ -527,8 +510,10 @@ namespace Chicago
             Meter.Rooms.End();
             Rooms.Tick(dt);
             contacts.Tick(dt, Player.Pos, Talk.Who);
+            Households.Tick(dt, Clock.Minute, Player, Talk.Who, playing);
             train.Tick(dt, Player.Pos, Rooms.Current != null);
             gunfire.Tick(dt);
+            if (Mode != Modes.Title && Mode != Modes.Opening) TickFloors(dt);
             if (Rooms.Follow(Player.Pos, Player.OnFoot && Mode != Modes.Title && Mode != Modes.Opening) && Rooms.Current != null && playing)
                 foreach (var p in Rooms.Current.Data.people)
                     if (Rooms.Current.Record == null && !Conversations.InRoom(p.id, Clock.Minute, out string words) && words != "") { hud.Notice(words); break; }
@@ -573,7 +558,7 @@ namespace Chicago
             city.Stream(View.View, Player.Car != null && Mode == Modes.Playing ? Player.Velocity : Vector2.zero);
             Meter.Stream.End();
             var room = Rooms.Current;
-            sky.Indoors = room?.Data.room;
+            sky.Indoors = Dry(room);
             sky.Update(View, dt);
             light.Begin(View.View);
             Meter.Draw.Begin();
@@ -596,16 +581,18 @@ namespace Chicago
             lamps.Flush();
             glare.Flush();
             Rooms.Draw(city, View, light, Player.Danny, dt);
+            Households.Draw(city, View, light, dt);
+            DrawFloors(room, dt);
             blood.Draw(light, dt);
             gunfire.Draw(light, dt);
-            foreach (var cell in city.Standing) foreach (var l in cell.Lights) light.Add(l.Pos, l.Radius, l.Color, l.Energy * (l.Night ? sky.Lamps : 1f));
+            if (Rooms.Level >= 0) foreach (var cell in city.Standing) foreach (var l in cell.Lights) light.Add(l.Pos, l.Radius, l.Color, l.Energy * (l.Night ? sky.Lamps : 1f));
             if (Player.OnFoot && room == null && Mode == Modes.Playing) light.Add(Player.DrawnPos, 90f, new Color(.95f, .88f, .75f), .55f * sky.Lamps);
 
             string prompt = Prompt(out var ring, out var atDoor);
             signs.Update(View, light, Player.DrawnPos, room, atDoor, ring, rings, !Player.GunOut && ring != null && Pointed(View.ScreenToMap(Controls.Mouse)) is { } under ? under.At : null, Clock.Minute, dt);
             light.Render(sky.Ambient, View.Camera.pixelWidth, View.Camera.pixelHeight);
             if (Mode is Modes.Playing or Modes.Paused)
-                hud.Refresh(whole.At(Player.Pos), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, Guide, WayOut(room), dt);
+                hud.Refresh(whole.At(Player.Pos), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, Guide, WayOut(room), FloorsHere(room), Rooms.Level, dt);
             RefreshLaw();
             Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot || GamingBusy;
 
@@ -616,16 +603,6 @@ namespace Chicago
             Life.Flow.Engines(ear, CarAudio.Reach, engines);
             carAudio.Update(Player.Car, engines, dt);
             Meter.Late.End();
-        }
-
-        /// <summary>Indoors the way to anywhere begins at the door (or the stairs down).</summary>
-        static Vector2? WayOut(Room room)
-        {
-            if (room == null) return null;
-            foreach (var d in room.Data.doors) if (!d.inner) return Room.Outside(room.Data, d, 0);
-            foreach (var d in room.Data.doors) return Room.Outside(room.Data, d, 0);
-            foreach (var s in room.Data.spots) if (s.id == "bohemia_down") return s.pos;
-            return null;
         }
 
         static readonly int UnderId = Shader.PropertyToID("_ChUnder");

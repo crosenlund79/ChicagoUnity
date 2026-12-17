@@ -160,7 +160,35 @@ namespace Chicago
         public RoomLampData[] lamps;
         public OccupantData[] people;
         public SpotData[] spots;
+        // U006: buildings with floors in them (Storeys)
+        /// <summary>Parts of the floor that are not this room's: a flat of its own, or walled off.</summary>
+        public Rect[] voids = new Rect[0];
+        /// <summary>The flights of stairs that begin or end here.</summary>
+        public FlightData[] flights = new FlightData[0];
+        /// <summary>Doors of people who do not ask Danny in: light under them, a voice behind.</summary>
+        public QuietData[] quiet = new QuietData[0];
+        /// <summary>Ways on that are shut for now: a tunnel, a steam main, a bricked-up arch.</summary>
+        public LinkData[] links = new LinkData[0];
+        public WindowData[] windows = new WindowData[0];
+        /// <summary>What it sounds like: a bed of the Soundscape, or nothing.</summary>
+        public string sound = "";
     }
+    /// <summary>One flight, in the same place on the two floors it joins. Rise points the way that goes up.</summary>
+    public class FlightData
+    {
+        public Rect rect;
+        public Vector2 rise;
+        public string lower, upper, style;
+        public float Length => Mathf.Abs(rise.x) > .5f ? rect.width : rect.height;
+        public Vector2 Foot => rect.center - rise * (Length * .5f);
+        public Vector2 Head => rect.center + rise * (Length * .5f);
+        /// <summary>How far up it somebody is: 0 at the foot, 1 at the head.</summary>
+        public float Along(Vector2 p) => Vector2.Dot(p - Foot, rise) / Length;
+    }
+    public class QuietData { public string id, name; public Vector2 pos, side; public float width = 26f; public bool lit; public string[] lines, sounds; }
+    /// <summary>Kind says what it belongs to (maintenance, freight, smuggling ...); to is the room beyond, once there is one.</summary>
+    public class LinkData { public string id, kind, to, prompt, text; public Vector2 pos, side; }
+    public class WindowData { public Vector2 side; public float at, width; }
     public class DoorData { public Vector2 side; public float at, width; public bool inner; }
     public class PartitionData { public Vector2 a, b; public float? door_at, shut_at; public float door_width = 28f; }
     public class FurnitureData { public string kind; public Vector2 pos; public float rot; public Vector2? box; public float? radius; public int z; public float scale = 1f; public Vector2 Size => Art.Size(kind) * scale; }
@@ -219,6 +247,7 @@ namespace Chicago
             Task.WaitAll(tasks);
             var districts = Array.ConvertAll(tasks, t => t.Result);
             // U002.5: wider streets and pavements, worked on the original layout before anything else reads it
+            Storeys.Apply(districts);   // U006: the buildings with floors in them
             Refit.Apply(districts);
             Widening.Prepare(districts);
             Parallel.ForEach(districts, Widening.Apply);
@@ -228,7 +257,7 @@ namespace Chicago
         City(DistrictData[] districts)
         {
             Districts = districts;
-            var a = All = new DistrictData { id = "chicago", name = "Chicago", spawn = Riverside.spawn, spawn_facing = Riverside.spawn_facing };
+            var a = All = new DistrictData { id = "chicago", name = CityIdentity.City, spawn = Riverside.spawn, spawn_facing = Riverside.spawn_facing };
             int buildings = 0, loops = 0, routes = 0, lanes = 0, locals = 0, dayLocals = 0;
             var lampOf = new List<int>();
             var buildingOf = new List<int>();

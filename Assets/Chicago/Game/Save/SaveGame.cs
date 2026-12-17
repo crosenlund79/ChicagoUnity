@@ -31,6 +31,8 @@ namespace Chicago
         public List<string> Dark = new(), Fallen = new();
         /// <summary>U002.5: 1 for the wide streets. An older save's places are moved onto them as it is read.</summary>
         public int Layout;
+        /// <summary>U006: 1 since Danny's house has floors (his flat is on the second, further along). An older save's place in it is moved with it.</summary>
+        public int Floors;
         /// <summary>U002.5: the cars wrecked on the street tonight, and the night's incidents.</summary>
         public List<WreckState> Wrecks = new();
         public List<Incident> Incidents = new();
@@ -55,6 +57,7 @@ namespace Chicago
             {
                 When = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
                 Layout = Widening.On ? 1 : 0;
+                Floors = 1;
                 Directory.CreateDirectory(Folder);
                 string path = File(slot), fresh = path + ".new";
                 System.IO.File.WriteAllText(fresh, JsonConvert.SerializeObject(this, Settings));
@@ -79,6 +82,8 @@ namespace Chicago
                 var s = JsonConvert.DeserializeObject<SaveGame>(System.IO.File.ReadAllText(path), Settings);
                 if (s?.Rackets == null || s.Version != Current) return null;
                 if (s.Layout == 0 && Widening.On) s.Widen();
+                if (s.Floors == 0 && s.Room == "home") s.X += Storeys.HomeMoved;
+                if (s.Destination?.Id == "home") s.Destination.Id = "home_hall";   // the house's street door is the lobby's now
                 return s;
             }
             catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)

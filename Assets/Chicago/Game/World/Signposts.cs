@@ -19,7 +19,7 @@ namespace Chicago
         readonly DynamicQuads glow;
         readonly SpriteRenderer ring;
         readonly SpriteRenderer[] faint = new SpriteRenderer[10];
-        readonly SpriteRenderer stairs;
+        readonly SpriteRenderer[] stairs = new SpriteRenderer[4];
         float time;
 
         public Signposts(Rooms rooms, DistrictData data, Transform parent)
@@ -29,7 +29,7 @@ namespace Chicago
             glow = new DynamicQuads(root, "Pin glow", Art.World("fx/glow", Lit.Unlit, additive: true), Z.Order(Z.Mist + 3));
             foreach (var r in rooms.Places)
             {
-                if (r.Upstairs) continue;
+                if (!r.OnStreet) continue;
                 var plan = r.Plan;
                 if (!string.IsNullOrEmpty(plan.marker))
                 {
@@ -69,8 +69,11 @@ namespace Chicago
                 faint[i] = Art.MakeSprite(root, "Faint ring", Art.Whole("ring", Ring()), new Vector2(46, 34), Z.Order(Z.Decal + 4), false);
                 faint[i].enabled = false;
             }
-            stairs = Art.MakeSprite(root, "Stairs", Art.Whole(MapPlaces.Icon("stairs_up")), Vector2.one * 30f, Z.Order(Z.Mist + 3, 2), false);
-            stairs.enabled = false;
+            for (int i = 0; i < stairs.Length; i++)
+            {
+                stairs[i] = Art.MakeSprite(root, "Stairs", Art.Whole(MapPlaces.Icon("stairs_up")), Vector2.one * 30f, Z.Order(Z.Mist + 3, 2), false);
+                stairs[i].enabled = false;
+            }
         }
 
         static Texture2D Ring()
@@ -104,7 +107,7 @@ namespace Chicago
             }
             foreach (var p in pins)
             {
-                float s = inside != null && p.Place.Room == inside ? 0 : 1f - Simulation.MapMath.Smooth(260f, 950f, (danny - p.Door).magnitude);
+                float s = inside != null && (inside.Data.level != 0 || p.Place.Plan.building == inside.Data.building) ? 0 : 1f - Simulation.MapMath.Smooth(260f, 950f, (danny - p.Door).magnitude);
                 p.Icon.enabled = s > .01f;
                 if (s <= .01f) continue;
                 bool here = atDoor != null && p.Place.Room == atDoor;
@@ -114,7 +117,7 @@ namespace Chicago
                 p.Icon.transform.localPosition = Map.ToUnity(centre, 0);
                 Art.Scale(p.Icon, p.Size * grow);
                 p.Icon.color = new Color(1, 1, 1, s);
-                glow.Add(centre, Vector2.one * 64f * grow, 0, p.Place.Plan.is_home ? new Color(.6f, .95f, .9f, (here ? .55f : .3f) * s) : new Color(1, .75f, .45f, (here ? .55f : .3f) * s));
+                glow.Add(centre, Vector2.one * 64f * grow, 0, p.Place.Plan.marker == "ui/marker_home" ? new Color(.6f, .95f, .9f, (here ? .55f : .3f) * s) : new Color(1, .75f, .45f, (here ? .55f : .3f) * s));
                 light.Keep(centre, p.Size * grow, 0, .8f * s);
             }
             glow.Flush();
@@ -134,20 +137,31 @@ namespace Chicago
             ring.color = new Color(1, .95f, .74f, pointed == spot ? 1f : .86f + .12f * Mathf.Sin(time * 3f));
         }
 
-        /// <summary>U005: stairs he can take have a sign over them, seen from anywhere in the room, like the pins over the street's doors.</summary>
+        /// <summary>U005: stairs he can take have a sign over them, seen from anywhere in the room. U006: one at the open end of each flight, up or down.</summary>
         void Stairs(Room inside, Vector2 danny, LightField light)
         {
-            SpotData found = null;
-            if (inside != null) foreach (var s in inside.Data.spots) if (s.id is "bohemia_up" or "bohemia_down") found = s;
-            if (stairs.enabled != (found != null)) stairs.enabled = found != null;
-            if (found == null) return;
-            stairs.sprite = Art.Whole(MapPlaces.Icon(found.id == "bohemia_up" ? "stairs_up" : "stairs_down"));
-            Vector2 at = found.pos + new Vector2(0, -46f + Mathf.Sin(time * 2.2f) * 2f);
-            bool here = (found.pos - danny).magnitude < found.radius;
-            stairs.transform.localPosition = Map.ToUnity(at, 0);
-            Art.Scale(stairs, Vector2.one * (here ? 34f : 29f));
-            glow.Add(at, Vector2.one * 70f, 0, new Color(.6f, .95f, .75f, here ? .5f : .3f));
-            light.Keep(at, Vector2.one * 30f, 0, .85f);
+            int n = 0;
+            if (inside != null)
+                foreach (var f in inside.Data.flights)
+                {
+                    if (n == stairs.Length) break;
+                    bool up = f.lower == inside.Data.id;
+                    Vector2 end = up ? f.Foot : f.Head, into = up ? f.rise : -f.rise;
+                    float far = (end - danny).magnitude;
+                    // on the flight itself, and well away from it, the sign steps back
+                    float a = Map.Grow(f.rect, 2f).Contains(danny) ? 0 : Mathf.Lerp(1f, .55f, Mathf.Clamp01((far - 60f) / 200f));
+                    var s = stairs[n++];
+                    if (s.enabled != a > 0) s.enabled = a > 0;
+                    if (a <= 0) continue;
+                    s.sprite = Art.Whole(MapPlaces.Icon(up ? "stairs_up" : "stairs_down"));
+                    Vector2 at = end + into * 16f + new Vector2(0, Mathf.Sin(time * 2.2f + n) * 2f);
+                    s.transform.localPosition = Map.ToUnity(at, 0);
+                    s.color = new Color(1, 1, 1, a);
+                    Art.Scale(s, Vector2.one * (far < 34f ? 33f : 28f));
+                    glow.Add(at, Vector2.one * 64f, 0, new Color(.6f, .95f, .75f, (far < 34f ? .5f : .26f) * a));
+                    light.Keep(at, Vector2.one * 30f, 0, .85f * a);
+                }
+            for (; n < stairs.Length; n++) if (stairs[n].enabled) stairs[n].enabled = false;
         }
     }
 }
