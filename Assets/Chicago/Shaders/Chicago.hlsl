@@ -9,6 +9,8 @@ float4 _ChEye;     // camera centre (world), eye height, lamp factor (1 at night
 float4 _ChRoof;    // light on the roofs (tint + moon); a: daylight
 float4 _ChHole;    // building whose room is open (world rect xMin, yMin, xMax, yMax): no fog or rain inside
 
+float4 _ChUnder;   // Danny under something overhead: world x, y, radius, how much of it goes (0 when he is in the open)
+
 float4 _ChOpen[4]; // buildings with their roof off: x: which one (from 1), y: how far off
 
 // What is left of a building's roof and walls while somebody is inside it.

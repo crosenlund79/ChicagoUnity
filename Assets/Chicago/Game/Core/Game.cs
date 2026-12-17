@@ -605,6 +605,8 @@ namespace Chicago
             Crews.Draw(city, View, light);
             DrawLaw();
             Meter.Draw.End();
+            Player.Danny.Indoors = room != null;
+            Under(dt);
             if (Mode != Modes.Title && Mode != Modes.Opening) Player.Danny.Draw(city, View, light);
             else Player.Danny.Show(false);
             contacts.Draw(city, View, light);
@@ -637,6 +639,21 @@ namespace Chicago
             Life.Flow.Engines(ear, CarAudio.Reach, engines);
             carAudio.Update(Player.Car, engines, dt);
             Meter.Late.End();
+        }
+
+        static readonly int UnderId = Shader.PropertyToID("_ChUnder");
+        float under;
+
+        /// <summary>
+        /// U005: under the El, the railroad bridge, an awning or a tree, what hangs over Danny thins out round him (and round
+        /// his car) for as long as he is there; everything else up there stays as solid as it is.
+        /// </summary>
+        void Under(float dt)
+        {
+            bool playing = Mode is Modes.Playing or Modes.Paused && Rooms.Current == null;
+            under = Mathf.MoveTowards(under, playing && city.Covered(Player.DrawnPos, View, Player.Car != null ? 46f : 4f) ? 1f : 0f, dt * 4f);
+            Vector2 at = Map.ToUnity(Player.Car != null ? Player.DrawnPos : Player.DrawnPos + new Vector2(0, -7f));
+            Shader.SetGlobalVector(UnderId, new Vector4(at.x, at.y, (Player.Car != null ? 132f : 62f) * Map.Unit, under * .74f));
         }
 
         void Look(float dt)

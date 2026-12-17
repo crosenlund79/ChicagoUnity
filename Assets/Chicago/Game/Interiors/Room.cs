@@ -65,6 +65,7 @@ namespace Chicago
                 var w = new Person(root, p.id, p.look, Appearances.Pick(p.look, p.id, seed), seed);
                 foreach (var f in Data.furniture)
                     if (Seats.Contains(f.kind.Substring(f.kind.LastIndexOf('/') + 1)) && (f.pos - p.pos).magnitude < 10f) w.Seated = true;
+                w.Indoors = true;
                 w.Place(p.pos, p.facing);
                 w.Alpha = Alpha;
                 w.Solid = Here;
@@ -212,6 +213,8 @@ namespace Chicago
             foreach (var item in Data.furniture)
                 batch.Sprite(M(item.kind), Z.Order(Z.Prop + item.z), item.pos, Art.Size(item.kind), item.rot, 0, Color.white);
 
+            TableTops(batch);
+
             foreach (var d in Data.doors) Door(DoorCentre(d), d.side, d.width, true);
             foreach (var p in Data.partitions)
             {
@@ -225,6 +228,55 @@ namespace Chicago
                 Door(across ? new Vector2(shut, p.a.y) : new Vector2(p.a.x, shut), side, p.door_width, false);
             }
             own.AddRange(batch.Build(root));
+        }
+
+        /// <summary>
+        /// U005: the part of a piece of furniture that stands at table height, in fractions of its picture (the rest is
+        /// chairs, and the floor's shadow). It is drawn over people's legs and under their upper bodies.
+        /// </summary>
+        static readonly Dictionary<string, (Rect top, bool round)> Tops = new()
+        {
+            ["table_club"] = (new Rect(.25f, .25f, .5f, .5f), true), ["card_table"] = (new Rect(.23f, .23f, .54f, .54f), true),
+            ["poker_table"] = (new Rect(.125f, .125f, .75f, .75f), true), ["side_table"] = (new Rect(.165f, .165f, .67f, .67f), true),
+            ["flat_table"] = (new Rect(.245f, .275f, .515f, .44f), false), ["booth"] = (new Rect(.115f, .33f, .775f, .34f), false),
+            ["desk"] = (new Rect(.04f, .1f, .925f, .8f), false), ["bar_counter"] = (new Rect(.01f, .1f, .98f, .8f), false),
+            ["clerk_counter"] = (new Rect(.013f, .13f, .975f, .7f), false), ["shop_counter"] = (new Rect(.02f, .1f, .96f, .79f), false),
+            ["barber_counter"] = (new Rect(.006f, .05f, .988f, .81f), false), ["workbench"] = (new Rect(.02f, .1f, .96f, .79f), false),
+            ["roulette_table"] = (new Rect(.014f, .045f, .975f, .91f), false), ["billiard_table"] = (new Rect(.03f, .054f, .94f, .89f), false),
+            ["exam_table"] = (new Rect(.047f, .094f, .906f, .81f), false), ["sideboard"] = (new Rect(.027f, .1f, .946f, .75f), false),
+            ["altar"] = (new Rect(.04f, .1f, .92f, .73f), false)
+        };
+
+        void TableTops(MeshBatch batch)
+        {
+            var tables = new List<(FurnitureData item, Rect top, bool round, Vector2 size)>();
+            foreach (var item in Data.furniture)
+                if (Tops.TryGetValue(item.kind.Substring(item.kind.LastIndexOf('/') + 1), out var t)) tables.Add((item, t.top, t.round, Art.Size(item.kind)));
+            foreach (var (item, top, round, size) in tables)
+            {
+                var look = new Look(item.kind, Lit.Street);
+                float[] flat = { 0, 0, 0, 0 };
+                Vector2 At(Vector2 uv) => item.pos + MapMath.Rotate(Vector2.Scale(uv - Vector2.one * .5f, size), item.rot);
+                void Piece(Vector2 a, Vector2 b, Vector2 c, Vector2 d) =>
+                    batch.Quad(look, Person.TableTop, new[] { At(a), At(b), At(c), At(d) }, flat, new[] { a, b, c, d }, new[] { Color.white });
+                if (!round) { var c = Corners(top); Piece(c[0], c[1], c[2], c[3]); continue; }
+                const int n = 12;
+                Vector2 Rim(int k) => top.center + MapMath.FromAngle(k * Mathf.PI / n) * (top.width * .5f);
+                for (int k = 0; k < 2 * n; k += 2) Piece(top.center, Rim(k), Rim(k + 1), Rim(k + 2));
+            }
+            // what stands on a table stands on it here too
+            foreach (var item in Data.furniture)
+            {
+                if (Seats.Contains(item.kind.Substring(item.kind.LastIndexOf('/') + 1)) || item.z < 0) continue;
+                foreach (var t in tables)
+                {
+                    if (t.item == item) continue;
+                    Vector2 q = MapMath.Rotate(item.pos - t.item.pos, -t.item.rot);
+                    if (!t.top.Contains(new Vector2(q.x / t.size.x, q.y / t.size.y) + Vector2.one * .5f) || Art.Size(item.kind).x > t.size.x) continue;
+                    batch.Sprite(new Look(item.kind, Lit.Street), Person.TableTop + 1, item.pos, Art.Size(item.kind), item.rot, 0, Color.white);
+                    break;
+                }
+            }
         }
 
         /// <summary>A leaf hung at one end of the gap, swinging into the room.</summary>

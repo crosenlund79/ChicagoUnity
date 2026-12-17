@@ -55,6 +55,7 @@ namespace Chicago
             sprites.Clear();
             materials.Clear();
             looks.Clear();
+            trunks.Clear();
             softShadow = beam = null;
             specs = CityFiles.Load<Dictionary<string, SpriteSpec>>("specs");
             // U002.5: every picture of a vehicle at the vehicles' new size (bodies, tyres, scenery cars, a parking bay)
@@ -157,6 +158,25 @@ namespace Chicago
             float w = t.width / (float)cols, h = t.height / (float)rows;
             s = Sprite.Create(t, new Rect(frame % cols * w, t.height - (frame / cols + 1) * h, w, h), new Vector2(.5f, .5f), 1f, 0, SpriteMeshType.FullRect);
             return sprites[(name, frame)] = s;
+        }
+
+        static readonly Dictionary<(string, int), Sprite> trunks = new();
+        static readonly ushort[] Fan = { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7, 0, 7, 8, 0, 8, 9, 0, 9, 10, 0, 10, 11 };
+
+        /// <summary>
+        /// U005: the same cell, of which only the round middle is drawn: a figure's trunk and head without what reaches out
+        /// from it. Measured in the baker's pixels (a cell is that many wide and high): how far above the cell's middle, and the radius.
+        /// </summary>
+        public static Sprite Trunk(string name, int cols, int rows, int frame, float cell, float up, float radius)
+        {
+            if (trunks.TryGetValue((name, frame), out var s) && s != null) return s;
+            var t = Texture(name);
+            float w = t.width / (float)cols, h = t.height / (float)rows;
+            s = Sprite.Create(t, new Rect(frame % cols * w, t.height - (frame / cols + 1) * h, w, h), new Vector2(.5f, .5f), 1f, 0, SpriteMeshType.FullRect);
+            var v = new Vector2[12];
+            for (int k = 0; k < 12; k++) v[k] = new Vector2(w * (.5f + Mathf.Cos(k * Mathf.PI / 6f) * radius / cell), h * (.5f + (up + Mathf.Sin(k * Mathf.PI / 6f) * radius) / cell));
+            s.OverrideGeometry(v, Fan);
+            return trunks[(name, frame)] = s;
         }
 
         /// <summary>A sprite object of the given size in map pixels.</summary>

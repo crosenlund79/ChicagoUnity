@@ -96,7 +96,20 @@ namespace Chicago
     public class AlleyData { public string name; public Rect rect; }
     public class LotData { public Rect rect; public string kind; }
     public class ExitData { public string to; public Rect rect; }
-    public class PropData { public string kind; public Vector2 pos; public float rot, height; public Vector2? box; public float? radius; public Color? light; }
+    public class PropData
+    {
+        public string kind;
+        public Vector2 pos;
+        public float rot, height;
+        public Vector2? box;
+        public float? radius;
+        public Color? light;
+        /// <summary>How large it is drawn, if not as its picture is (the railway's pieces, laid to fit the wider streets).</summary>
+        public Vector2? size;
+        public Vector2 Size => size ?? Art.Size(kind);
+        /// <summary>Hangs over the street: Danny, or his car, can be under it.</summary>
+        public bool Overhead => height > 0;
+    }
     public class DecalData { public string kind; public Vector2 pos; public float rot, scale = 1f; }
     public class GrimeData { public int frame; public Vector2 pos; public float rot, scale; }
     public class WalkerData

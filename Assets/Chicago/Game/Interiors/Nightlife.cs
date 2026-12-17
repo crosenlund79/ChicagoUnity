@@ -165,6 +165,7 @@ namespace Chicago
             if (spare.Count > 0) { p = spare.Pop(); p.Dress(look, figure, seed, false); }
             else p = new Person(parent, "guest", look, figure, seed);
             p.Alpha = room.Alpha;
+            p.Indoors = true;
             p.Solid = room.Here;
             p.Place(door, MapMath.Angle(inside - door));
             var g = new Guest { Body = p, Seat = seat, Seed = seed, Stay = 70f + (float)r.NextDouble() * 140f, Phase = (float)r.NextDouble() * 6f };

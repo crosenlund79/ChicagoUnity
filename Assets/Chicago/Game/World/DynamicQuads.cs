@@ -10,7 +10,8 @@ namespace Chicago
         readonly MeshRenderer renderer;
         readonly List<Vector3> v = new();
         readonly List<Color> c = new();
-        readonly List<Vector2> uv = new(), h = new();
+        readonly List<Vector2> uv = new();
+        readonly List<Vector3> h = new();
         readonly List<int> index = new();
 
         public DynamicQuads(Transform parent, string name, Material material, int order)
@@ -26,7 +27,7 @@ namespace Chicago
         }
 
         /// <summary>A picture centred on pos (map space), size in map pixels.</summary>
-        public void Add(Vector2 pos, Vector2 size, float rot, Color color, float height = 0)
+        public void Add(Vector2 pos, Vector2 size, float rot, Color color, float height = 0, int host = 0)
         {
             if (color.a <= .002f) return;
             float cos = Mathf.Cos(rot), sin = Mathf.Sin(rot);
@@ -36,7 +37,7 @@ namespace Chicago
             Corner(pos + x - y, 1, 1);
             Corner(pos + x + y, 1, 0);
             Corner(pos - x + y, 0, 0);
-            for (int k = 0; k < 4; k++) { c.Add(color); h.Add(new Vector2(height * Map.Unit, 0)); }
+            for (int k = 0; k < 4; k++) { c.Add(color); h.Add(new Vector3(height * Map.Unit, 0, host)); }
             index.Add(n); index.Add(n + 1); index.Add(n + 2); index.Add(n); index.Add(n + 2); index.Add(n + 3);
         }
 

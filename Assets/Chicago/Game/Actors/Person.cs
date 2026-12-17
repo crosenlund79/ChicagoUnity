@@ -27,6 +27,11 @@ namespace Chicago
         public float Facing, WalkSpeed = 108f, RunSpeed = 190f, Knocked, Alpha = 1f;
         public bool Running, Down, Seated, Touched;
         /// <summary>
+        /// U005: in a furnished room. A figure there is drawn in two layers, as a body beside a table is: the legs (and all
+        /// that swings out from the body) under the table tops, the trunk and the head above them.
+        /// </summary>
+        public bool Indoors;
+        /// <summary>
         /// U004: what the body is doing besides walking, drawn over the baked frames (the baker that would make new frames
         /// needs Godot): "talk", "drink", "lean", "cheer", "slump", "flinch", "recover", "" - for GestureFor seconds, or
         /// for as long as it is set when GestureFor is below zero.
@@ -50,13 +55,21 @@ namespace Chicago
         readonly CircleCollider2D shape;
         readonly Transform view;
         readonly SpriteRenderer figure, shadow;
-        SpriteRenderer crate;
+        SpriteRenderer crate, trunk;
         bool painted;
         Vector2 previous;
         float walked = -1f, flash;
         int shown = int.MinValue;
         string sheet = "";
-        bool active = true, solid = true, lifted;
+        bool active = true, solid = true;
+
+        /// <summary>
+        /// Where a figure is drawn. The street, from the ground up: what lies in it, then cars, then people on their feet.
+        /// In a room: people's legs, the table tops (Room.Tops), their upper bodies.
+        /// </summary>
+        static readonly int LyingShade = Z.Order(Z.Actor, -3), Lying = Z.Order(Z.Actor, -2), Shade = Z.Order(Z.Actor + 1), Standing = Z.Order(Z.Actor + 1, 2),
+            OverTables = Z.Order(Z.Actor + 1, 14), BeforeFront = Z.Order(Z.WallGlow, 19);
+        public static readonly int TableTop = Z.Order(Z.Actor + 1, 6);
 
         public Person(Transform parent, string id, string look, string appearance, int seed, bool withCrate = false)
         {
@@ -74,10 +87,10 @@ namespace Chicago
             Root.AddComponent<ActorLink>().Owner = this;
             view = new GameObject(id + " (view)").transform;
             view.SetParent(parent, false);
-            shadow = Art.MakeSprite(view, "Shadow", Art.Whole("soft_shadow", Art.SoftShadow), new Vector2(42, 28) * Size, Z.Order(Z.Actor + 1));
+            shadow = Art.MakeSprite(view, "Shadow", Art.Whole("soft_shadow", Art.SoftShadow), new Vector2(42, 28) * Size, Shade);
             shadow.transform.localPosition = Map.ToUnity(CityView.ShadowDirection * 6f * Size, 0);
             shadow.transform.localRotation = Map.Rotation(MapMath.Angle(CityView.ShadowDirection));
-            figure = Art.MakeSprite(view, "Figure", painted ? Art.Frame(look, 5, 1, 0) : Art.Frame("people/" + appearance, 10, 16, 0), Vector2.one * 44f, Z.Order(Z.Actor + 1, 2));
+            figure = Art.MakeSprite(view, "Figure", painted ? Art.Frame(look, 5, 1, 0) : Art.Frame("people/" + appearance, 10, 16, 0), Vector2.one * 44f, Standing);
             if (withCrate) MakeCrate();
             Vary(seed);
         }
@@ -116,8 +129,7 @@ namespace Chicago
             Rng = new System.Random(seed);
             shown = int.MinValue;
             sheet = "";
-            lifted = Running = Seated = false;
-            figure.sortingOrder = Z.Order(Z.Actor + 1, 2);
+            Running = Seated = Indoors = false;
             figure.transform.localRotation = Quaternion.identity;
             if (withCrate && crate == null) MakeCrate();
             ShowCrate = withCrate;
@@ -287,6 +299,16 @@ namespace Chicago
             else if (ember != null) ember.enabled = smoke.enabled = false;
             c.a = Alpha;
             figure.color = c;
+            bool aiming = sheet is "_aim" or "_tommy", apart = Indoors && !lying && !painted && !aiming;
+            if (apart && trunk == null) trunk = Art.MakeSprite(view, "Trunk", figure.sprite, Vector2.one, OverTables);
+            if (trunk != null) trunk.enabled = apart;
+            if (apart)
+            {
+                trunk.sprite = Art.Trunk("people/" + Appearance, 10, 16, shown, 80f, 2.1f, 15f);
+                trunk.transform.SetLocalPositionAndRotation(figure.transform.localPosition, figure.transform.localRotation);
+                trunk.transform.localScale = figure.transform.localScale;
+                trunk.color = c;
+            }
             shadow.color = new Color(1, 1, 1, .85f * Alpha);
             if (crate != null)
             {
@@ -294,10 +316,11 @@ namespace Chicago
                 crate.transform.localRotation = Map.Rotation(Facing);
             }
             bool lift = !lying && BeforeAFront(city, camera, p);
-            if (lift != lifted)
+            int order = lying ? Lying : lift ? BeforeFront : Indoors && aiming ? OverTables : Standing;
+            if (figure.sortingOrder != order)
             {
-                lifted = lift;
-                figure.sortingOrder = lift ? Z.Order(Z.WallGlow, 19) : Z.Order(Z.Actor + 1, 2);
+                figure.sortingOrder = order;
+                shadow.sortingOrder = lying ? LyingShade : Shade;
             }
             light.Keep(p + new Vector2(0, lying ? 0 : -16f * Size), new Vector2(36, 50) * Size, 0, .38f * Alpha);
         }
@@ -330,8 +353,8 @@ namespace Chicago
             if (smokeIn <= 0 && puff < 0) { puff = 0; smokeIn = 14f + (float)Rng.NextDouble() * 16f; }
             if (ember == null)
             {
-                ember = Art.MakeSprite(view, "Ember", Art.Whole("soft_dot", Art.SoftDot), new Vector2(3.4f, 3.4f), Z.Order(Z.Actor + 1, 4));
-                smoke = Art.MakeSprite(view, "Smoke", Art.Whole("soft_dot", Art.SoftDot), new Vector2(10, 10), Z.Order(Z.Actor + 1, 5));
+                ember = Art.MakeSprite(view, "Ember", Art.Whole("soft_dot", Art.SoftDot), new Vector2(3.4f, 3.4f), Z.Order(Z.Actor + 1, 15));
+                smoke = Art.MakeSprite(view, "Smoke", Art.Whole("soft_dot", Art.SoftDot), new Vector2(10, 10), Z.Order(Z.Actor + 1, 16));
             }
             bool on = puff >= 0 && still;
             ember.enabled = smoke.enabled = on;

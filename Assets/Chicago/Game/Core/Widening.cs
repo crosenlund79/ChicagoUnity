@@ -234,6 +234,14 @@ namespace Chicago
             d.play_area = R(d.play_area);
             foreach (var s in d.streets) s.rect = R(s.rect);
             foreach (var a in d.alleys) a.rect = R(a.rect);
+            var corners = new List<(Vector2 at, Vector2 into, Vector2 by)>();
+            foreach (var b in d.blocks)
+                for (int k = 0; k < 4; k++)
+                {
+                    var c = new Vector2(k % 2 == 0 ? b.xMin : b.xMax, k < 2 ? b.yMin : b.yMax);
+                    corners.Add((c, new Vector2(k % 2 == 0 ? 1 : -1, k < 2 ? 1 : -1), P(c) - c));
+                }
+            var blocks = (Rect[])d.blocks.Clone();
             Rs(d.water); Rs(d.junctions); Rs(d.blocks);
             foreach (var l in d.lots) l.rect = R(l.rect);
             foreach (var e in d.exits) e.rect = R(e.rect);
@@ -259,7 +267,15 @@ namespace Chicago
             {
                 // a picture laid over the ground at a fixed size keeps that size; one painted along a strip (kerbs, rails, quays) goes with it
                 float tile = TileOf(g);
-                Flat(g.v);
+                bool kerb = g.tex == "city/curb", pavement = g.tex == "city/sidewalk" && g.z == -98;
+                float[] before = kerb ? (float[])g.v.Clone() : null;
+                for (int i = 0; i + 1 < g.v.Length; i += 2)
+                {
+                    var old = new Vector2(g.v[i], g.v[i + 1]);
+                    var now = (kerb || pavement) && Rounded(corners, old, kerb, out var by) ? old + by : kerb ? Beside(blocks, old, P) : P(old);
+                    g.v[i] = now.x; g.v[i + 1] = now.y;
+                }
+                if (kerb) Along(g, before);
                 if (tile > 0 && g.uv != null) for (int i = 0; i + 1 < g.uv.Length && i + 1 < g.v.Length; i += 2) { g.uv[i] = g.v[i] / tile; g.uv[i + 1] = g.v[i + 1] / tile; }
             }
             Flat(d.shadow_mesh?.v); Flat(d.fog_feet?.v); Flat(d.fog_cover);
@@ -283,7 +299,111 @@ namespace Chicago
                     r.entrance = P(r.entrance);
                     if (r.plan != null) Rigid(r.plan, rule);
                 }
+            Railway(d);
             ScaleVehicleProps(d);
+        }
+
+        /// <summary>The radius of a block's rounded corner, and how far the kerb reaches either side of it.</summary>
+        const float CornerRadius = 26f, KerbReach = 5f;
+
+        /// <summary>
+        /// U005: a corner is an arc, and its last few pixels lie where the pavement grows: moved point by point it was drawn
+        /// out into a long slant. Whatever lies on the arc moves in one piece with the corner it belongs to.
+        /// </summary>
+        static bool Rounded(List<(Vector2 at, Vector2 into, Vector2 by)> corners, Vector2 p, bool kerb, out Vector2 by)
+        {
+            by = default;
+            float slack = kerb ? KerbReach : 1f, most = CornerRadius + (kerb ? 1f : .1f);
+            foreach (var c in corners)
+            {
+                Vector2 q = Vector2.Scale(p - c.at, c.into);
+                if (q.x < -slack || q.y < -slack || q.x > most || q.y > most) continue;
+                if (Mathf.Abs((q - Vector2.one * CornerRadius).magnitude - CornerRadius) > slack) continue;
+                by = c.by;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>A kerb lies half on the pavement and half in the road: it keeps its width, and goes with the pavement's edge.</summary>
+        static Vector2 Beside(Rect[] blocks, Vector2 p, Func<Vector2, Vector2> map)
+        {
+            foreach (var b in blocks)
+            {
+                if (!Map.Grow(b, KerbReach).Contains(p)) continue;
+                Vector2 edge = new(Mathf.Clamp(p.x, b.xMin, b.xMax), Mathf.Clamp(p.y, b.yMin, b.yMax));
+                return map(edge) + (p - edge);
+            }
+            return map(p);
+        }
+
+        /// <summary>The kerb's stones keep their length along a strip that has grown.</summary>
+        static void Along(GroundData g, float[] before)
+        {
+            if (g.uv == null) return;
+            float Length(float[] v, int i) => new Vector2(v[i + 4] - v[i], v[i + 5] - v[i + 1]).magnitude;
+            float was = 0, now = 0;
+            for (int i = 0; i + 3 < g.v.Length; i += 4)
+            {
+                float u = g.uv[i];
+                if (i > 0 && u > was + 1e-4f) now += (u - was) * Length(g.v, i - 4) / Mathf.Max(.01f, Length(before, i - 4));
+                else now = u;
+                was = u;
+                g.uv[i] = g.uv[i + 2] = now;
+            }
+        }
+
+        /// <summary>The elevated over the Canal Market is this much larger than the original's: it spans its columns again.</summary>
+        public const float ElScale = 1.68f;
+
+        /// <summary>
+        /// U005: the elevated's deck is laid again from end to end. The original's twelve pieces stood 256 px apart; on the
+        /// wider streets they came apart, and the columns stood outside them. The columns stand in pairs under the deck's
+        /// girders, and leave the cross streets open. The bridge over Wharf Street reaches from bank to bank.
+        /// </summary>
+        static void Railway(DistrictData d)
+        {
+            var props = new List<PropData>(d.props);
+            foreach (var b in props)
+                if (b.kind == "props/rail_bridge")
+                {
+                    float west = float.MinValue, east = float.MaxValue, height = b.height;
+                    Rect bank = default;
+                    foreach (var e in d.buildings)
+                    {
+                        if (e.roof != "roofs/ballast" || b.pos.y < e.rect.yMin || b.pos.y > e.rect.yMax) continue;
+                        if (e.rect.xMax <= b.pos.x && e.rect.xMax > west) { west = e.rect.xMax; bank = e.rect; height = e.storeys * Map.Storey; }
+                        if (e.rect.xMin >= b.pos.x) east = Mathf.Min(east, e.rect.xMin);
+                    }
+                    if (bank.width <= 0 || east == float.MaxValue) continue;
+                    b.pos = new Vector2((west + east) * .5f, bank.center.y);
+                    b.size = new Vector2(east - west, bank.height);
+                    b.height = height;
+                }
+            if (d.el_line is { Length: 2 })
+            {
+                Vector2 size = Art.Size("props/el_deck") * ElScale, post = Art.Size("props/el_column") * 1.35f;
+                float height = 0, end = d.el_line[0].x, y = d.el_line[0].y;
+                foreach (var p in props) if (p.kind == "props/el_deck") { height = p.height; end = Mathf.Max(end, p.pos.x + Art.Size(p.kind).x * .5f); }
+                end = Mathf.Min(end, d.play_area.xMax);
+                float start = d.el_line[0].x;
+                props.RemoveAll(p => p.kind is "props/el_deck" or "props/el_column");
+                int n = Mathf.Max(1, Mathf.RoundToInt((end - start) / size.x));
+                float piece = (end - start) / n, off = size.y * .5f - 10f;
+                for (int k = 0; k < n; k++)
+                    props.Add(new PropData { kind = "props/el_deck", pos = new Vector2(start + (k + .5f) * piece, y), height = height, size = new Vector2(piece + .6f, size.y) });
+                for (int k = 0; k <= 2 * n; k++)
+                {
+                    float x = Mathf.Clamp(start + k * piece * .5f, start + 14f, end - 14f);
+                    bool open = true;
+                    foreach (var s in d.streets) if (s.rect.height > s.rect.width && x > s.rect.xMin - 40f && x < s.rect.xMax + 40f) open = false;
+                    foreach (var p in props) if ((p.box != null || p.radius != null) && p.kind != "props/el_column" && Mathf.Abs(p.pos.x - x) < 70f && Mathf.Abs(p.pos.y - y) < off + 30f) open = false;
+                    if (!open) continue;
+                    foreach (float side in new[] { -off, off })
+                        props.Add(new PropData { kind = "props/el_column", pos = new Vector2(x, y + side), radius = 8f, size = post });
+                }
+            }
+            d.props = props.ToArray();
         }
 
         /// <summary>A room stands inside its building: it moves as one piece with it.</summary>
@@ -310,13 +430,11 @@ namespace Chicago
         static float TileOf(GroundData g)
         {
             if (g.uv == null || g.v == null) return 0;
-            float tile = 0;
+            // U005: from the furthest corner, and to a whole number: the file's uv have four decimals, and a guess from a near
+            // one was out by enough to take three districts' pavements for strips (their slabs were drawn out with the streets)
+            float tile = 0, far = 0;
             for (int i = 0; i + 1 < g.v.Length; i += 2)
-            {
-                if (Mathf.Abs(g.uv[i]) < 1e-3f) continue;
-                tile = g.v[i] / g.uv[i];
-                break;
-            }
+                if (Mathf.Abs(g.uv[i]) > far) { far = Mathf.Abs(g.uv[i]); tile = Mathf.Round(g.v[i] / g.uv[i]); }
             if (tile <= 1f) return 0;
             for (int i = 0; i + 1 < g.v.Length; i += 2)
                 if (Mathf.Abs(g.uv[i] * tile - g.v[i]) > .5f || Mathf.Abs(g.uv[i + 1] * tile - g.v[i + 1]) > .5f) return 0;

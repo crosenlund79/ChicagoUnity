@@ -7,7 +7,7 @@ namespace Chicago
     public class ElTrain
     {
         const float Speed = 240f, AtTerminal = 26f, Beyond = 34f, Height = 64f;
-        static readonly Vector2 Size = new(300f, 48f);
+        static readonly Vector2 Size = new Vector2(300f, 48f) * (Widening.On ? Widening.ElScale : 1f);
 
         readonly Vector2 a, b;
         readonly Sounds sounds;
@@ -47,8 +47,8 @@ namespace Chicago
             Vector2 along = (b - a).normalized, p = a + along * Mathf.Lerp(was, at, Game.Between);
             if (Map.Grow(camera.View, 320f).Contains(p))
             {
-                cars.Add(p, Size, MapMath.Angle(along), Color.white, Height);
-                windows.Add(p, Size, MapMath.Angle(along), Color.white, Height);
+                cars.Add(p, Size, MapMath.Angle(along), Color.white, Height, CityView.Overhead);
+                windows.Add(p, Size, MapMath.Angle(along), Color.white, Height, CityView.Overhead);
             }
             cars.Flush();
             windows.Flush();

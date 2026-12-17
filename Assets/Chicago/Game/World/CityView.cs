@@ -139,7 +139,7 @@ namespace Chicago
                 for (int t = 0; t < v.Length / 2; t += 3) list(Put(Box(v, t, t + 1, t + 2), new Vector2(v[t * 2], v[t * 2 + 1]))).Add(t);
             }
             for (int i = 0; i < Data.buildings.Length; i++) Put(Map.Grow(Data.buildings[i].rect, 30f), Data.buildings[i].rect.center).Buildings.Add(i);
-            for (int i = 0; i < Data.props.Length; i++) Put(Round(Data.props[i].pos, Art.Size(Data.props[i].kind).magnitude * .5f + 24f), Data.props[i].pos).Props.Add(i);
+            for (int i = 0; i < Data.props.Length; i++) Put(Round(Data.props[i].pos, Data.props[i].Size.magnitude * .5f + 24f), Data.props[i].pos).Props.Add(i);
             for (int i = 0; i < Data.decals.Length; i++) Put(Round(Data.decals[i].pos, Art.Size(Data.decals[i].kind).magnitude * .5f * Data.decals[i].scale), Data.decals[i].pos).Decals.Add(i);
             for (int i = 0; i < Data.grime.Length; i++) Put(Round(Data.grime[i].pos, 20f), Data.grime[i].pos).Grime.Add(i);
             for (int i = 0; i < Data.lamps.Length; i++)
@@ -416,9 +416,15 @@ namespace Chicago
             {
                 var p = Data.props[i];
                 bool raised = p.height > 0;
-                batch.Sprite(new Look(p.kind, p.kind is "props/el_deck" or "props/rail_bridge" ? Lit.Roof : Lit.Street), Z.Order(raised ? Z.Raised : Z.Prop), p.pos, Art.Size(p.kind), p.rot, p.height, White);
+                batch.Host = raised ? Overhead : 0;
+                if (p.kind == "props/rail_bridge" && p.size != null) { Bridge(batch, p); batch.Host = 0; continue; }
+                if (p.kind == "props/el_deck")   // what it keeps from the sky
+                    batch.Sprite(new Look(null, Lit.Unlit, own: "shadow"), Z.Order(Z.Shadow, 2), p.pos + ShadowDir * 12f, p.Size, 0, 0, new Color(0, 0, .02f, .42f));
+                if (p.kind == "props/el_column") Column(batch, p);
+                batch.Sprite(new Look(p.kind, p.kind is "props/el_deck" or "props/rail_bridge" ? Lit.Roof : Lit.Street), Z.Order(raised ? Z.Raised : Z.Prop), p.pos, p.Size, p.rot, p.height, White);
                 if (raised && Art.Has(p.kind + "_lit"))
-                    batch.Sprite(new Look(p.kind + "_lit", Lit.Unlit, Glow.Lamps, true), Z.Order(Z.RaisedGlow), p.pos, Art.Size(p.kind), p.rot, p.height, White);
+                    batch.Sprite(new Look(p.kind + "_lit", Lit.Unlit, Glow.Lamps, true), Z.Order(Z.RaisedGlow), p.pos, p.Size, p.rot, p.height, White);
+                batch.Host = 0;
                 if (p.light == null) continue;
                 batch.Sprite(halo, Z.Order(raised ? Z.RaisedGlow : Z.Raised, raised ? 0 : -1), p.pos, Vector2.one * 46f, 0, 0, p.light.Value);
             }
@@ -434,6 +440,54 @@ namespace Chicago
                     batch.Sprite(halo, Z.Order(Z.LightPool), mid + along * (((k + .5f) / n - .5f) * length) + b.front * 15f,
                         new Vector2(length / n * 1.15f, 50f), MapMath.Angle(along), 0, new Color(1, .75f, .45f, b.facade == "club" ? .55f : .36f));
             }
+        }
+
+        /// <summary>Marks a piece that hangs over the street: the shader thins it where Danny is under it (LightField.Under).</summary>
+        public const int Overhead = -1;
+
+        /// <summary>An iron column from the street to the elevated's girder.</summary>
+        void Column(MeshBatch batch, PropData p)
+        {
+            float top = 56f, r = p.Size.x * .2f;
+            Color foot = new(.10f, .13f, .12f), head = new(.17f, .22f, .20f);
+            var look = new Look(null, Lit.Street);
+            foreach (var side in new[] { new Vector2(r, 0), new Vector2(0, r) })
+                batch.Quad(look, Z.Order(Z.Wall), new[] { p.pos - side, p.pos + side, p.pos + side, p.pos - side }, new[] { 0, 0, top, top }, null, new[] { foot, foot, head, head });
+        }
+
+        /// <summary>The railway over Wharf Street: the embankment's own ballast and rails go on across it, between two plate girders.</summary>
+        void Bridge(MeshBatch batch, PropData p)
+        {
+            Vector2 s = p.Size;
+            var r = new Rect(p.pos - s * .5f, s);
+            const float deep = 26f, girder = 13f;
+            float h = p.height;
+            var c = Points(r);
+            int order = Z.Order(Z.Raised);
+            batch.Quad(new Look("roofs/ballast", Lit.Roof), order, c, new[] { h, h, h, h }, System.Array.ConvertAll(c, q => q / 256f), new[] { new Color(.95f, .935f, .97f) });
+            var steel = new Look("props/rail_bridge", Lit.Roof);
+            Color light = new(1.05f, 1.1f, 1.08f), dark = new(.5f, .54f, .53f);
+            float tiles = s.x / 272f;
+            foreach (bool south in new[] { false, true })
+            {
+                float y = south ? r.yMax : r.yMin, inner = south ? y - girder : y + girder;
+                // the girder's face, then its top flange
+                Vector2[] uv = { new(0, 20 / 352f), new(tiles, 20 / 352f), new(tiles, 2 / 352f), new(0, 2 / 352f) };
+                Strip(new Vector2(r.xMin, y), new Vector2(r.xMax, y), new Vector2(r.xMax, y), new Vector2(r.xMin, y), h - deep, h + 4f, dark, 1);
+                Strip(new Vector2(r.xMin, inner), new Vector2(r.xMax, inner), new Vector2(r.xMax, y), new Vector2(r.xMin, y), h + 4f, h + 4f, light, 2);
+                void Strip(Vector2 a, Vector2 b, Vector2 d, Vector2 e, float h0, float h1, Color tone, int sub)
+                {
+                    int n = Mathf.Max(1, Mathf.RoundToInt(tiles));   // (the picture does not repeat: piece by piece)
+                    for (int k = 0; k < n; k++)
+                    {
+                        float t0 = k / (float)n, t1 = (k + 1f) / n;
+                        batch.Quad(steel, order + sub, new[] { Vector2.Lerp(a, b, t0), Vector2.Lerp(a, b, t1), Vector2.Lerp(e, d, t1), Vector2.Lerp(e, d, t0) },
+                            new[] { h0, h0, h1, h1 }, new[] { new Vector2(0, uv[0].y), new Vector2(1, uv[0].y), new Vector2(1, uv[2].y), new Vector2(0, uv[2].y) }, new[] { tone });
+                    }
+                }
+            }
+            batch.Host = 0;
+            batch.Sprite(new Look(null, Lit.Unlit, own: "shadow"), Z.Order(Z.Shadow, 2), p.pos, s, 0, 0, new Color(0, 0, .02f, .42f));
         }
 
         void Lamps(MeshBatch batch, Cell cell)
@@ -608,6 +662,22 @@ namespace Chicago
             foreach (var b in Data.buildings) if (Map.Grow(b.rect, radius).Contains(p)) return false;
             return true;
         }
+
+        /// <summary>Does something that hangs over the street hide this point, as the camera sees it now?</summary>
+        public bool Covered(Vector2 p, CityCamera camera, float margin)
+        {
+            overhead ??= System.Array.FindAll(Data.props, x => x.Overhead);
+            foreach (var x in overhead)
+            {
+                Vector2 d = x.pos - p, size = x.Size;
+                float reach = size.x + size.y + 60f;
+                if (Mathf.Abs(d.x) > reach || Mathf.Abs(d.y) > reach) continue;
+                Vector2 q = MapMath.Rotate(p - camera.Project(x.pos, x.height), -x.rot);
+                if (Mathf.Abs(q.x) < size.x * .5f + margin && Mathf.Abs(q.y) < size.y * .5f + margin) return true;
+            }
+            return false;
+        }
+        PropData[] overhead;
 
         public static string Short(string street) => street.Replace(" Street", " St").Replace(" Avenue", " Ave");
 

@@ -29,7 +29,7 @@ Shader "Chicago/World"
                 float _Lit, _Glow, _Dst, _Cull;
             CBUFFER_END
             struct A { float3 p : POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float3 h : TEXCOORD1; };
-            struct V { float4 p : SV_POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float2 w : TEXCOORD1; };
+            struct V { float4 p : SV_POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float2 w : TEXCOORD1; float over : TEXCOORD2; };
             V vert(A i)
             {
                 V o;
@@ -41,12 +41,14 @@ Shader "Chicago/World"
                 o.c = i.c * _Color;
                 if (_Glow > 1.5) o.c.a *= ChWindows(i.h.y);
                 else if (_Glow > 0.5) o.c.a *= _ChEye.w;
+                o.over = i.h.z < -0.5 ? 1 : 0;   // hangs over the street (CityView.Overhead)
                 if (i.h.z > 0.5) o.c.a *= ChRoofOn(i.h.z);
                 return o;
             }
             float4 frag(V i) : SV_Target
             {
                 float4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.c;
+                if (i.over > 0.5) c.a *= 1.0 - _ChUnder.w * (1.0 - smoothstep(0.45, 1.0, distance(i.w, _ChUnder.xy) / max(_ChUnder.z, 0.01)));
                 if (_Lit < 0.5) c.rgb *= ChStreetLight(i.w);
                 else if (_Lit < 1.5) c.rgb *= _ChRoof.rgb;
                 return c;
