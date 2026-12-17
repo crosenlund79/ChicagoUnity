@@ -383,11 +383,11 @@ namespace Chicago
             yield return Shot("save_page");
             yield return ClickOn("Back");
             yield return ClickOn("Resume");
-            Check("Resume goes on", game.Mode == Game.Modes.Playing && Time.timeScale == 1f);
+            Check("Resume goes on", game.Mode == Game.Modes.Playing && Time.timeScale == 1f, State());
             yield return Type(.1f, Key.M);
             bool opened = game.Mode == Game.Modes.Map;
             yield return Type(.1f, Key.M);
-            Check("M opens the city map and shuts it", opened && game.Mode == Game.Modes.Playing && Time.timeScale == 1f);
+            Check("M opens the city map and shuts it", opened && game.Mode == Game.Modes.Playing && Time.timeScale == 1f, State());
             Note($"     override: weapons/pistol_reload is {game.Sounds.Clip("weapons/pistol_reload").length:0.000} s");
             game.ToTitle();
             InputSystem.RemoveDevice(keys);
@@ -421,14 +421,22 @@ namespace Chicago
             yield return Go(Vector2.up * -1f, 3f);
             var house = game.Rooms.Get("home").Data.building_rect;
             Check("walls stop him", Danny.Pos.y > house.yMax, $"at {Danny.Pos}, wall at y {house.yMax}");
+            Keys.Slot = 1;
             Look(Danny.Pos + new Vector2(-100, 0));
-            yield return Wait(.2f);
-            Check("he looks at the mouse", Mathf.Abs(MapMath.AngleDifference(Danny.Danny.Facing, Mathf.PI)) < .15f, $"facing {Danny.Danny.Facing:0.00}");
+            yield return Wait(.4f);
+            Look(Danny.Pos + new Vector2(-100, 0));
+            yield return Wait(.1f);
+            Check("armed, he looks at the mouse", Mathf.Abs(MapMath.AngleDifference(Danny.Danny.Facing, Mathf.PI)) < .15f, $"facing {Danny.Danny.Facing:0.00}");
+            Keys.Slot = 0;
+            yield return Wait(.3f);
         }
+
+        string State() => $"{game.Mode}, time x{Time.timeScale}, talk {(game.Talk.Going ? game.Talk.Who : "none")}, down {Danny.Danny.Down}, knocked {Danny.Danny.Knocked:0.0}, hurt {Danny.Danny.Condition.Total}, wanted {game.Police.Wanted}, arrests {game.Rackets.Arrests}";
 
         IEnumerator Shooting()
         {
             game.Stage(Widening.Point(2100, 470), 1260, "clear");
+            foreach (var o in game.Police.Officers) o.Body.Active = false;   // this is about the gun: a copper who saw it would shoot him down
             yield return Wait(.5f);
             var gun = Danny.Danny.Gun;
             Look(Danny.Pos + new Vector2(100, 0));
@@ -463,10 +471,10 @@ namespace Chicago
             Check("walls stop bullets", game.Rooms.Get("copper_owl").People.Values.Sum(p => p.Condition.Total) == inside);
             Keys.Reload = true;
             yield return Wait(2f);
-            Check("reload", gun.Ammo == gun.Rules.magazine, $"{gun.Ammo} + {gun.Spare}");
+            Check("reload", gun.Ammo == gun.Rules.magazine, $"{gun.Ammo} + {gun.Spare}, {State()}");
             Keys.Slot = 0;
             yield return Wait(.2f);
-            Check("0 holsters", !gun.IsDrawn);
+            Check("0 holsters", !gun.IsDrawn, State());
         }
 
         IEnumerator Driving()

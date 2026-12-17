@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.IO;
 using System.Linq;
 using Chicago.Simulation;
 using UnityEngine;
@@ -13,11 +15,37 @@ namespace Chicago
 
         IEnumerator StreetsAndUse()
         {
+            string old = Environment.GetEnvironmentVariable("CHICAGO_OLD_SAVES");
+            if (!string.IsNullOrEmpty(old)) { yield return OldSaves(old); yield break; }
             yield return Facing();
             yield return Reaching();
             yield return ThroughWalls();
             yield return RoomsAnew();
             yield return Taken();
+        }
+
+        /// <summary>Saves another release wrote (copied, never written to): each loads, plays on and can be saved again.</summary>
+        IEnumerator OldSaves(string from)
+        {
+            Directory.CreateDirectory(SaveGame.Folder);
+            for (int slot = 0; slot < 6; slot++)
+            {
+                string name = slot == 0 ? "auto.json" : $"slot{slot}.json", path = Path.Combine(from, name);
+                if (!File.Exists(path)) continue;
+                File.Copy(path, Path.Combine(SaveGame.Folder, name), true);
+                var s = SaveGame.Read(slot);
+                Check($"{name}: read", s != null);
+                if (s == null) continue;
+                int money = s.Rackets.Money, night = s.Rackets.Night;
+                game.Load(s);
+                yield return Wait(1f);
+                bool clear = !Danny.OnFoot || Physics2D.OverlapCircle(Map.ToUnity(Danny.Pos), 7f * Map.Unit, PhysicsLayers.WorldMask) == null;
+                Check($"{name}: loaded, the money and the night as they were, Danny on free ground", game.Rackets.Money == money && game.Rackets.Night == night && clear, $"{s.Title}, {Danny.Pos}, room {game.Rooms.Current?.Data.id ?? "none"}, nowhere chosen {game.Guide.Chosen == null}");
+                yield return InGame(3f);
+                game.Save(slot);
+                Check($"{name}: saved again and read back", SaveGame.Read(slot)?.Rackets.Money == game.Rackets.Money);
+                yield return Shot("old_" + slot);
+            }
         }
 
         // ------------------------------------------------------------------ which way he faces

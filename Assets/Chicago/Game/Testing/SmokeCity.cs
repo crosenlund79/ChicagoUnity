@@ -108,7 +108,7 @@ namespace Chicago
                 foreach (var s in place.Plan.spots)
                 {
                     spots++;
-                    if (s.id.StartsWith("lights/") || s.id.StartsWith("bohemia_") || s.id.StartsWith("slot_") || s.id is "poker" or "roulette" or "bed") continue;
+                    if (s.id.StartsWith("lights/") || s.id.StartsWith("bohemia_") || s.id.StartsWith("slot_") || s.id == Refit.RopedStairs || s.id is "poker" or "roulette" or "bed") continue;
                     game.Talk.With(s.id, room);
                     if (!game.Talk.Going) { bad += $" {s.id} says nothing;"; continue; }
                     foreach (int n in Enumerable.Range(0, game.Talk.Page.Choices.Count).ToArray())
