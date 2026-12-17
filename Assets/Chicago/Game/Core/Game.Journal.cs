@@ -269,7 +269,7 @@ namespace Chicago
             Vector2? at = followed?.Where;
             hud.Law(Police.WantedWords(Police.Wanted), text);
             hud.Track(at);
-            Sheet.Track(at, followed?.WhereName);
+            Guide.Follow(followed?.Id ?? "", followed?.WhereName, at);
         }
     }
 }

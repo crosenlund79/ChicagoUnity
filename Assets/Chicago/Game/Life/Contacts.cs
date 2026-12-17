@@ -12,6 +12,8 @@ namespace Chicago
             ("dutch", "characters/dutch", Widening.Point(1315, 3889)), ("feeney", "characters/feeney", Widening.Point(-1985, 455))
         };
 
+        public static Vector2 PlaceOf(string id) { foreach (var w in Who) if (w.id == id) return w.at; return Vector2.zero; }
+
         public readonly List<Person> People = new();
 
         public Contacts(Transform parent)

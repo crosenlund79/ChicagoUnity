@@ -13,7 +13,7 @@ namespace Chicago
 
         const float MphPerPx = .168f;
         const string HelpText = "ON FOOT\nW A S D   walk      Shift   run\nMouse   aim\n1   draw the .45, or put it away      0   put it away\n2   Eddie's Thompson (on loan)      Tab   the other gun\nLeft click   shoot (hold: the Thompson)      R   reload\n" +
-                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n1   the .45 out of the window      Mouse   aim      Left click   shoot\n\nM   the city map      J   the journal\nF1   this card      Esc   the menu";
+                                "E   talk / go in, out / get in a car\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n1   the .45 out of the window      Mouse   aim      Left click   shoot\n\nM   the city map (click a place to be shown the way)\nJ   the journal\nF1   this card      Esc   the menu";
 
         public readonly Canvas Canvas;
         readonly RectTransform play;
@@ -28,6 +28,10 @@ namespace Chicago
         readonly List<Bubble> bubbles = new();
         readonly RectTransform bubbleLayer;
         float noticeLeft, helpLeft, cardLeft, cardTime;
+        readonly RectTransform wayPanel, wayArrow, wayHand;
+        readonly Image wayHandImage;
+        readonly Text wayName, wayFar;
+        float wayShown;
         public event Action<int> Answered;
         public bool Talking => talkPanel.gameObject.activeSelf;
         public bool Covered => cardLeft > .6f;
@@ -38,6 +42,21 @@ namespace Chicago
             var root = play = UiKit.Node(Canvas.transform, "Play").Fill();
             bubbleLayer = UiKit.Node(root, "Overheard").Fill();
             minimap = new Minimap(root, city);
+
+            // U005: the way to go - a hand over the little map, and a faint one that goes round Danny
+            wayHandImage = UiKit.Picture(root, MapPlaces.Icon("arrow"), Vector2.one * 34f);
+            wayHand = wayHandImage.rectTransform;
+            wayHand.anchorMin = wayHand.anchorMax = Vector2.zero;
+            wayHand.gameObject.SetActive(false);
+            wayPanel = UiKit.Box(root, UiKit.Fade(UiKit.Hex("17130f"), .82f)).At(Vector2.zero, new Vector2(18, -224), new Vector2(200, 46)).rectTransform;
+            wayArrow = UiKit.Picture(wayPanel, MapPlaces.Icon("arrow"), Vector2.one * 38f).rectTransform;
+            wayArrow.anchorMin = wayArrow.anchorMax = new Vector2(0, .5f);
+            wayArrow.anchoredPosition = new Vector2(24, 0);
+            wayName = UiKit.Label(wayPanel, "", 15, UiKit.Cream).At(new Vector2(0, 1), new Vector2(48, 4), new Vector2(148, 20));
+            wayName.horizontalOverflow = HorizontalWrapMode.Wrap;
+            wayName.verticalOverflow = VerticalWrapMode.Truncate;
+            wayFar = UiKit.Label(wayPanel, "", 14, UiKit.Copper).At(new Vector2(0, 1), new Vector2(48, 23), new Vector2(148, 18));
+            wayPanel.gameObject.SetActive(false);
 
             top = UiKit.Panel(root, "Place", -2).At(new Vector2(0, 1), new Vector2(18, 16));
             district = UiKit.Label(top, "", 13, UiKit.Copper);
@@ -109,11 +128,11 @@ namespace Chicago
         }
 
         static void Set(Text t, string s) { if (t.text != s) t.text = s; }
-        readonly int?[] shown = new int?[4];
+        readonly int?[] shown = new int?[5];
         bool Changed(int what, int now) { if (shown[what] == now) return false; shown[what] = now; return true; }
         static void Show(Component c, bool on) { if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
 
-        public void Refresh(DistrictData here, Player player, Rackets rackets, GameClock time, string where, string promptText, Vector2 mouse, CityCamera camera, float dt)
+        public void Refresh(DistrictData here, Player player, Rackets rackets, GameClock time, string where, string promptText, Vector2 mouse, CityCamera camera, Guide guide, Vector2? door, float dt)
         {
             if (here != quarter) { quarter = here; district.text = here.name.ToUpperInvariant(); }
             Set(place, where);
@@ -144,9 +163,37 @@ namespace Chicago
             if (aiming) crosshairImage.color = !player.OnFoot && player.AimBlocked ? new Color(1f, .35f, .3f, .55f) : Color.white;
             crosshair.anchoredPosition = mouse / Canvas.scaleFactor;
             float ratio = player.Car != null ? player.Car.Speed / player.Car.Type.@params.max_speed : 0;
-            minimap.Update(player.DrawnPos, player.Car?.DrawnHeading ?? player.Danny.Facing, ratio, dt);
+            minimap.Update(player.DrawnPos, player.Car?.DrawnHeading ?? player.Danny.Facing, ratio, guide.Chosen, dt);
+            Way(guide, door, player, camera, dt);
             Overheard(camera, dt);
             Card(dt);
+        }
+
+        /// <summary>Which way, and how far. Indoors both hands point to the door (<paramref name="door"/>).</summary>
+        void Way(Guide guide, Vector2? door, Player player, CityCamera camera, float dt)
+        {
+            var t = guide.Now;
+            bool on = t != null && guide.Way.Count > 0;
+            Show(wayPanel, on);
+            Vector2 at = player.DrawnPos, d = on ? (door ?? guide.Next) - at : Vector2.zero;
+            // near the place itself, in a talk or a fight the faint hand stays out of the way
+            bool needed = on && !Talking && !player.GunOut && !player.Danny.Down && d.sqrMagnitude > 110f * 110f;
+            wayShown = Mathf.MoveTowards(wayShown, needed ? 1f : 0f, dt * 4f);
+            Show(wayHand, wayShown > .01f);
+            if (!on) return;
+            var turn = Quaternion.Euler(0, 0, Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg - 90f);
+            wayArrow.localRotation = turn;
+            int yards = Mathf.RoundToInt(guide.Distance / 120f);
+            if (Changed(4, HashCode.Combine(t, yards, door != null)))
+            {
+                Set(wayName, t.Name == "" ? "Your case" : t.Name);
+                Set(wayFar, door != null ? "out by the door" : Guide.Words(guide.Distance));
+            }
+            if (wayShown <= .01f) return;
+            Vector2 from = camera.Camera.WorldToScreenPoint(Map.ToUnity(at, 0));
+            wayHand.anchoredPosition = from / Canvas.scaleFactor + new Vector2(d.x, -d.y).normalized * (player.OnFoot ? 74f : 118f);
+            wayHand.localRotation = turn;
+            wayHandImage.color = new Color(1, 1, 1, .72f * wayShown);
         }
 
         /// <summary>U003: how the police stand (nothing, looking, after him, armed), and the objective Danny follows.</summary>

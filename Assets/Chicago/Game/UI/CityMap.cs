@@ -1,169 +1,219 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Chicago
 {
-    /// <summary>The whole city on one sheet (M): drag to look round, the wheel to come closer. Time stands still meanwhile.</summary>
+    /// <summary>
+    /// The whole city on one sheet (M), since U005 a printed street atlas (Tools/map/atlas.py draws it from the city's own
+    /// layout). Drag to look round, the wheel to come closer, a click on a badge or in the index to be shown the way there.
+    /// Time stands still meanwhile. Nothing is laid out again unless the sheet is moved or something is picked.
+    /// </summary>
     public class CityMap
     {
-        const float Margin = 34f, KeyWidth = 236f, Closest = 2.4f, Step = 1.2f;
+        public const float SheetMargin = 300f, PlaceSize = 42f, JobSize = 46f, DannySize = 44f, CarSize = 52f;
+        const float Margin = 22f, KeyWidth = 292f, Closest = 2f, Step = 1.2f, ClickSlack = 5f;
 
-        /// <summary>Flat shapes in map space, laid on the sheet at the scale of the moment.</summary>
-        class Sheet : MaskableGraphic
+        class Badge
         {
-            public Action<Sheet> Paint;
-            public Func<Vector2, Vector2> Place;
-            VertexHelper mesh;
-
-            protected override void OnPopulateMesh(VertexHelper vh) { vh.Clear(); mesh = vh; Paint?.Invoke(this); }
-
-            public void Fill(Rect map, Color32 c, float inset = 0)
-            {
-                Vector2 a = Place(map.min) + new Vector2(inset, -inset), b = Place(map.max) + new Vector2(-inset, inset);
-                Rect r = rectTransform.rect;
-                a = new Vector2(Mathf.Max(a.x, r.xMin), Mathf.Min(a.y, r.yMax));
-                b = new Vector2(Mathf.Min(b.x, r.xMax), Mathf.Max(b.y, r.yMin));
-                if (b.x > a.x && a.y > b.y) Quad(a, new Vector2(b.x, a.y), b, new Vector2(a.x, b.y), c);
-            }
-
-            void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32 color)
-            {
-                int n = mesh.currentVertCount;
-                mesh.AddVert(a, color, Vector4.zero);
-                mesh.AddVert(b, color, Vector4.zero);
-                mesh.AddVert(c, color, Vector4.zero);
-                mesh.AddVert(d, color, Vector4.zero);
-                mesh.AddTriangle(n, n + 1, n + 2);
-                mesh.AddTriangle(n, n + 2, n + 3);
-            }
-
-            public void Line(Vector2 from, Vector2 to, float width, Color32 c, bool dashed = false)
-            {
-                Vector2 a = Place(from), b = Place(to), along = (b - a).normalized, side = new Vector2(-along.y, along.x) * width * .5f;
-                float length = (b - a).magnitude;
-                Rect r = Map.Grow(rectTransform.rect, 20f);
-                for (float t = 0; t < length; t += dashed ? 15f : length)
-                {
-                    Vector2 p = a + along * t, q = a + along * Mathf.Min(length, t + (dashed ? 9f : length));
-                    if (!dashed || r.Contains(p)) Quad(p - side, q - side, q + side, p + side, c);
-                }
-            }
-
-            public void Dot(Vector2 at, float radius, Color32 c)
-            {
-                Vector2 p = Place(at);
-                if (!rectTransform.rect.Contains(p)) return;
-                int n = mesh.currentVertCount;
-                for (int k = 0; k < 8; k++) mesh.AddVert(p + radius * new Vector2(Mathf.Cos(k * Mathf.PI / 4), Mathf.Sin(k * Mathf.PI / 4)), c, Vector4.zero);
-                for (int k = 1; k < 7; k++) mesh.AddTriangle(n, n + k, n + k + 1);
-            }
+            public MapPlace Place;
+            public RectTransform Pin;
+            public Text Name;
+            public Vector2 Aside, At;   // moved aside from its neighbours; where it was last put
+            public bool Job, Seen;
         }
 
-        class Badge { public Vector2 Pos; public RectTransform Icon; public Text Name; public int Building; }
-
-        static readonly Color Landmark = UiKit.Hex("e8d6b0"), Street = UiKit.Hex("3a2a1a");
+        static readonly Color InkBrown = UiKit.Hex("3b2a19"), Paper = UiKit.Hex("efe5cb"), Red = UiKit.Hex("a5301f"), Faded = UiKit.Hex("6b5638"), DoorOpen = UiKit.Hex("e0a02c");
         static readonly HashSet<string> Unnamed = new() { "Railroad embankment", "Bridge tender", "Tannery stack", "St. Brendan's tower" };
 
         readonly City city;
         readonly DistrictData data;
         readonly Rooms rooms;
-        readonly RectTransform root, frame, danny, car;
-        readonly Sheet sheet;
+        readonly Guide guide;
+        readonly Rect whole;
+        readonly RectTransform root, frame, sheet, names, pins, danny, car, flag, goal, halo, tag;
+        readonly MapInk ink;
+        readonly Text tagText;
+        Text going, goingFar;
+        Button clear;
         readonly List<Badge> badges = new();
-        readonly HashSet<int> marked = new();
         readonly List<Text> labels = new();
+        readonly HashSet<int> marked = new();
+        readonly Dictionary<string, Text> index = new();
         int used;
-        Vector2 centre, home, held;
-        float scale = 6f, minute;
-        bool dragging;
-        public bool Open => root.gameObject.activeSelf;
-        /// <summary>U003: the casebook's followed objective, marked on the sheet.</summary>
-        RectTransform goal;
-        Text goalName;
+        Vector2 centre, home, held, pressed, carAt;
+        float scale = 6f, minute, spreadFor = -1f;
+        bool dragging, moved, wasRight;
+        Badge hover;
         Vector2? goalAt;
-        public void Track(Vector2? at, string name) { goalAt = at; goalName.text = name ?? ""; }
-        public float Scale => scale;
 
-        public CityMap(Transform parent, City city, Rooms rooms)
+        public bool Open => root.gameObject.activeSelf;
+        public float Scale => scale;
+        public Vector2 Centre => centre;
+        public int Badges => badges.Count;
+        /// <summary>The scale at which the whole sheet is seen.</summary>
+        public float Farthest => Mathf.Max(whole.width / Mathf.Max(1, frame.rect.width - 10f), whole.height / Mathf.Max(1, frame.rect.height - 10f));
+
+        public CityMap(Transform parent, City city, Rooms rooms, Guide guide)
         {
             this.city = city;
             this.rooms = rooms;
+            this.guide = guide;
             data = city.All;
-            var canvas = UiKit.Canvas(parent, "City map", 50, false);
+            whole = Map.Grow(data.bounds, SheetMargin);
+            var canvas = UiKit.Canvas(parent, "City map", 50, true);
             root = UiKit.Node(canvas.transform, "Map").Fill();
-            UiKit.Box(root, UiKit.Fade(UiKit.Hex("1b1611"), .96f)).Fill();
-            frame = UiKit.Box(root, UiKit.Hex("17130f")).rectTransform;
+            UiKit.Box(root, UiKit.Hex("1d140d")).Fill();
+            frame = UiKit.Box(root, UiKit.Hex("2a1c11")).rectTransform;
             frame.anchorMin = Vector2.zero;
             frame.anchorMax = Vector2.one;
             frame.offsetMin = new Vector2(Margin, Margin);
             frame.offsetMax = new Vector2(-2 * Margin - KeyWidth, -Margin);
             frame.gameObject.AddComponent<RectMask2D>().padding = Vector4.one * 5f;   // the rim's line stands this far in
-            sheet = UiKit.Node(frame, "Streets").gameObject.AddComponent<Sheet>().Fill();
-            sheet.raycastTarget = false;
-            sheet.Place = Place;
-            sheet.Paint = Paint;
-            foreach (var r in data.interiors)
+
+            sheet = UiKit.Node(frame, "Atlas");
+            sheet.sizeDelta = whole.size;
+            for (int j = 0; j < 3; j++)
+                for (int i = 0; i < 3; i++)
+                    Lay("map/atlas_" + j + i, new Rect(i / 3f, (2 - j) / 3f, 1 / 3f, 1 / 3f), new Rect(0, 0, 1, 1));
+            Lay("map/paper", new Rect(0, 0, 1, 1), new Rect(0, 0, whole.width / 3400f, whole.height / 3400f));
+            Lay("map/creases", new Rect(0, 0, 1, 1), new Rect(0, 0, 1, 1));
+
+            names = UiKit.Node(frame, "Names").Fill();
+            ink = UiKit.Node(frame, "Ink").gameObject.AddComponent<MapInk>().Fill();
+            ink.raycastTarget = false;
+            ink.Paint = Paint;
+            pins = UiKit.Node(frame, "Badges").Fill();
+            halo = UiKit.Picture(pins, MapPlaces.Icon("chosen"), Vector2.one * (PlaceSize + 18f)).rectTransform;
+            foreach (var p in MapPlaces.Of(city))
             {
-                if (string.IsNullOrEmpty(r.marker) || r.doors.Length == 0) continue;
-                marked.Add(r.building);
-                var icon = UiKit.Picture(frame, r.marker, new Vector2(19.4f, 24f)).rectTransform;
-                icon.pivot = new Vector2(.5f, 0);
-                var name = UiKit.Label(frame, r.is_home ? "Your flat" : r.name, 12, Landmark, null, TextAnchor.UpperCenter);
-                UiKit.Outline(name);
-                badges.Add(new Badge { Pos = Room.Outside(r, r.doors[0], 0), Icon = icon, Name = name, Building = r.building });
+                Add(p, PlaceSize, false);
+                if (p.Building >= 0) marked.Add(p.Building);
             }
-            goal = UiKit.Picture(frame, "ui/work_tracked", new Vector2(26f, 26f)).rectTransform;
-            goalName = UiKit.Label(frame, "", 13, UiKit.Hex("ffd98a"), null, TextAnchor.UpperCenter);
-            UiKit.Outline(goalName);
-            car = UiKit.Box(frame, UiKit.Copper).rectTransform;
-            car.sizeDelta = new Vector2(14, 7);
-            danny = UiKit.Picture(frame, "ui/map_player", Vector2.one * 22f).rectTransform;
+            car = UiKit.Picture(pins, MapPlaces.Icon("motor"), Vector2.one * CarSize).rectTransform;
+            goal = UiKit.Picture(pins, MapPlaces.Icon("goal"), Vector2.one * PlaceSize).rectTransform;
+            flag = UiKit.Picture(pins, MapPlaces.Icon("flag"), Vector2.one * JobSize).rectTransform;
+            flag.pivot = new Vector2(.297f, .05f);   // the foot of its staff
+            danny = UiKit.Picture(pins, MapPlaces.Icon("danny"), Vector2.one * DannySize).rectTransform;
+            var back = UiKit.Box(frame, Paper);
+            back.gameObject.AddComponent<Outline>().effectColor = InkBrown;
+            tag = back.rectTransform;
+            tagText = UiKit.Label(tag, "", 16, InkBrown, UiKit.SerifBold, TextAnchor.MiddleCenter).Fill();
             UiKit.Rim(frame).Fill();
             Key();
             root.gameObject.SetActive(false);
         }
 
+        void Lay(string name, Rect part, Rect uv)
+        {
+            var r = UiKit.Node(sheet, name).gameObject.AddComponent<RawImage>();
+            r.texture = Art.Texture(name);
+            r.raycastTarget = false;
+            r.uvRect = uv;
+            r.rectTransform.anchorMin = part.min;
+            r.rectTransform.anchorMax = part.max;
+            r.rectTransform.offsetMin = r.rectTransform.offsetMax = Vector2.zero;
+        }
+
+        Badge Add(MapPlace p, float size, bool job)
+        {
+            var pin = UiKit.Picture(pins, MapPlaces.Icon(p.Icon), Vector2.one * size).rectTransform;
+            var name = UiKit.Label(names, p.Name, 14, InkBrown, UiKit.SerifBold, TextAnchor.MiddleCenter);
+            Halo(name);
+            name.rectTransform.sizeDelta = new Vector2(10, 10);
+            var b = new Badge { Place = p, Pin = pin, Name = name, Job = job };
+            badges.Add(b);
+            return b;
+        }
+
+        static void Halo(Text t)
+        {
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = UiKit.Fade(Paper, .92f);
+            o.effectDistance = new Vector2(1.6f, 1.6f);
+        }
+
+        /// <summary>A1 to H8, the squares printed along the edge.</summary>
+        public string Square(Vector2 p) =>
+            $"{"ABCDEFGH"[Mathf.Clamp((int)((p.x - data.bounds.xMin) / data.bounds.width * 8f), 0, 7)]}{Mathf.Clamp((int)((p.y - data.bounds.yMin) / data.bounds.height * 8f), 0, 7) + 1}";
+
+        // ------------------------------------------------------------------ the index beside the sheet
+
+        static ColorBlock Wash(float normal, float over, float down) => new()
+        {
+            normalColor = UiKit.Fade(Red, normal), highlightedColor = UiKit.Fade(Red, over), pressedColor = UiKit.Fade(Red, down), selectedColor = UiKit.Fade(Red, normal),
+            disabledColor = UiKit.Fade(Red, normal * .3f), colorMultiplier = 1, fadeDuration = .05f
+        };
+
         void Key()
         {
-            var key = UiKit.Node(root, "Key").At(new Vector2(1, 1), new Vector2(-Margin, Margin), new Vector2(KeyWidth, 650));
-            UiKit.Label(key, "THE CITY", 18, UiKit.Copper).At(new Vector2(0, 1), new Vector2(0, 2), new Vector2(KeyWidth, 24));
-            float row = Mathf.Clamp(440f / Mathf.Max(1, badges.Count), 19f, 27f), y = 34f;
-            foreach (var b in badges)
-            {
-                var r = data.interiors[Array.FindIndex(data.interiors, i => !string.IsNullOrEmpty(i.marker) && i.building == b.Building && i.doors.Length > 0)];
-                UiKit.Picture(key, r.marker, new Vector2(row * .75f, row * .93f)).At(new Vector2(0, 1), new Vector2(2, y));
-                UiKit.Label(key, b.Name.text, 14, UiKit.Cream).At(new Vector2(0, 1), new Vector2(32, y), new Vector2(200, row));
-                y += row;
-            }
-            y += 8f;
-            UiKit.Picture(key, "ui/map_player", Vector2.one * 18f).At(new Vector2(0, 1), new Vector2(3, y + 1));
-            Line("You");
-            UiKit.Box(key, UiKit.Copper).At(new Vector2(0, 1), new Vector2(5, y + 7), new Vector2(14, 7));
-            Line("Your car");
-            UiKit.Box(key, UiKit.Copper).At(new Vector2(0, 1), new Vector2(1, y + 9), new Vector2(9, 2));
-            UiKit.Box(key, UiKit.Copper).At(new Vector2(0, 1), new Vector2(15, y + 9), new Vector2(9, 2));
-            Line("District border");
-            UiKit.Box(key, UiKit.Hex("ffd98a")).At(new Vector2(0, 1), new Vector2(9, y + 8), new Vector2(6, 6));
-            Line("A door open now");
-            y += 10f;
-            foreach (var hint in new[] { "Drag   look round", "Wheel   closer / farther", "R   back to you", "M or Esc   close" })
-            {
-                UiKit.Label(key, hint, 13, UiKit.Dim).At(new Vector2(0, 1), new Vector2(0, y), new Vector2(KeyWidth, 20));
-                y += 19f;
-            }
+            var key = UiKit.Box(root, Paper).rectTransform;
+            key.anchorMin = new Vector2(1, 0);
+            key.anchorMax = Vector2.one;
+            key.offsetMin = new Vector2(-Margin - KeyWidth, Margin);
+            key.offsetMax = new Vector2(-Margin, -Margin);
+            UiKit.Box(UiKit.Box(key, UiKit.Fade(InkBrown, .75f)).Fill(5f).transform, Paper).Fill(1.5f);
 
-            void Line(string words)
+            const float left = 16f, wide = KeyWidth - 2 * left;
+            UiKit.Label(key, "INDEX OF PLACES", 18, Red, UiKit.SerifBold, TextAnchor.MiddleCenter).At(new Vector2(0, 1), new Vector2(left, 12), new Vector2(wide, 24));
+            float y = 40f;
+            foreach (var b in badges.Where(b => b.Place.Listed).OrderBy(b => Order(b.Place.Icon)).ThenBy(b => b.Place.Name))
             {
-                UiKit.Label(key, words, 14, UiKit.Cream).At(new Vector2(0, 1), new Vector2(32, y), new Vector2(200, 20));
-                y += 22f;
+                var place = b.Place;
+                var row = UiKit.Node(key, place.Id).At(new Vector2(0, 1), new Vector2(left - 4, y), new Vector2(wide + 8, 21)).gameObject.AddComponent<Image>();
+                var button = row.gameObject.AddComponent<Button>();
+                button.targetGraphic = row;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                button.colors = Wash(0, .16f, .3f);
+                button.onClick.AddListener(() => { Pick(b); if (guide.Chosen != null) { centre = place.Pos; Refresh(); } });
+                UiKit.Picture(row.transform, MapPlaces.Icon(place.Icon), Vector2.one * 22f).At(new Vector2(0, .5f), new Vector2(3, 0));
+                index[place.Id] = UiKit.Label(row.transform, place.Name, 15, InkBrown, UiKit.Serif).At(new Vector2(0, .5f), new Vector2(32, 0), new Vector2(wide - 70, 20));
+                UiKit.Label(row.transform, Square(place.Pos), 14, Faded, UiKit.SerifBold, TextAnchor.MiddleRight).At(new Vector2(1, .5f), new Vector2(-5, 0), new Vector2(30, 20));
+                y += 21f;
+            }
+            y += 5f;
+            UiKit.Box(key, UiKit.Fade(InkBrown, .6f)).At(new Vector2(0, 1), new Vector2(left, y), new Vector2(wide, 1.5f));
+            y += 5f;
+            var signs = new[] { ("danny", "You"), ("goal", "Where you're going"), ("motor", "Your car"), ("flag", "Case you follow"), ("job", "Work in hand"), ("offer", "Word of work"), ("police", "Police post") };
+            float second = left + wide * .44f;
+            for (int i = 0; i < signs.Length; i++)
+            {
+                float x = i % 2 == 0 ? left : second, at = y + i / 2 * 23f;
+                UiKit.Picture(key, MapPlaces.Icon(signs[i].Item1), Vector2.one * 22f).At(new Vector2(0, 1), new Vector2(x, at));
+                UiKit.Label(key, signs[i].Item2, 14, InkBrown, UiKit.Serif).At(new Vector2(0, 1), new Vector2(x + 27, at), new Vector2(120, 22));
+            }
+            y += 3 * 23f;
+            UiKit.Box(key, InkBrown).At(new Vector2(0, 1), new Vector2(second + 5, y + 5), new Vector2(12, 12));
+            UiKit.Box(key, DoorOpen).At(new Vector2(0, 1), new Vector2(second + 7, y + 7), new Vector2(8, 8));
+            UiKit.Label(key, "Door open now", 14, InkBrown, UiKit.Serif).At(new Vector2(0, 1), new Vector2(second + 27, y), new Vector2(120, 22));
+
+            // from the bottom up: the keys, the buttons, where he is going
+            UiKit.Label(key, "Drag  look round     Wheel  closer, farther\nClick  go to a place     Right click  to a spot", 12, Faded, UiKit.Serif, TextAnchor.MiddleCenter).At(Vector2.zero, new Vector2(left, -9), new Vector2(wide, 30));
+            float third = wide / 3f;
+            Small("R  You", 0, Recentre);
+            Small("C  City", 1, ShowCity);
+            clear = Small("X  Clear", 2, ClearGoal);
+            goingFar = UiKit.Label(key, "", 14, Faded, UiKit.Serif, TextAnchor.MiddleCenter).At(Vector2.zero, new Vector2(left, -68), new Vector2(wide, 18));
+            going = UiKit.Label(key, "", 17, Red, UiKit.SerifBold, TextAnchor.MiddleCenter).At(Vector2.zero, new Vector2(left, -86), new Vector2(wide, 20));
+
+            Button Small(string words, int n, Action act)
+            {
+                var b = UiKit.Button(key, words, 15, act, UiKit.SerifBold, Red, TextAnchor.MiddleCenter).At(Vector2.zero, new Vector2(left + n * third, -41), new Vector2(third - 4, 24));
+                b.navigation = new Navigation { mode = Navigation.Mode.None };
+                b.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(2, 2, 1, 1);
+                b.colors = Wash(.10f, .24f, .4f);
+                return b;
             }
         }
 
+        static int Order(string icon) => icon switch { "home" => 0, "bar" => 1, "doctor" => 2, "contact" => 4, "civic" => 5, "union" => 5, "freight" => 5, _ => 3 };
+
         // ------------------------------------------------------------------ open, moved and shut
 
-        public void Show(Vector2 at, float heading, Car mine, float minute)
+        /// <param name="jobs">The cases; those with somewhere to go are marked.</param>
+        public void Show(Vector2 at, float heading, Car mine, float minute, IReadOnlyList<CaseEntry> jobs, string followed)
         {
             this.minute = minute;
             root.gameObject.SetActive(true);
@@ -171,38 +221,61 @@ namespace Chicago
             centre = home = at;
             var d = city.At(at).play_area;
             scale = Mathf.Clamp(Mathf.Max(d.width / frame.rect.width, d.height / frame.rect.height) * .8f, Closest, Farthest);
-            danny.localRotation = Quaternion.Euler(0, 0, -heading * Mathf.Rad2Deg);
+            danny.localRotation = Quaternion.Euler(0, 0, -heading * Mathf.Rad2Deg - 90f);
             car.gameObject.SetActive(mine != null);
             if (mine != null)
             {
                 car.localRotation = Quaternion.Euler(0, 0, -mine.Heading * Mathf.Rad2Deg);
                 carAt = mine.Pos;
             }
-            dragging = false;
+            foreach (var b in badges)
+                if (b.Job) { UnityEngine.Object.Destroy(b.Pin.gameObject); UnityEngine.Object.Destroy(b.Name.gameObject); }
+            badges.RemoveAll(b => b.Job);
+            goalAt = null;
+            foreach (var c in jobs)
+            {
+                if (!c.Open || c.Where == null) continue;
+                if (c.Id == followed) { goalAt = c.Where; continue; }
+                var b = Add(new MapPlace { Id = "case:" + c.Id, Name = c.Title, Icon = c.State == CaseEntry.States.Active && c.Sure ? "job" : "offer", Pos = c.Where.Value }, JobSize, true);
+                b.Pin.SetSiblingIndex(car.GetSiblingIndex());
+            }
+            dragging = moved = false;
+            hover = null;
+            spreadFor = -1f;
+            guide.Plan(home);
             Refresh();
         }
 
-        Vector2 carAt;
-
         public void Hide() => root.gameObject.SetActive(false);
 
-        float Farthest => Mathf.Max(data.bounds.width / Mathf.Max(1, frame.rect.width), data.bounds.height / Mathf.Max(1, frame.rect.height)) * 1.05f;
-
         /// <param name="mouse">Where it points, in screen pixels.</param>
-        public void Update(Vector2 mouse, bool down, float wheel, bool back)
+        public void Update(Vector2 mouse, bool down, bool right, float wheel)
         {
             RectTransformUtility.ScreenPointToLocalPointInRectangle(frame, mouse, null, out var at);
             at -= frame.rect.center;
             bool over = Mathf.Abs(at.x) < frame.rect.width * .5f && Mathf.Abs(at.y) < frame.rect.height * .5f;
-            if (back) { centre = home; Refresh(); }
             if (wheel != 0 && over) Zoom(wheel > 0 ? 1f / Step : Step, at);
             if (down && (dragging || over))
             {
-                if (dragging && at != held) Pan(at - held);
+                if (!dragging) { pressed = at; moved = false; }
+                else if (moved || (at - pressed).magnitude > ClickSlack)
+                {
+                    // a hand that shakes is still a click; a drag moves the sheet from where it was taken hold of
+                    Pan(at - (moved ? held : pressed));
+                    moved = true;
+                }
                 dragging = true;
             }
-            else dragging = false;
+            else
+            {
+                if (dragging && !moved && over && Under(at) is { } b) Pick(b);
+                dragging = false;
+            }
+            if (right && !wasRight && over) Mark(centre + new Vector2(at.x, -at.y) * scale);
+            wasRight = right;
             held = at;
+            var now = over && !(dragging && moved) ? Under(at) : null;
+            if (now != hover) { hover = now; Refresh(); }
         }
 
         /// <summary>Closer (below 1) or farther, keeping what lies under this point of the sheet where it is.</summary>
@@ -215,133 +288,327 @@ namespace Chicago
         }
 
         public void Pan(Vector2 by) { centre -= new Vector2(by.x, -by.y) * scale; Refresh(); }
+        public void Recentre() { centre = home; scale = Mathf.Min(scale, 9f); Refresh(); }
+        public void ShowCity() { scale = Farthest; Refresh(); }
+        public void ClearGoal() { guide.Clear(); guide.Plan(home); Refresh(); }
+
+        // ------------------------------------------------------------------ picking where to go
+
+        Badge Under(Vector2 at)
+        {
+            Badge best = null;
+            float bestD = PlaceSize * .55f;
+            foreach (var b in badges)
+            {
+                if (!b.Seen) continue;
+                float d = (b.At - at).magnitude;
+                if (d < bestD) { bestD = d; best = b; }
+            }
+            return best;
+        }
+
+        /// <summary>Where on the screen a place's badge lies (pixels), or null when it is off the sheet.</summary>
+        public Vector2? OnScreen(string id)
+        {
+            var b = badges.Find(x => x.Place.Id == id);
+            return b == null || !b.Seen ? null : RectTransformUtility.WorldToScreenPoint(null, b.Pin.position);
+        }
+
+        /// <summary>How near the two nearest badges lie, and whether every badge seen is wholly inside the frame (ui px).</summary>
+        public (float nearest, bool inside) Crowding()
+        {
+            float nearest = float.MaxValue, w = frame.rect.width * .5f - PlaceSize * .5f, h = frame.rect.height * .5f - PlaceSize * .5f;
+            bool inside = true;
+            var seen = badges.Where(b => b.Seen).ToList();
+            for (int i = 0; i < seen.Count; i++)
+            {
+                inside &= Mathf.Abs(seen[i].At.x) <= w && Mathf.Abs(seen[i].At.y) <= h;
+                for (int j = i + 1; j < seen.Count; j++) nearest = Mathf.Min(nearest, (seen[i].At - seen[j].At).magnitude);
+            }
+            return (nearest, inside);
+        }
+
+        /// <summary>Picked, a place is where he is going; picked again, it is let go.</summary>
+        void Pick(Badge b)
+        {
+            if (guide.Chosen?.Id == b.Place.Id) guide.Clear();
+            else guide.Choose(b.Place.Id, b.Place.Name, b.Place.Pos);
+            guide.Plan(home);
+            Refresh();
+        }
+
+        /// <summary>A cross anywhere on the sheet: on the nearest street to it.</summary>
+        public void Mark(Vector2 p)
+        {
+            StreetData best = null;
+            float bestD = float.MaxValue;
+            Vector2 at = p;
+            foreach (var s in data.streets)
+            {
+                Rect r = Map.Grow(s.rect, -20f);
+                Vector2 q = new(Mathf.Clamp(p.x, r.xMin, r.xMax), Mathf.Clamp(p.y, r.yMin, r.yMax));
+                float d = (q - p).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = s; at = q; }
+            }
+            if (best == null || bestD > 900f * 900f) return;
+            guide.Choose("spot", best.name, at);
+            guide.Plan(home);
+            Refresh();
+        }
 
         // ------------------------------------------------------------------ the sheet
 
-        Vector2 Place(Vector2 p) => new Vector2((p.x - centre.x) / scale, (centre.y - p.y) / scale) + frame.rect.center - frame.rect.min + sheet.rectTransform.rect.min;
-        /// <summary>The same for a shape pinned to the middle of the sheet.</summary>
+        /// <summary>A place on the sheet, from the middle of the frame.</summary>
         Vector2 Pin(Vector2 p) => new((p.x - centre.x) / scale, (centre.y - p.y) / scale);
         bool Seen(Vector2 pin, float margin = 0) => Mathf.Abs(pin.x) < frame.rect.width * .5f + margin && Mathf.Abs(pin.y) < frame.rect.height * .5f + margin;
-
-        static readonly Color32 Water = UiKit.Hex("26404e"), Block = UiKit.Hex("6a5b45"), Lot = UiKit.Hex("594c3a"), Park = UiKit.Hex("4f5a3c"), Road = UiKit.Hex("cdbb92"),
-            Alley = UiKit.Hex("a08a62"), Edge = UiKit.Hex("1d1712"), House = UiKit.Hex("33291f"), Steel = UiKit.Hex("6b6e74"), Marked = UiKit.Hex("6a3a24"),
-            Border = UiKit.Fade(UiKit.Copper, .55f), Door = UiKit.Hex("ffd98a"), El = UiKit.Fade(UiKit.Hex("17130f"), .75f);
-
-        void Paint(Sheet s)
+        Vector2 Inside(Vector2 pin, float by)
         {
-            foreach (var r in data.water) s.Fill(r, Water);
-            foreach (var r in data.blocks) s.Fill(r, Block);
-            foreach (var l in data.lots) s.Fill(l.rect, l.kind == "grass" ? Park : Lot);
-            foreach (var r in data.streets) s.Fill(r.rect, Road);
-            foreach (var a in data.alleys) s.Fill(a.rect, Alley);
-            for (int i = 0; i < data.buildings.Length; i++)
-            {
-                var b = data.buildings[i];
-                s.Fill(b.rect, Edge);
-                s.Fill(b.rect, b.facade == "steel" ? Steel : marked.Contains(i) ? Marked : House, .8f);
-            }
-            if (data.el_line is { Length: 2 }) s.Line(data.el_line[0], data.el_line[1], Mathf.Max(2f, 60f / scale), El);
-            foreach (var d in city.Districts)
-            {
-                Rect r = d.play_area;
-                s.Line(new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), 2f, Border, true);
-                s.Line(new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), 2f, Border, true);
-                s.Line(new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax), 2f, Border, true);
-                s.Line(new Vector2(r.xMin, r.yMax), new Vector2(r.xMin, r.yMin), 2f, Border, true);
-            }
-            if (scale >= 9f) return;
-            foreach (var r in rooms.Places) if (r.Record != null && r.Opens(minute)) s.Dot(r.Record.entrance, 2.6f, Door);
+            float w = frame.rect.width * .5f - by - 7f, h = frame.rect.height * .5f - by - 7f;
+            return new Vector2(Mathf.Clamp(pin.x, -w, w), Mathf.Clamp(pin.y, -h, h));
         }
 
-        Text Word(string text, int size, Color color, Vector2 at, bool outlined, float turn = 0)
+        void Paint(MapInk s)
+        {
+            if (scale < 9f)
+                foreach (var r in rooms.Places)
+                {
+                    if (r.Record == null || !r.Opens(minute)) continue;
+                    Vector2 at = Pin(r.Record.entrance);
+                    if (!Seen(at)) continue;
+                    s.Dot(at, 4.6f, InkBrown);
+                    s.Dot(at, 3.2f, DoorOpen);
+                }
+            if (guide.Now != null && guide.Way.Count > 0)
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    Vector2 from = Pin(home);
+                    foreach (var w in guide.Way)
+                    {
+                        Vector2 to = Pin(w);
+                        if (pass == 0) s.Line(from, to, 8f, UiKit.Fade(Paper, .85f));
+                        else s.Line(from, to, 4.5f, Red, 12f, 7f);
+                        from = to;
+                    }
+                }
+            foreach (var b in badges)
+            {
+                if (!b.Seen) continue;
+                Vector2 at = Pin(b.Place.Pos);
+                if ((b.At - at).magnitude < 12f) continue;
+                s.Line(at, b.At, 2f, InkBrown);
+                s.Dot(at, 3.5f, InkBrown);
+            }
+        }
+
+        void Word(string text, int size, Color color, Vector2 at, float turn = 0, Font font = null)
         {
             if (used == labels.Count)
             {
-                var made = UiKit.Label(frame, "", size, color, null, TextAnchor.MiddleCenter);
-                made.gameObject.AddComponent<Outline>().effectColor = new Color(.06f, .05f, .04f, .9f);
-                made.rectTransform.SetSiblingIndex(1);
+                var made = UiKit.Label(names, "", size, color, UiKit.SerifBold, TextAnchor.MiddleCenter);
+                Halo(made);
                 made.rectTransform.sizeDelta = new Vector2(10, 10);
                 labels.Add(made);
             }
             var t = labels[used++];
-            t.gameObject.SetActive(true);
+            if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
             t.text = text;
+            t.font = font != null ? font : UiKit.SerifBold;
             t.fontSize = size;
             t.color = color;
-            t.GetComponent<Outline>().enabled = outlined;
             t.rectTransform.anchoredPosition = at;
             t.rectTransform.localRotation = Quaternion.Euler(0, 0, turn);
-            return t;
         }
 
-        /// <summary>The sheet shows no more emptiness than it must.</summary>
-        float Keep(float at, float from, float to, float length)
+        /// <summary>The sheet shows no more of the table than it must.</summary>
+        static float Keep(float at, float from, float to, float length) => to - from <= length ? (from + to) * .5f : Mathf.Clamp(at, from + length * .5f, to - length * .5f);
+
+        /// <summary>Badges that would lie on one another move apart, each as little as it can; a thread leads back to the door.</summary>
+        void Spread()
         {
-            float half = length * scale * .5f - 60f * scale;
-            return to - from <= 2 * half ? (from + to) * .5f : Mathf.Clamp(at, from + half, to - half);
+            if (spreadFor == scale) return;
+            spreadFor = scale;
+            foreach (var b in badges) b.Aside = Vector2.zero;
+            const float apart = PlaceSize + 2f;
+            for (int turn = 0; turn < 120; turn++)
+            {
+                bool any = false;
+                for (int i = 0; i < badges.Count; i++)
+                    for (int j = i + 1; j < badges.Count; j++)
+                    {
+                        Badge a = badges[i], b = badges[j];
+                        Vector2 d = new Vector2(b.Place.Pos.x - a.Place.Pos.x, a.Place.Pos.y - b.Place.Pos.y) / scale + b.Aside - a.Aside;
+                        float m = d.magnitude;
+                        if (m >= apart) continue;
+                        any = true;
+                        if (m < .5f) { float t = i * 2.4f + j; d = new Vector2(Mathf.Cos(t), Mathf.Sin(t)); m = 1f; }
+                        Vector2 push = d / m * ((apart - m) * .5f + .2f);
+                        a.Aside -= push;
+                        b.Aside += push;
+                    }
+                if (!any) break;
+            }
         }
 
-        void Refresh()
+        public void Refresh()
         {
-            centre.x = Keep(centre.x, data.bounds.xMin, data.bounds.xMax, frame.rect.width);
-            centre.y = Keep(centre.y, data.bounds.yMin, data.bounds.yMax, frame.rect.height);
-            sheet.SetVerticesDirty();
-            used = 0;
+            centre.x = Keep(centre.x, whole.xMin, whole.xMax, (frame.rect.width - 10f) * scale);
+            centre.y = Keep(centre.y, whole.yMin, whole.yMax, (frame.rect.height - 10f) * scale);
+            sheet.localScale = Vector3.one / scale;
+            sheet.anchoredPosition = Pin(whole.center);
+            Spread();
             float w = frame.rect.width * .5f, h = frame.rect.height * .5f;
-            if (scale < 9f)
-                foreach (var s in data.streets)
+
+            string chosen = guide.Chosen?.Id ?? "";
+            Badge picked = null;
+            foreach (var b in badges)
+            {
+                Vector2 at = Pin(b.Place.Pos);
+                b.Seen = Seen(at);
+                if (b.Pin.gameObject.activeSelf != b.Seen) b.Pin.gameObject.SetActive(b.Seen);
+                bool named = b.Seen && scale < 7.5f && b != hover && b.Place.Id != chosen;
+                if (b.Name.gameObject.activeSelf != named) b.Name.gameObject.SetActive(named);
+                if (!b.Seen) continue;
+                b.At = Inside(at + b.Aside, PlaceSize * .5f);
+                b.Pin.anchoredPosition = b.At;
+                b.Pin.localScale = Vector3.one * (b == hover || b.Place.Id == chosen ? 1.14f : 1f);
+                b.Name.rectTransform.anchoredPosition = b.At - new Vector2(0, PlaceSize * .5f + 10f);
+                if (b.Place.Id == chosen) picked = b;
+            }
+            Names();
+            halo.gameObject.SetActive(picked != null);
+            if (picked != null) halo.anchoredPosition = picked.At;
+            danny.anchoredPosition = Inside(Pin(home), DannySize * .5f);
+            car.anchoredPosition = Pin(carAt);
+            var t = guide.Chosen;
+            goal.gameObject.SetActive(t != null && picked == null);   // off the sheet's edge it waits at the rim, pointing the way
+            if (t != null) goal.anchoredPosition = Inside(Pin(new Vector2(t.X, t.Y)), PlaceSize * .5f);
+            flag.gameObject.SetActive(goalAt != null);
+            if (goalAt is { } g) flag.anchoredPosition = Inside(Pin(g), JobSize);
+
+            // one name on a paper tag: what the mouse is on, or else where he is going
+            var told = hover ?? picked;
+            string words = told != null ? told.Place.Name : t?.Name ?? "";
+            tag.gameObject.SetActive(words != "");
+            if (words != "")
+            {
+                Vector2 under = told?.At ?? goal.anchoredPosition;
+                tagText.text = words;
+                tagText.color = told != null && told.Place.Id != chosen ? InkBrown : Red;
+                tag.sizeDelta = new Vector2(tagText.preferredWidth + 18f, 24f);
+                float half = tag.sizeDelta.x * .5f + 8f;
+                tag.anchoredPosition = new Vector2(Mathf.Clamp(under.x, -w + half, w - half), under.y + (under.y - 54f < -h ? 42f : -42f));
+            }
+            foreach (var entry in index)
+            {
+                bool on = entry.Key == chosen;
+                entry.Value.color = on ? Red : InkBrown;
+                entry.Value.font = on ? UiKit.SerifBold : UiKit.Serif;
+            }
+            var now = guide.Now;
+            going.text = now == null ? "No destination" : now.Name == "" ? "The case you follow" : now.Name;
+            goingFar.text = now == null ? "pick a badge, or a line above" : $"{(guide.Chosen == null ? "your case, " : "")}square {Square(new Vector2(now.X, now.Y))}, {Guide.Words(guide.Distance)}";
+            UiKit.Enable(clear, guide.Chosen != null);
+            ink.SetVerticesDirty();
+        }
+
+        /// <summary>Where a ward's name may stand: over its rows of blocks, the middle one first, and a little to either side.</summary>
+        List<Vector2> WardRows(DistrictData d)
+        {
+            if (wardRows.TryGetValue(d.id, out var found)) return found;
+            Rect a = d.play_area;
+            var rows = data.streets.Where(s => s.rect.width > s.rect.height && s.rect.Overlaps(Map.Grow(a, 500f))).Select(s => s.rect).OrderBy(r => r.yMin).ToList();
+            found = new List<Vector2>();
+            for (int i = 0; i + 1 < rows.Count; i++)
+            {
+                float gap = rows[i + 1].yMin - rows[i].yMax, y = (rows[i + 1].yMin + rows[i].yMax) * .5f;
+                if (gap < 250f || y < a.yMin || y > a.yMax) continue;
+                foreach (float side in new[] { 0f, -.12f, .12f, -.22f, .22f, -.32f }) found.Add(new Vector2(a.center.x + side * a.width, y));
+            }
+            found = found.OrderBy(p => (p - a.center).sqrMagnitude).ToList();
+            found.Add(new Vector2(a.center.x, a.yMax - 60f));
+            return wardRows[d.id] = found;
+        }
+
+        readonly Dictionary<string, List<Vector2>> wardRows = new();
+        readonly List<Rect> taken = new();
+        static readonly float[] Along = { .5f, .3f, .7f, .15f, .85f };
+
+        bool Free(Rect r)
+        {
+            foreach (var t in taken) if (t.Overlaps(r)) return false;
+            return true;
+        }
+
+        static Rect Box(Vector2 at, float wide, float high) => new(at.x - wide * .5f, at.y - high * .5f, wide, high);
+
+        /// <summary>What the printer left to the game, so that it is sharp at every distance: streets, houses, wards. No name lies on another or under a badge.</summary>
+        void Names()
+        {
+            used = 0;
+            taken.Clear();
+            float w = frame.rect.width * .5f, h = frame.rect.height * .5f;
+            foreach (var b in badges)
+            {
+                if (!b.Seen) continue;
+                taken.Add(Box(b.At, PlaceSize, PlaceSize));
+                if (b.Name.gameObject.activeSelf) taken.Add(Box(b.Name.rectTransform.anchoredPosition, b.Place.Name.Length * 7.6f, 16f));
+            }
+            foreach (var d in city.Districts)
+            {
+                if (scale <= 5f) break;
+                // over the row of blocks nearest the middle of its ward that has room for it
+                string name = d.name.ToUpperInvariant();
+                int size = scale > 12f ? 20 : 28;
+                foreach (var ward in WardRows(d))
                 {
-                    bool flat = s.rect.width > s.rect.height;
-                    string name = CityView.Short(s.name).ToUpperInvariant();
-                    Vector2 a = Pin(s.rect.min), b = Pin(s.rect.max);
-                    if (b.x < -w || a.x > w || a.y < -h || b.y > h) continue;
-                    float half = name.Length * 3.6f + 8f;
-                    Vector2 at = flat ? new Vector2((Mathf.Max(a.x, -w) + Mathf.Min(b.x, w)) * .5f, (a.y + b.y) * .5f) : new Vector2((a.x + b.x) * .5f, (Mathf.Min(a.y, h) + Mathf.Max(b.y, -h)) * .5f);
-                    float room = flat ? Mathf.Min(b.x, w) - Mathf.Max(a.x, -w) : Mathf.Min(a.y, h) - Mathf.Max(b.y, -h);
-                    if (room > half * 2f && Seen(at)) Word(name, 11, Street, at, false, flat ? 0 : -90);
+                    Vector2 at = Pin(ward);
+                    Rect box = Box(at, name.Length * size * .76f, size);
+                    if (!Seen(at, -size) || !Free(box)) continue;
+                    taken.Add(box);
+                    Word(name, size, Red, at);
+                    break;
                 }
+            }
+            foreach (var s in data.streets)
+            {
+                bool flat = s.rect.width > s.rect.height;
+                Vector2 a = Pin(s.rect.min), b = Pin(s.rect.max);
+                if (b.x < -w || a.x > w || a.y < -h || b.y > h) continue;
+                string name = (scale < 12f ? s.name : CityView.Short(s.name)).ToUpperInvariant();
+                int size = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(s.rect.width, s.rect.height) / scale * .46f), 11, 20);
+                float length = name.Length * size * .74f + 10f;
+                float from = flat ? Mathf.Max(a.x, -w) : Mathf.Max(b.y, -h), to = flat ? Mathf.Min(b.x, w) : Mathf.Min(a.y, h);
+                if (to - from < length) continue;
+                foreach (float k in Along)
+                {
+                    float t = Mathf.Clamp(Mathf.Lerp(from, to, k), from + length * .5f, to - length * .5f);
+                    Vector2 at = flat ? new Vector2(t, (a.y + b.y) * .5f) : new Vector2((a.x + b.x) * .5f, t);
+                    Rect box = flat ? Box(at, length, size) : Box(at, size, length);
+                    if (!Seen(at, -10f) || !Free(box)) continue;
+                    taken.Add(box);
+                    Word(name, size, InkBrown, at, flat ? 0 : -90);
+                    break;
+                }
+            }
             if (scale < 4.2f)
                 for (int i = 0; i < data.buildings.Length; i++)
                 {
                     var b = data.buildings[i];
                     string words = !string.IsNullOrEmpty(b.label) ? b.label : b.name;
-                    if (string.IsNullOrEmpty(words) || marked.Contains(i) || b.rect.width > 2500f || b.rect.width / scale < words.Length * 5.4f) continue;
-                    Vector2 at = Pin(b.rect.center);
-                    if (Seen(at)) Word(words, 10, UiKit.Fade(UiKit.Cream, .7f), at, false);
+                    if (string.IsNullOrEmpty(words) || marked.Contains(i) || b.rect.width > 2500f || b.rect.width / scale < words.Length * 6.6f) continue;
+                    Small(words, Pin(b.rect.center));
                 }
-            else if (scale < 12f)
+            else if (scale < 11f)
                 foreach (var l in data.landmarks)
-                {
-                    Vector2 at = Pin(l.pos);
-                    if (!Unnamed.Contains(l.label) && Seen(at) && !badges.Exists(b => (b.Pos - l.pos).magnitude < 420f)) Word(l.label, 11, Landmark, at, true);
-                }
-            foreach (var d in city.Districts)
+                    if (!Unnamed.Contains(l.label) && !badges.Exists(b => (b.Place.Pos - l.pos).sqrMagnitude < 420f * 420f)) Small(l.label, Pin(l.pos));
+            for (int i = used; i < labels.Count; i++) if (labels[i].gameObject.activeSelf) labels[i].gameObject.SetActive(false);
+
+            void Small(string words, Vector2 at)
             {
-                Vector2 at = Pin(new Vector2(d.play_area.center.x, d.play_area.yMin)) - new Vector2(0, 14);
-                if (Seen(at)) Word(d.name.ToUpperInvariant(), scale < 10f ? 18 : 15, UiKit.Copper, at, true);
-            }
-            for (int i = used; i < labels.Count; i++) labels[i].gameObject.SetActive(false);
-            foreach (var b in badges)
-            {
-                Vector2 at = Pin(b.Pos);
-                bool seen = Seen(at, 20f);
-                b.Icon.gameObject.SetActive(seen);
-                b.Icon.anchoredPosition = at;
-                b.Name.gameObject.SetActive(seen && scale < 12f);
-                b.Name.rectTransform.anchoredPosition = at - new Vector2(0, 52);
-            }
-            danny.anchoredPosition = Pin(home);
-            car.anchoredPosition = Pin(carAt);
-            goal.gameObject.SetActive(goalAt != null);
-            goalName.gameObject.SetActive(goalAt != null);
-            if (goalAt is { } g)
-            {
-                // off the sheet's edge it waits at the rim, pointing the way
-                Vector2 at = Pin(g);
-                at = new Vector2(Mathf.Clamp(at.x, -w + 16f, w - 16f), Mathf.Clamp(at.y, -h + 16f, h - 16f));
-                goal.anchoredPosition = at;
-                goalName.rectTransform.anchoredPosition = at - new Vector2(0, 30);
-                goal.SetAsLastSibling();
+                Rect box = Box(at, words.Length * 6.8f, 14f);
+                if (!Seen(at) || !Free(box)) return;
+                taken.Add(box);
+                Word(words, 13, InkBrown, at, 0, UiKit.Serif);
             }
         }
     }

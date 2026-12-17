@@ -40,6 +40,8 @@ namespace Chicago
         /// <summary>U004: nights his wounds have waited for the Doc, and a hurried dressing (0 and false in older saves).</summary>
         public int Untreated;
         public bool Dressed;
+        /// <summary>U005: the place picked on the map (null in older saves, and when he is going nowhere).</summary>
+        public Guide.Target Destination;
 
         static string folder;
         public static string Folder { get => folder ?? Path.Combine(Application.persistentDataPath, "saves"); set => folder = value; }

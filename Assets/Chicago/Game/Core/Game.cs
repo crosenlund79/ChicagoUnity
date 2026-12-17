@@ -35,6 +35,8 @@ namespace Chicago
         /// <summary>Something else holds the controls (the smoke run).</summary>
         public bool Scripted;
         public CityMap Sheet { get; private set; }
+        /// <summary>U005: the way to the place picked on the map, or to the followed case.</summary>
+        public Guide Guide { get; private set; }
         /// <summary>The streets as they stand round Danny (the benchmark asks how they come and go).</summary>
         public CityView Streets => city;
 
@@ -113,7 +115,9 @@ namespace Chicago
 
             UiKit.Events(transform);
             hud = new Hud(transform, whole);
-            Sheet = new CityMap(transform, whole, Rooms);
+            Guide = new Guide(Crews.Roads);
+            Guide.Arrived += t => hud.Notice(t.Id == "spot" ? "This is the spot you marked." : $"Here it is: {t.Name}.");
+            Sheet = new CityMap(transform, whole, Rooms, Guide);
             signs = new Signposts(Rooms, data, transform);
             Talk = new Talk(hud, sounds, scape, Player, Clock) { Sleeps = Sleep };
             menus = new Menus(transform, this);
@@ -233,6 +237,7 @@ namespace Chicago
             Put(data.spawn, data.spawn_facing);
             Life.View = View.View;
             Life.Reset(minute, Weather.Rain);
+            Guide.Restore(from?.Destination);
             Controls.Clear();
             Player.LockFire();
         }
@@ -330,6 +335,7 @@ namespace Chicago
             s.Untreated = d.Condition.Untreated;
             s.Dressed = d.Condition.Dressed;
             SaveLaw(s);
+            s.Destination = Guide.Chosen;
             // U004: what is on a table counts as Danny's (a hand under way as folded), only in the file
             int held = GamingForSave();
             Rackets.Money += held;
@@ -359,7 +365,7 @@ namespace Chicago
         {
             Mode = Modes.Map;
             Pause(true);
-            Sheet.Show(Player.Pos, Player.Car?.Heading ?? Player.Danny.Facing, Parked.Find(c => c.Owner == "danny"), Clock.Minute);
+            Sheet.Show(Player.Pos, Player.Car?.Heading ?? Player.Danny.Facing, Parked.Find(c => c.Owner == "danny"), Clock.Minute, Cases(), journal.Followed);
         }
 
         public void CloseMap() { Sheet.Hide(); Resume(); }
@@ -553,6 +559,11 @@ namespace Chicago
             Crews.Tick(dt, Player.Pos);
             TickLaw(dt, playing);
             if (playing) { TickGaming(dt); TickSpeedster(dt); TickFurniture(dt); }
+            if (playing)
+            {
+                if (Rooms.Current != null && Guide.Chosen?.Id == Rooms.Current.Data.id) Guide.Clear();   // he is in it
+                Guide.Tick(Player.Pos, !Player.OnFoot, dt);
+            }
             TickCity(dt, playing);
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
@@ -584,7 +595,10 @@ namespace Chicago
             {
                 var mouse = UnityEngine.InputSystem.Mouse.current;
                 if (GameInput.Pressed(Key.Escape) || GameInput.Pressed(Key.M)) CloseMap();
-                else if (mouse != null && !Scripted) Sheet.Update(Controls.Mouse, mouse.leftButton.isPressed, mouse.scroll.ReadValue().y, GameInput.Pressed(Key.R));
+                else if (GameInput.Pressed(Key.R)) Sheet.Recentre();
+                else if (GameInput.Pressed(Key.C)) Sheet.ShowCity();
+                else if (GameInput.Pressed(Key.X)) Sheet.ClearGoal();
+                else if (mouse != null && !Scripted) Sheet.Update(Controls.Mouse, mouse.leftButton.isPressed, mouse.rightButton.isPressed, mouse.scroll.ReadValue().y);
                 return;
             }
             if (Mode == Modes.Opening && (Controls.Interact || GameInput.Pressed(Key.Escape))) { opening.Skip(); Controls.Clear(); }
@@ -639,7 +653,7 @@ namespace Chicago
             signs.Update(View, light, Player.DrawnPos, room, atDoor, ring, Clock.Minute, dt);
             light.Render(sky.Ambient, View.Camera.pixelWidth, View.Camera.pixelHeight);
             if (Mode is Modes.Playing or Modes.Paused)
-                hud.Refresh(whole.At(Player.Pos), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, dt);
+                hud.Refresh(whole.At(Player.Pos), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, Guide, WayOut(room), dt);
             RefreshLaw();
             Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot || GamingBusy;
 
@@ -650,6 +664,16 @@ namespace Chicago
             Life.Flow.Engines(ear, CarAudio.Reach, engines);
             carAudio.Update(Player.Car, engines, dt);
             Meter.Late.End();
+        }
+
+        /// <summary>Indoors the way to anywhere begins at the door (or the stairs down).</summary>
+        static Vector2? WayOut(Room room)
+        {
+            if (room == null) return null;
+            foreach (var d in room.Data.doors) if (!d.inner) return Room.Outside(room.Data, d, 0);
+            foreach (var d in room.Data.doors) return Room.Outside(room.Data, d, 0);
+            foreach (var s in room.Data.spots) if (s.id == "bohemia_down") return s.pos;
+            return null;
         }
 
         static readonly int UnderId = Shader.PropertyToID("_ChUnder");

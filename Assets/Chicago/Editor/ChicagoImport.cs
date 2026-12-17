@@ -23,6 +23,12 @@ namespace Chicago.EditorTools
             t.maxTextureSize = 4096;
             // the figures' sheets are the bulk of the memory; everything else stays exact
             t.textureCompression = assetPath.Contains("/people/") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
+            if (!assetPath.StartsWith(Art + "map/")) return;
+            // U005: the printed map is seen from near and from far; its sheets are large, its badges small
+            t.mipmapEnabled = true;
+            t.filterMode = FilterMode.Trilinear;
+            t.wrapMode = assetPath.EndsWith("/paper.png") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            if (!assetPath.Contains("/icon_")) t.textureCompression = assetPath.Contains("/atlas_") ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;
         }
 
         void OnPreprocessAudio()
