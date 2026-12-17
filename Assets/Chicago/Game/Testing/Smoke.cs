@@ -196,14 +196,17 @@ namespace Chicago
 
             game.Stage(Widening.Point(2230, 600), 1260, "clear");
             yield return Wait(1f);
-            var marked = life.Crowd.People.Where(p => p.Brain.Kind == "stroll" && p.Visit == null && p.Pair == null).Take(8)
+            var marked = life.Crowd.People.Where(p => p.Brain.Kind == "stroll" && p.Visit == null && p.Pair == null).Take(16)
                 .Select(p => (p.Citizen, Looks: p.Body.Appearance, p.Body.Pos, p.Body)).ToList();
             foreach (var m in marked) m.Body.Condition.Damage["left_arm"] = 20;
             game.View.Snap(Widening.Point(-500, 2000));
             Danny.Danny.Place(Widening.Point(-500, 2000), 0);
             yield return Wait(12f);
             // some of them have gone in at a door by now, as people do: follow one who is still out
-            var (who, looks, left, _) = marked.FirstOrDefault(m => ward.All[m.Citizen].Doing == Doing.Walking);
+            // (U006: sixteen, not eight, and said so when every one of them has gone in, not a stranger taken for one of them)
+            int still = marked.Count(m => ward.All[m.Citizen].Doing == Doing.Walking);
+            if (still == 0) Note($"     all {marked.Count} marked went in within 12 s");
+            var (who, looks, left, _) = still > 0 ? marked.First(m => ward.All[m.Citizen].Doing == Doing.Walking) : marked[0];
             var citizen = ward.All[who];
             bool walkedOn = citizen.Doing == Doing.Walking && (citizen.Pos - left).magnitude is > 5f and < 70f * 14f;
             Danny.Danny.Place(citizen.Pos + new Vector2(0, 30), 0);
@@ -211,7 +214,7 @@ namespace Chicago
             yield return Wait(1f);
             var again = life.Crowd.People.Find(p => p.Citizen == who);
             Check("somebody left behind walks on and is met again", walkedOn && again != null && again.Body.Appearance == looks && again.Body.Condition.Damage["left_arm"] == 20,
-                $"{(citizen.Pos - left).magnitude:0} px further in 12 s, {citizen.Doing}, met again {again != null}");
+                $"{(citizen.Pos - left).magnitude:0} px further in 12 s, {citizen.Doing}, met again {again != null}, {still} of {marked.Count} still out");
 
             yield return ComeAndGo(12);
         }

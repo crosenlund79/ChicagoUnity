@@ -26,8 +26,8 @@ Buildings with floors. No new districts; the city, its districts and the game ke
 
 ### A building with floors
 
-`Tools/map/storeys.py` holds the floor plans: it draws them, checks them (everything can be walked to, no round goes through a
-wall) and writes `Resources/Data/storeys.json`, which `Core/Storeys.cs` puts into the districts at start. A floor is a room with a
+`Tools/map/storeys.py` holds the floor plans: it draws them, checks them (everything can be walked to with 3 px to spare, no round
+goes through a wall) and writes `Resources/Data/storeys.json`, which `Core/Storeys.cs` puts into the districts at start. A floor is a room with a
 `level`; `flights` join two floors, `voids` are parts of a floor that belong to another room, `quiet` are doors with somebody
 behind them, `links` are ways on that are shut. Another building is another function in that script and needs no new code.
 
@@ -238,7 +238,7 @@ the original's street widths and car sizes, for comparison.
   recoloured variants and gestures over the frames, not new frames.
 - The city has no cemetery, so the map shows none.
 - U006: no floor above the third can be reached; the Belvedere keeps its one floor (its lift
-  does not run). Residents walk round Danny but not round each other. Who was shot in a house is gone till the evening.
+  does not run). Residents step round Danny where there is room and otherwise wait for him; they do not step round each other. Who was shot in a house is gone till the evening.
 - U003: the squad car's men and the cafe's emergency vehicles have no faces of their own; the emergency vehicles slide
   in as pictures without crews. The cafe film is captions over the film bars, without the original's camera moves.
 - U003: frame rates in busy scenes were not measured: the screen was locked for the whole session, and a locked screen

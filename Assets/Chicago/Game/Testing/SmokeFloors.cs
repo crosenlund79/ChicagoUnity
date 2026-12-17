@@ -151,6 +151,9 @@ namespace Chicago
                 }
         }
 
+        /// <summary>On the sill of a door to the street or the yard, where they fade as they go.</summary>
+        bool InDoorway(string hall, int level, Vector2 at) => FloorsOf(hall).Where(r => r.level == level).Any(r => r.doors.Any(d => !d.inner && (at - Room.DoorCentre(r, d)).magnitude < 20f));
+
         IEnumerator SavedUpstairs()
         {
             foreach (var id in new[] { "home", "marlowe_third", "marlowe_cellar", "ledger_newsroom", "ledger_third", "bohemia_third" })
@@ -223,7 +226,7 @@ namespace Chicago
                             if (step > 24f) { sudden++; worst += $" {p.Data.id} went {step:0} px at once;"; }
                             if (p.Shown - was.shown > .5f) { sudden++; worst += $" {p.Data.id} appeared;"; }
                         }
-                        if (!p.Hidden && game.Rooms.On(p.Building, p.Level, p.Body.Pos) == null && p.Shown > .5f) { outside++; if (outside == 1) worst += $" {p.Data.id} is in no room at {p.Body.Pos - plan.building_rect.position} on {p.Level};"; }
+                        if (!p.Hidden && game.Rooms.On(p.Building, p.Level, p.Body.Pos) == null && p.Shown > .5f && !InDoorway(hall, p.Level, p.Body.Pos)) { outside++; if (outside == 1) worst += $" {p.Data.id} is in no room at {p.Body.Pos - plan.building_rect.position} on {p.Level};"; }
                         if (p.Shown > .5f && p.Level == game.Rooms.Level && Physics2D.OverlapCircle(Map.ToUnity(p.Body.Pos), 2f * Map.Unit, PhysicsLayers.WorldMask) is { } c && p.Level == game.Rooms.Level) { walls++; if (walls == 1) worst += $" {p.Data.id} stands in {c.name} at {p.Body.Pos - plan.building_rect.position} on {p.Level};"; }
                         last[p] = (p.Body.Pos, p.Shown, p.Level);
                     }
