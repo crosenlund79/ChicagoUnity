@@ -165,6 +165,8 @@ namespace Chicago
         void SetShape() => shape.enabled = active && solid && !Down;
 
         public bool ShowCrate { set { if (crate != null) crate.enabled = value; } }
+        /// <summary>U007: a crate in his arms (made the first time).</summary>
+        public void Carry(bool on) { if (on && crate == null) MakeCrate(); ShowCrate = on; }
         public Vector2 DrawnPos => Vector2.Lerp(previous, Pos, Game.Between);
         public float Speed => Velocity.magnitude;
 

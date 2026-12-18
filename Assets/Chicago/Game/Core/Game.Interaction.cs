@@ -13,7 +13,7 @@ namespace Chicago
     /// </summary>
     public partial class Game
     {
-        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link }
+        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train }
 
         public struct Target
         {
@@ -52,6 +52,7 @@ namespace Chicago
             if (!MayAct || sitting) return;
             Vector2 me = Player.Danny.Pos;
             var room = Rooms.Current;
+            if (Subway.Riding != null) { Trains(me); return; }   // U007: aboard, only the doors
             if (room != null)
             {
                 foreach (var s in room.Data.spots)
@@ -77,6 +78,7 @@ namespace Chicago
                     Add(TargetKind.Link, l, at, (at - me).magnitude, 30f, .1f, l.prompt);
                 }
                 Furnishings(room, me);
+                if (room.Network) Trains(me);
                 foreach (var d in room.Data.doors)
                 {
                     Vector2 at = room.InsideOf(d, 10f);
@@ -94,6 +96,7 @@ namespace Chicago
                 MissionPrompt(ref mission, ref ring);
                 if (mission != "") targets.Add(new Target { Kind = TargetKind.Mission, What = "mission", At = ring ?? me, InReach = true, Score = -.5f, Prompt = mission });
                 if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active) Add(TargetKind.Lefty, Lefty, Lefty.Body.Pos, (Lefty.Body.Pos - me).magnitude, 46f, 0, "Talk to Lefty Moran");
+                Hatches(me);
                 foreach (var o in Police.Officers)
                     if (!o.Down && !o.Brain.Hunting && o.Body.Active) Add(TargetKind.Officer, o, o.Body.Pos, (o.Body.Pos - me).magnitude, 46f, 0, Rooms.Say("Talk to ", o.Name));
             }
@@ -202,6 +205,8 @@ namespace Chicago
                 case TargetKind.Tenant: Talk.With(((Households.Tenant)t.What).Data.id, null); return true;
                 case TargetKind.Knock: Knock((QuietData)t.What); return true;
                 case TargetKind.Link: Try((LinkData)t.What); return true;
+                case TargetKind.Hatch: Down((Below.Hatch)t.What); return true;
+                case TargetKind.Train: return UseTrain((Subway.Train)t.What);
                 case TargetKind.Furniture: return UseFurniture((FurnitureData)t.What);
                 case TargetKind.Door: return Through(t.Door);
             }

@@ -62,8 +62,18 @@ namespace Chicago
 
         void Change(string to, FlightData by, bool up)
         {
+            // U007: a flight from a building down under the street: the same step, where the game keeps the tunnels
+            var from = Rooms.Current;
+            Vector2 shift = Below.Shift(Rooms.PlaceOf(to)?.Plan) - Below.Shift(from?.Data);
+            if (shift != Vector2.zero)
+            {
+                Passed(Player.Pos, Player.Pos + shift, from, to);
+                Player.Danny.Place(Player.Pos + shift, Player.Danny.Facing);
+                Keep(Player.Pos);
+                View.Move(shift);
+            }
             Rooms.Floor(to);
-            Rooms.Follow(Player.Pos, true);
+            Rooms.Follow(Player.Pos, true, shift != Vector2.zero);
             hud.Arrived();
             if (up && to == "bohemia_upstairs" && warned != Rackets.Night)
             {
@@ -95,17 +105,18 @@ namespace Chicago
             hud.Notice(q.lines[(n + Rackets.Night) % q.lines.Length]);
         }
 
-        /// <summary>A way on that goes nowhere yet: U007 gives links a room beyond (LinkData.to).</summary>
+        /// <summary>A way on: U007 gives links a room beyond (LinkData.to), or a ladder up to the street; a shut one only rattles.</summary>
         void Try(LinkData l)
         {
-            sounds.Play("zone/industrial_clank", -16f);
-            hud.Notice(l.text);
+            if (l.to == null) { sounds.Play("zone/industrial_clank", -16f); hud.Notice(l.text); return; }
+            if (l.to == "street") { ClimbOut(l); return; }
+            Through(l);
         }
 
         /// <summary>The street under an upper floor, or the earth round a basement: drawn over everything outside the building.</summary>
         void DrawFloors(Room room, float dt)
         {
-            int level = room?.Data.level ?? 0;
+            int level = room != null && !room.Network ? room.Data.level : 0;   // U007: round a tunnel nothing is drawn at all
             if (level != 0) house = room.Data.building_rect;
             aloft = Mathf.MoveTowards(aloft, level <= 0 ? 0 : level == 1 ? .46f : .6f, dt * 1.8f);
             earth = Mathf.MoveTowards(earth, level < 0 ? .985f : 0, dt * 3.3f);
@@ -127,7 +138,7 @@ namespace Chicago
         List<int> FloorsHere(Room room)
         {
             int b = room?.Data.building ?? -1;
-            if (b != floorsOf) { floorsOf = b; floors.Clear(); if (b >= 0) floors.AddRange(Rooms.LevelsIn(b)); }
+            if (b != floorsOf) { floorsOf = b; floors.Clear(); if (b >= 0 && !Below.Is(b)) floors.AddRange(Rooms.LevelsIn(b)); }
             return floors;
         }
 
@@ -140,10 +151,11 @@ namespace Chicago
         }
 
         /// <summary>The way out of a room: the street door; off the street's level, the stairs toward it.</summary>
-        static Vector2? WayOut(Room room)
+        Vector2? WayOut(Room room)
         {
             if (room == null) return null;
             var r = room.Data;
+            if (room.Network) return BelowWayOut(room);
             foreach (var d in r.doors) if (!d.inner) return Room.Outside(r, d, 0);
             foreach (var f in r.flights)
                 if (r.level > 0 && f.upper == r.id) return f.Head;

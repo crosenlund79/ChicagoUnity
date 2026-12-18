@@ -121,6 +121,7 @@ namespace Chicago
                 journal.Followed = law.Followed ?? "";
             }
             BeginMissions(from);
+            BeginIntel();
         }
 
         void NewNightLaw()
@@ -130,6 +131,7 @@ namespace Chicago
             Lefty.Reset(LeftyDead);
             shotTonight.Clear();
             NewNightMissions();
+            BeginIntel();
         }
 
         void SaveLaw(SaveGame s)
@@ -170,6 +172,7 @@ namespace Chicago
             fightPress = false;
             if (playing) Down(dt);
             TickMissions(dt, playing);
+            TickIntel(dt, playing);
         }
 
         bool LawBusy => fightDial.Going;
@@ -185,6 +188,7 @@ namespace Chicago
             Police.Draw(city, View, light, sky.Lamps);
             Lefty.Draw(city, View, light);
             DrawMissions();
+            DrawIntel();
         }
 
         string Followed()
@@ -232,6 +236,7 @@ namespace Chicago
                         break;
                 }
             MissionEffects(who, page);
+            BelowEffects(who, page);
         }
 
         // ------------------------------------------------------------------ the arm of the law
@@ -262,6 +267,7 @@ namespace Chicago
             var words = new List<string> { "A night in the cells at the precinct house.", $"The desk sergeant fined you {Rackets.Dollars(fine)}." };
             if (Rackets.Loan.Out) { Rackets.Loan.Lose(); Player.Carry(null); words.Add("They kept Eddie's Thompson. Eddie keeps your deposit."); }
             if (Rackets.Bottles > 0) { Rackets.Bottles = 0; words.Add("The rye went down the drain."); }
+            Seized(words);
             Rackets.Arrested(district);
             Rackets.Underworld.AddHeat(-1.5f);
             Police.StandDown();

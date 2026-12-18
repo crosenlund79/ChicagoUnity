@@ -245,7 +245,15 @@ namespace Chicago
             return (o.Body.Pos - p).sqrMagnitude <= reach * reach && Sight(o.Body.Pos, p);
         }
 
-        bool SeesDanny(Officer o) => !DannyIndoors() && !player.Danny.Down && Sees(o, player.Pos);
+        bool SeesDanny(Officer o) => !Hidden(o) && !player.Danny.Down && Sees(o, player.Pos);
+
+        /// <summary>U007: Danny is somewhere this copper is not (indoors, another floor, under the street).</summary>
+        public Func<Officer, bool> Hidden = o => false;
+        /// <summary>U007: where a copper following Danny indoors goes now, or null.</summary>
+        public Func<Officer, OfficerBrain.Order?> Steer = o => null;
+        /// <summary>U007: drawn only where Danny could see him.</summary>
+        public Func<Officer, bool> Shown = o => true;
+        public IEnumerable<Officer> Everyone() => All();
 
         /// <summary>A minor offence of Danny's goes unseen by a copper who has been paid.</summary>
         public bool LooksAway(Officer o)
@@ -422,6 +430,7 @@ namespace Chicago
                 bool there = (body.Pos - post).magnitude <= 8f;
                 order = new OfficerBrain.Order { Target = post, Speed = there ? 0 : PoliceRules.PatrolSpeed, Look = there ? o.PostFace ?? post : post, Icon = "" };
             }
+            if (Steer(o) is { } steer) order = steer;
             if (o.Brain.NoticedNow)
             {
                 o.IconPop = .3f;
@@ -555,7 +564,7 @@ namespace Chicago
             foreach (var o in All())
             {
                 var b = o.Body;
-                bool seen = b.Active && near.Contains(b.Pos);
+                bool seen = b.Active && near.Contains(b.Pos) && Shown(o);
                 b.Show(seen);
                 if (seen) b.Draw(cityView, camera, light);
                 bool icon = seen && !b.Down && o.IconKind != "";

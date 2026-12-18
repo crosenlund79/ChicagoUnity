@@ -172,7 +172,12 @@ namespace Chicago
         public WindowData[] windows = new WindowData[0];
         /// <summary>What it sounds like: a bed of the Soundscape, or nothing.</summary>
         public string sound = "";
+        /// <summary>U007: under the street, water running in a channel, a platform's edge.</summary>
+        public ChannelData[] channels = new ChannelData[0];
+        /// <summary>U007: the rails of an old freight tunnel, in pairs of ends.</summary>
+        public Vector2[] rails = new Vector2[0];
     }
+    public class ChannelData { public Rect rect; public string kind; }
     /// <summary>One flight, in the same place on the two floors it joins. Rise points the way that goes up.</summary>
     public class FlightData
     {
@@ -187,9 +192,15 @@ namespace Chicago
     }
     public class QuietData { public string id, name; public Vector2 pos, side; public float width = 26f; public bool lit; public string[] lines, sounds; }
     /// <summary>Kind says what it belongs to (maintenance, freight, smuggling ...); to is the room beyond, once there is one.</summary>
-    public class LinkData { public string id, kind, to, prompt, text; public Vector2 pos, side; }
+    public class LinkData
+    {
+        public string id, kind, to, prompt, text; public Vector2 pos, side;
+        /// <summary>U007: a ladder's other end, up in the street (to is "street"), and which way he faces there.</summary>
+        public Vector2? @out; public float face;
+    }
     public class WindowData { public Vector2 side; public float at, width; }
-    public class DoorData { public Vector2 side; public float at, width; public bool inner; }
+    /// <summary>Arch (U007): a way between two tunnels, with no door in it.</summary>
+    public class DoorData { public Vector2 side; public float at, width; public bool inner, arch; }
     public class PartitionData { public Vector2 a, b; public float? door_at, shut_at; public float door_width = 28f; }
     public class FurnitureData { public string kind; public Vector2 pos; public float rot; public Vector2? box; public float? radius; public int z; public float scale = 1f; public Vector2 Size => Art.Size(kind) * scale; }
     public class RoomLampData { public Vector2 pos; public Color color; public float energy, radius; }

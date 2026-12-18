@@ -110,6 +110,8 @@ namespace Chicago
             contacts = new Contacts(actors);
             MakeLaw(actors);
             MakeFloors(actors);
+            MakeBelow(actors);
+            MakeIntel(actors);
             train = new ElTrain(actors, data.el_line, sounds);
             lamps = new DynamicQuads(actors, "Car lamps", Art.World("fx/glow", Lit.Unlit, additive: true), Z.Order(Z.Raised, -1));   // under the El and the railroad bridge
             glare = new DynamicQuads(actors, "Wet glare", Art.World("fx/reflection", Lit.Unlit, additive: true), Z.Order(Z.Reflection, 2));
@@ -240,7 +242,7 @@ namespace Chicago
             BeginLaw(from);
             BeginGaming(from);
             Put(data.spawn, data.spawn_facing);
-            Life.View = View.View;
+            Life.View = Below.Up(View.View);
             Life.Reset(minute, Weather.Rain);
             Guide.Restore(from?.Destination);
             Controls.Clear();
@@ -258,7 +260,7 @@ namespace Chicago
             Pause(false);
             Mode = Modes.Playing;
             Put(at, Mathf.PI * .5f);
-            Life.View = View.View;
+            Life.View = Below.Up(View.View);
             Life.Reset(minute, Weather.Rain);
         }
 
@@ -297,9 +299,12 @@ namespace Chicago
             danny.Condition.Untreated = s.Untreated;
             danny.Condition.Dressed = s.Dressed;
             if (s.Room != null && Rooms.PlaceOf(s.Room) is { OnStreet: false }) Rooms.Floor(s.Room);
-            Put(new Vector2(s.X, s.Y), s.Facing);
+            var at = new Vector2(s.X, s.Y);
+            if (Below.Deep(at) && Rooms.PlaceOf(s.Room ?? "") == null) at = Below.Up(at);   // U007: never left in rock
+            Keep(at);
+            Put(at, s.Facing);
             Standable(s.Room);
-            Life.View = View.View;
+            Life.View = Below.Up(View.View);
             Life.Reset(s.Minute, Weather.Rain);
             Life.Lose(s.Fallen);
             foreach (var w in s.Wrecks ?? new List<SaveGame.WreckState>())
@@ -484,7 +489,7 @@ namespace Chicago
                 Player.Tick(Controls, aim, busy || Talk.Going, dt);
             }
             else Controls.Used();
-            Life.View = View.View;
+            Life.View = Below.Up(View.View);
             if (playing && answer > 0 && Time.time > answer)
             {
                 answer = -1f;
@@ -497,7 +502,7 @@ namespace Chicago
             if (playing)
             {
                 if (Rooms.Current != null && Guide.Chosen?.Id == Rooms.Current.Data.id) Guide.Clear();   // he is in it
-                Guide.Tick(Player.Pos, !Player.OnFoot, dt);
+                Guide.Tick(Where, !Player.OnFoot, dt);
             }
             TickCity(dt, playing);
             Meter.Life.Begin();
@@ -505,7 +510,7 @@ namespace Chicago
             Meter.Life.End();
             foreach (var c in Parked) c.Tick(dt);
             Meter.Rooms.Begin();
-            Rooms.Attend(playing ? Player.Pos : View.Eye, Clock.Minute);
+            Rooms.Attend(Below.Up(playing ? Player.Pos : View.Eye), Clock.Minute);
             foreach (var r in Rooms.All) if (r.Built) Present(r);
             Meter.Rooms.End();
             Rooms.Tick(dt);
@@ -513,10 +518,13 @@ namespace Chicago
             Households.Tick(dt, Clock.Minute, Player, Talk.Who, playing);
             train.Tick(dt, Player.Pos, Rooms.Current != null);
             gunfire.Tick(dt);
-            if (Mode != Modes.Title && Mode != Modes.Opening) TickFloors(dt);
+            if (Mode != Modes.Title && Mode != Modes.Opening) { TickFloors(dt); TickBelow(dt); }
+            var was = Rooms.Current;
             if (Rooms.Follow(Player.Pos, Player.OnFoot && Mode != Modes.Title && Mode != Modes.Opening) && Rooms.Current != null && playing)
                 foreach (var p in Rooms.Current.Data.people)
                     if (Rooms.Current.Record == null && !Conversations.InRoom(p.id, Clock.Minute, out string words) && words != "") { hud.Notice(words); break; }
+            if (Rooms.Current != was && playing) Passed(walkedFrom, Player.Pos, was, Rooms.Current?.Data.id);   // U007: in at a door, up or down stairs
+            walkedFrom = Player.Pos;
             Meter.Step.End();
         }
 
@@ -555,7 +563,7 @@ namespace Chicago
             Between = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             Look(dt);
             Meter.Stream.Begin();
-            city.Stream(View.View, Player.Car != null && Mode == Modes.Playing ? Player.Velocity : Vector2.zero);
+            city.Stream(Below.Up(View.View), Player.Car != null && Mode == Modes.Playing ? Player.Velocity : Vector2.zero);
             Meter.Stream.End();
             var room = Rooms.Current;
             sky.Indoors = Dry(room);
@@ -583,6 +591,7 @@ namespace Chicago
             Rooms.Draw(city, View, light, Player.Danny, dt);
             Households.Draw(city, View, light, dt);
             DrawFloors(room, dt);
+            DrawBelow(dt);
             blood.Draw(light, dt);
             gunfire.Draw(light, dt);
             if (Rooms.Level >= 0) foreach (var cell in city.Standing) foreach (var l in cell.Lights) light.Add(l.Pos, l.Radius, l.Color, l.Energy * (l.Night ? sky.Lamps : 1f));
@@ -590,9 +599,9 @@ namespace Chicago
 
             string prompt = Prompt(out var ring, out var atDoor);
             signs.Update(View, light, Player.DrawnPos, room, atDoor, ring, rings, !Player.GunOut && ring != null && Pointed(View.ScreenToMap(Controls.Mouse)) is { } under ? under.At : null, Clock.Minute, dt);
-            light.Render(sky.Ambient, View.Camera.pixelWidth, View.Camera.pixelHeight);
+            light.Render(Deep ? UnderAmbient : sky.Ambient, View.Camera.pixelWidth, View.Camera.pixelHeight);
             if (Mode is Modes.Playing or Modes.Paused)
-                hud.Refresh(whole.At(Player.Pos), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, Guide, WayOut(room), FloorsHere(room), Rooms.Level, dt);
+                hud.Refresh(whole.At(Where), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, Guide, WayOut(room), FloorsHere(room), Rooms.Level, dt);
             RefreshLaw();
             Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot || GamingBusy;
 

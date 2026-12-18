@@ -12,13 +12,20 @@ namespace Chicago
         static readonly Vector2 Corner = Widening.Point(-1700f, -1300f);
 
         public readonly Camera Camera;
-        readonly Rect bounds;
+        Rect bounds;
+        readonly Rect city;
         Vector2 look, at;
         float shake;
         public float Zoom { get; private set; } = FootZoom;
         public Vector2 Eye { get; private set; }
 
-        public CityCamera(Camera camera, Rect limits) { Camera = camera; bounds = limits; }
+        public CityCamera(Camera camera, Rect limits) { Camera = camera; bounds = city = limits; }
+
+        /// <summary>U007: under the street the view keeps to the network Danny is in; null for the city again.</summary>
+        public void Within(Rect? limits) => bounds = limits ?? city;
+
+        /// <summary>U007: the same view, somewhere else: up or down a flight that leads under the street.</summary>
+        public void Move(Vector2 by) { at += by; Place(); }
 
         Vector2 Size => new Vector2(720f * Camera.aspect, 720f) / Zoom;
         public Rect View { get { Vector2 s = Size; return new Rect(Eye - s * .5f, s); } }

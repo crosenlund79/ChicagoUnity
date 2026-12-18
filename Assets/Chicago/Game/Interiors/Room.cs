@@ -232,7 +232,7 @@ namespace Chicago
 
             // the building cut open: its roof's material, dark, with the room in it (under the street: earth)
             var under = new MeshBatch();
-            var c = Corners(building.rect);
+            var c = Corners(Below.Is(Data.building) ? Map.Grow(Data.room, 56f) : building.rect);   // U007: under the street, the rock round each tunnel
             if (Data.level < 0) under.Quad(M(building.roof), Z.Order(Z.Decal, 7), c, flat, System.Array.ConvertAll(c, p => p / 256f), new[] { new Color(.2f, .17f, .15f) });
             else
             {
@@ -246,6 +246,8 @@ namespace Chicago
                 var f = Corners(piece);
                 batch.Quad(M(Data.floor), Z.Order(Z.Decal + 1, 10), f, flat, System.Array.ConvertAll(f, p => p / tile), new[] { Color.white });
             }
+            foreach (var ch in Data.channels) Channel(ch, batch);
+            for (int i = 0; i + 1 < Data.rails.Length; i += 2) Track(Data.rails[i], Data.rails[i + 1], 22f, batch);
             foreach (var f in Data.flights) Stairs(f, batch);
             foreach (var w in Data.windows) Window(w, batch);
             foreach (var q in Data.quiet)
@@ -277,7 +279,7 @@ namespace Chicago
 
             TableTops(batch);
 
-            foreach (var d in Data.doors) Door(DoorCentre(d), d.side, d.width, true);
+            foreach (var d in Data.doors) if (!d.arch) Door(DoorCentre(d), d.side, d.width, true);
             foreach (var p in Data.partitions)
             {
                 bool across = Mathf.Abs(p.a.y - p.b.y) < .01f;
@@ -291,6 +293,60 @@ namespace Chicago
             }
             foreach (var q in Data.quiet) Door(q.pos, -q.side, q.width, true, true);
             own.AddRange(batch.Build(root));
+        }
+
+        // ------------------------------------------------------------------ U007: under the street
+
+        /// <summary>One of the networks under the street, not a building's floor.</summary>
+        public bool Network => Below.Is(Data.building);
+        /// <summary>Danny is somewhere in its network, on its level: the whole of it there shows.</summary>
+        public bool Shown;
+
+        /// <summary>Water running in a sewer's channel, between its kerbs; or the island between two tracks, its edges painted.</summary>
+        void Channel(ChannelData ch, MeshBatch batch)
+        {
+            float[] flat = { 0, 0, 0, 0 };
+            Rect r = ch.rect;
+            var look = new Look(null, Lit.Street);
+            void Fill(Rect b, int sub, Color c) => batch.Quad(look, Z.Order(Z.Decal + 1, sub), Corners(b), flat, null, new[] { c });
+            bool along = r.width > r.height;
+            Rect Edge(float at, float thick) => along ? new Rect(r.xMin, at, r.width, thick) : new Rect(at, r.yMin, thick, r.height);
+            float lo = along ? r.yMin : r.xMin, hi = along ? r.yMax : r.xMax;
+            if (ch.kind == "water")
+            {
+                Fill(r, 12, new Color(.07f, .085f, .075f));
+                Fill(Map.Grow(r, -3f), 13, new Color(.13f, .17f, .14f));
+                // the scum on it, and the wet kerbs either side
+                Fill(Edge(lo + (hi - lo) * .38f, 2f), 14, new Color(.26f, .3f, .22f, .55f));
+                Fill(Edge(lo - 4f, 4f), 14, new Color(.2f, .19f, .17f));
+                Fill(Edge(hi, 4f), 14, new Color(.2f, .19f, .17f));
+                return;
+            }
+            Fill(r, 12, new Color(.47f, .45f, .41f));
+            var tile = new Look(Data.floor == "interiors/floor_platform" ? Data.floor : "interiors/floor_platform", Lit.Street);
+            var f = Corners(Map.Grow(r, -6f));
+            batch.Quad(tile, Z.Order(Z.Decal + 1, 13), f, flat, System.Array.ConvertAll(f, p => p / 48f), new[] { Color.white });
+            Fill(Edge(lo, 5f), 14, new Color(.86f, .8f, .55f));
+            Fill(Edge(hi - 5f, 5f), 14, new Color(.86f, .8f, .55f));
+        }
+
+        /// <summary>A track: sleepers in the ballast, two rails on them.</summary>
+        public static void Track(Vector2 a, Vector2 b, float gauge, MeshBatch batch)
+        {
+            float[] flat = { 0, 0, 0, 0 };
+            var look = new Look(null, Lit.Street);
+            Vector2 d = b - a, n = MapMath.Orthogonal(d.normalized);
+            float length = d.magnitude;
+            for (float t = 6f; t < length; t += 15f)
+            {
+                Vector2 p = a + d * (t / length), s = d.normalized * 3.5f, w = n * (gauge * .5f + 7f);
+                batch.Quad(look, Z.Order(Z.Decal + 1, 15), new[] { p - s - w, p + s - w, p + s + w, p - s + w }, flat, null, new[] { new Color(.24f, .19f, .15f) });
+            }
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector2 o = n * (gauge * .5f * side), w = n * 1.6f;
+                batch.Quad(look, Z.Order(Z.Decal + 1, 16), new[] { a + o - w, b + o - w, b + o + w, a + o + w }, flat, null, new[] { new Color(.46f, .47f, .5f) });
+            }
         }
 
         // ------------------------------------------------------------------ U006: stairs, windows
@@ -460,7 +516,8 @@ namespace Chicago
         /// <summary>Shows or hides a little more of it.</summary>
         public void Turn(float dt, bool atOnce)
         {
-            float target = Inside ? 1f : 0f;
+            // U007: in a tunnel the next one shows through the arch, and the one after it
+            float target = Inside ? 1f : Here && Network && Shown ? .88f : 0f;
             Fade(atOnce ? target : Mathf.MoveTowards(Alpha, target, dt / FadeTime));
         }
 

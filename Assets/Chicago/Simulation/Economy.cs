@@ -208,6 +208,9 @@ namespace Chicago.Simulation
         public CarThefts Thefts = new();
         /// <summary>U003: the cafe job, Leon's freight, Dutch's crate and the Bijou's reel, the Bird's last song.</summary>
         public Missions Missions = new();
+        /// <summary>U007: the runs Danny carries for people, and what the police know.</summary>
+        public Smuggling Smuggling = new();
+        public Intel Intel = new();
         /// <summary>U004: the card game, the wheel and the machines as the save keeps them.</summary>
         public Gambling Gambling = new();
         /// <summary>U004: which pieces of talk (Rumours.Item.Id) each person has already passed on to Danny.</summary>
@@ -408,6 +411,8 @@ namespace Chicago.Simulation
             NightDone = 0;
             Boss.EndNight(Town, Night);
             Job.EndNight(this);
+            Smuggling.EndNight(this);
+            Intel.EndNight(Night - 1);
             foreach (var (to, rumour) in Rumours.Spread()) Hear(to, rumour);
             Rumours.Forget(Night);
             if (PromiseDue >= 0 && Night > PromiseDue)

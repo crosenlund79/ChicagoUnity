@@ -25,9 +25,11 @@ namespace Chicago
             public List<Rect> Floor;       // every room on this floor of the building
             public bool Fills;             // the first of them: the rest of the floor is its business
             public bool Open = true;
+            /// <summary>U007: closed by the police tonight (a raid).</summary>
+            public bool Shut;
             /// <summary>On the street's level, where one can walk in.</summary>
             public bool OnStreet => Plan.level == 0;
-            public bool Opens(float minute) => Record == null || Record.Opens(minute);
+            public bool Opens(float minute) => !Shut && (Record == null || Record.Opens(minute));
         }
 
         const float Near = 560f, Far = 1000f, Trigger = 130f;
@@ -67,11 +69,33 @@ namespace Chicago
             this.parent.SetParent(parent, false);
             foreach (var d in city.Data.interiors) Add(d, null);
             foreach (var r in city.Data.rooms) if (r.plan != null && !string.IsNullOrEmpty(r.template)) Add(r.plan, r);
+            // U007: and under the streets
+            Below.Load();
+            foreach (var n in Below.Networks) foreach (var d in n.rooms) Add(d, null);
+            foreach (var p in Places)
+                foreach (var l in p.Plan.links)
+                    if (l.to == null && Below.Partner(l.id) is { } other)
+                        foreach (var q in Places) foreach (var m in q.Plan.links) if (m.id == other) l.to = q.Plan.id;
+        }
+
+        /// <summary>U007: a building in the street, or one of the networks under it.</summary>
+        BuildingData BuildingOf(int index) => Below.Of(index)?.Building ?? city.Data.buildings[index];
+
+        /// <summary>U007: whether a network under the street is wanted standing (Game says: Danny is in it, or by a way in).</summary>
+        public Func<int, bool> Wanted = _ => false;
+
+        /// <summary>U007: this room's floor is got ready, a piece a frame, if it does not stand yet.</summary>
+        public bool Prepare(string id)
+        {
+            var p = PlaceOf(id);
+            if (p == null || p.Room != null) return false;
+            Start(p);
+            return true;
         }
 
         void Add(InteriorData plan, RoomRecord record)
         {
-            var p = new Place { Plan = plan, Record = record, Middle = plan.room.center, Footprint = city.Footprints[plan.building] };
+            var p = new Place { Plan = plan, Record = record, Middle = plan.room.center, Footprint = Below.Is(plan.building) ? null : city.Footprints[plan.building] };
             if (!byBuilding.TryGetValue(plan.building, out var list)) byBuilding[plan.building] = list = new List<Place>();
             foreach (var o in list) if (o.Plan.level == plan.level) { p.Floor = o.Floor; break; }
             p.Fills = p.Floor == null;
@@ -100,7 +124,7 @@ namespace Chicago
             foreach (var o in byBuilding[p.Plan.building])
             {
                 if (o.Room != null || o.Plan.level != p.Plan.level) continue;
-                o.Room = new Room(o.Plan, o.Record, city.Data.buildings[o.Plan.building], o.Floor, o.Fills, parent) { Dark = Dark.Contains(o.Plan.id) };
+                o.Room = new Room(o.Plan, o.Record, BuildingOf(o.Plan.building), o.Floor, o.Fills, parent) { Dark = Dark.Contains(o.Plan.id) };
                 o.Room.SetHere(o.Plan.level == LevelOf(o.Plan.building));
                 All.Add(o.Room);
             }
@@ -137,7 +161,7 @@ namespace Chicago
             bool stands = false;
             var list = byBuilding[building];
             foreach (var o in list) if (o.Room != null && o.Open && o.Plan.level == LevelOf(building)) stands = true;
-            list[0].Footprint.enabled = !stands;
+            if (list[0].Footprint != null) list[0].Footprint.enabled = !stands;
         }
 
         // ------------------------------------------------------------------ U006: floors
@@ -203,7 +227,7 @@ namespace Chicago
                 o.Room = null;
             }
             levels.Remove(p.Plan.building);
-            p.Footprint.enabled = true;
+            if (p.Footprint != null) p.Footprint.enabled = true;
         }
 
         /// <summary>Once a step: the rooms round Danny are got ready, a piece at a time.</summary>
@@ -215,9 +239,20 @@ namespace Chicago
             if (Current != null)
                 foreach (var o in byBuilding[Current.Data.building])
                     if (o.Room == null && Mathf.Abs(o.Plan.level - Current.Data.level) <= 1) { Start(o); return; }
+            // U007: and whatever is at the other end of its stairs and doors, in another building or under the street
+            if (Current != null)
+            {
+                foreach (var f in Current.Data.flights) if (Prepare(f.lower) || Prepare(f.upper)) return;
+                foreach (var l in Current.Data.links) if (l.to != null && Prepare(l.to)) return;
+            }
             for (int n = 0; n < 12; n++)
             {
                 var p = Places[look = (look + 1) % Places.Count];
+                if (Below.Is(p.Plan.building))
+                {
+                    if (p.Room != null && !Wanted(p.Plan.building) && !Occupied(p)) { Clear(p); return; }
+                    continue;
+                }
                 float far = MapFar(p.Plan.building_rect, danny);
                 if (p.Room == null)
                 {
@@ -291,7 +326,7 @@ namespace Chicago
             atOnce |= instantly;
             if (now == Current) return false;
             Current = now;
-            foreach (var r in All) r.Inside = r == now;
+            foreach (var r in All) { r.Inside = r == now; r.Shown = now != null && r.Network && r.Data.building == now.Data.building && r.Data.level == now.Data.level; }
             off.Clear();
             foreach (int b in levels.Keys) if (now == null || now.Data.building != b) off.Add(b);
             foreach (int b in off) SetLevel(b, 0);
@@ -310,9 +345,10 @@ namespace Chicago
                 var r = place.Room;
                 foreach (var d in plan.doors)
                 {
+                    if (d.arch) continue;
                     if ((p - Room.Outside(plan, d, 10f)).magnitude <= reach && !plan.room.Contains(p))
                     {
-                        if (!place.Open) return new Door { Data = d, Outside = true, Prompt = "Try the door", Closed = place.Record.closed is { Length: > 0 } c ? c : "The door's locked." };
+                        if (!place.Open) return new Door { Data = d, Outside = true, Prompt = "Try the door", Closed = place.Shut ? "A padlock, and a notice in the window: CLOSED BY ORDER OF THE POLICE." : place.Record?.closed is { Length: > 0 } c ? c : "The door's locked." };
                         Whole(place);
                         return new Door { Room = place.Room, Data = d, Outside = true, Prompt = Say(d.inner ? "Through to " : "Enter ", plan.name) };
                     }
@@ -350,7 +386,7 @@ namespace Chicago
             foreach (var r in All) if (r.Built) r.Draw(city, camera, light, danny, dt, open.TryGetValue(r.Data.building, out float o) ? o : 0, Walkers);
             atOnce = false;
             int k = 0;
-            foreach (var r in open) if (k < roofs.Length) roofs[k++] = new Vector4(r.Key + 1, r.Value);
+            foreach (var r in open) if (k < roofs.Length && !Below.Is(r.Key)) roofs[k++] = new Vector4(r.Key + 1, r.Value);
             while (k < roofs.Length) roofs[k++] = new Vector4(-1, 0);
             Shader.SetGlobalVectorArray(RoofsId, roofs);
         }

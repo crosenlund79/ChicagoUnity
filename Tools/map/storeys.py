@@ -81,9 +81,14 @@ class Floor:
         return self
 
     def link(self, id, kind, art, x, y, side, prompt, text):
-        """A way on that is shut for now (a tunnel, a sewer, a subway stair): U007 gives it somewhere to go."""
+        """A way on through a wall (a tunnel, a sewer): U007 gives it somewhere to go (Tools/map/below.py)."""
         self.r["links"].append(dict(id="link/" + id, kind=kind, pos=self.at(x, y), side=list(side), prompt=prompt, text=text, to=None))
         return self.put(art, x, y, {N: 0, E: PI / 2, S: PI, W: -PI / 2}[side])
+
+    def gate(self, x, y, side, width):
+        """U007: a fare line: who comes through it toward side owes a token."""
+        self.r.setdefault("gates", []).append(dict(pos=self.at(x, y), side=list(side), width=width))
+        return self
 
     def flight(self, x, y, w, h, rise, lower, upper, style):
         self.r["flights"].append(dict(rect=self.rect(x, y, w, h), rise=list(rise), lower=lower, upper=upper, style=style))
@@ -237,7 +242,7 @@ def marlowe():
     cellar.put("wash_tubs", 44, 256, PI, (56, 20)).put("laundry_line", 130, 214, z=1).put("laundry_line", 110, 238, PI, z=1, scale=.8).put("potbelly", 192, 250, radius=11)
     cellar.put("crate_stack", 28, 96, 0, (28, 28)).put("sacks", 28, 128, radius=12).put("steamer_trunk", 28, 162, 0, (30, 18))
     cellar.put("shelf_hardware", 164, 46, 0, (88, 16), scale=.8).put("crate_stack", 190, 170, 0, (28, 28)).put("barrels", 182, 96, 0, (44, 26), scale=.9)
-    cellar.link("marlowe_steam", "maintenance", "iron_door", 236, 44, N, "Try the iron door", "STEAM MAIN - CITY PROPERTY. The bar across it has been there since the pipes went in, and the padlock's newer than the bar. Warm air comes under it, and somewhere a long way off, water.")
+    cellar.link("marlowe_steam", "maintenance", "iron_door", 236, 44, N, "Go through the iron door", "STEAM MAIN - CITY PROPERTY. Somebody cut the padlock and hung it back on the bar to look shut. Warm air comes through, and a long way off, water.")
     cellar.lamp(110, 60, "ffc27a", .6, 95).lamp(120, 206, "ffd0a0", .75, 115).lamp(284, 100, "ff9a50", .95, 110).lamp(262, 210, "ffc27a", .45, 80)
     cellar.spot("marlowe_boiler", "Look at the boiler", 276, 106, 18)
 
@@ -355,7 +360,7 @@ def ledger():
     c = Floor(h, "ledger_cellar", "The Evening Ledger, the paper store", -1, "floor_concrete", room=(0, 28, 300, 341), sound="press_below")
     for x, y, q in ((42, 66, 0), (104, 64, 0), (42, 118, 0), (104, 116, 0), (52, 190, .1), (116, 186, 0)): c.put("paper_rolls", x, y, q, (54, 36))
     c.put("crate_stack", 271, 100, 0, (28, 28)).put("crate_stack", 272, 138, 0, (28, 28)).put("barrels", 262, 222, 0, (46, 28)).put("workbench", 220, 350, PI, (88, 22)).put("boiler", 60, 322, PI, (52, 50)).put("coal_pile", 128, 342, PI, (56, 36)).put("hand_truck", 170, 222, .3).put("freight_crates", 262, 300, PI / 2, (40, 56))
-    c.link("ledger_freight", "freight", "iron_door", 19, 246, W, "Try the iron door", "FREIGHT TUNNEL - KEEP LOCKED. The rails come right up to the sill. Newsprint came in this way once, forty feet under the street. A cold draught, and it smells of river.")
+    c.link("ledger_freight", "freight", "iron_door", 19, 246, W, "Go through the iron door", "FREIGHT TUNNEL - KEEP LOCKED. It isn't. The rails come right up to the sill and run on into the dark, forty feet under the street. A cold draught, and it smells of river.")
     c.lamp(187, 90, "ffc27a", .6, 100).lamp(80, 92, "ffc27a", .6, 110).lamp(190, 230, "ffd0a0", .75, 115).lamp(60, 280, "ff9a50", .8, 90).lamp(210, 320, "ffc27a", .55, 90)
 
     h.stairs((A, B), Y, L, S, ("ledger_lobby", "ledger_newsroom"), ("ledger_newsroom", "ledger_third"), ("ledger_cellar", "ledger_lobby"))
@@ -431,7 +436,7 @@ def bohemia():
     c.put("wine_rack", 150, 45, 0, (68, 14)).put("wine_rack", 126, 100, 0, (68, 14)).put("barrels", 188, 102, 0, (44, 26)).put("crate_stack", 28, 96, 0, (28, 28)).put("crate_stack", 28, 130, 0, (28, 28)).put("sacks", 28, 164, radius=12)
     c.put("boiler", 300, 70, 0, (52, 50)).put("coal_pile", 244, 60, -PI / 2, (36, 54), scale=.95).put("wash_tubs", 300, 234, PI, (56, 20)).put("laundry_line", 276, 184, z=1, scale=.9).put("workbench", 60, 236, PI, (88, 20))
     c.put("wine_rack", 166, 150, 0, (68, 14))
-    c.link("bohemia_arch", "smuggling", "bricked_arch", 204, 186, E, "Look at the bricked-up arch", "Old brick in an older arch, and the mortar two different colors. Somebody opened this once and shut it in a hurry. Knock on it and it knocks back, hollow: the ice company's tunnel, down to the market.")
+    c.link("bohemia_arch", "smuggling", "bricked_arch", 19, 198, W, "Squeeze through the arch", "Old brick in an older arch, the mortar two different colors - and the bottom of it pulled out again and stacked to one side. Beyond, the ice company's tunnel goes off under the street.")
     c.lamp(120, 62, "ffc27a", .6, 100).lamp(110, 206, "ffd0a0", .7, 105).lamp(300, 104, "ff9a50", .9, 100).lamp(276, 206, "ffc27a", .5, 80)
     c.spot("bohemia_bottles", "Look at the racks", 126, 120, 18)
 
@@ -450,6 +455,54 @@ def bohemia():
     h.person("bohemia_guest", "a guest", "patron_man", "Talk to the guest",
              (20, 28, [("@street", 46), ("desk", 10, "talk"), ("@2", 90), ("@street", 80)]), (0, 48, [("@2", 240)]), pace=52)
     return h, {"23": b}, [], [], []
+
+
+# ====================================================================== U007: the subway's halls on the street
+
+def station(district, index, key, name, door, line_y, flight, lower, board_x):
+    """A street hall over a subway station: the agent's booth, the turnstiles, the stairs down. Below it the station is the
+    subway's own (Tools/map/below.py): the flight's lower end is a room of that network, not of this building."""
+    b = copy.deepcopy(SOURCE[district]["buildings"][index])
+    h = House(district, index, b["rect"], "iron")
+    w, hh = b["rect"][2], b["rect"][3]
+    for d in b["doorways"]: d["lit"] = True
+    b["items"] = [i for i in b["items"] if i["tex"] != "roof/skylight"]
+    b["items"].append(dict(tex=f"signs/subway_{key}", lit="", pos=[b["rect"][0] + w / 2, b["rect"][1] + 30.0], size=[210.0, 34.0], rot=0.0, lift=0.0))
+    g = Floor(h, f"station_{key}", name, 0, "floor_platform", sound="station")
+    g.r["marker"] = "ui/marker_subway"
+    dw = 28 if key == "halloran" else 36
+    g.door(N, door, dw)
+    gap = dw / 2 + 2
+    g.wall(0, line_y, door - gap, line_y).wall(door + gap, line_y, w, line_y)
+    g.gate(door, line_y, S, 2 * gap)
+    g.put("turnstile", door - gap - 9, line_y, z=5).put("turnstile", door + gap + 9, line_y, z=5)
+    g.put("ticket_booth", 24, line_y - 44, -PI / 2, (34, 62))
+    g.person(f"agent_{key}", "the ticket agent", "clerk", 15, line_y - 44, 0).spot(f"agent_{key}", "Talk to the ticket agent", 58, line_y - 44, 20)
+    g.put(f"sign_{key}", board_x, 14, scale=.72)
+    g.put("sign_out", 60, line_y + 9, z=5, scale=.8).put("sign_trains", w - 60, line_y + 9, z=5, scale=.8)
+    fx, fy, fw, fh, rise = flight
+    g.flight(fx, fy, fw, fh, rise, lower, f"station_{key}", "iron")
+    g.lamp(door, line_y / 2, "fff0cf", 1.0, 150).lamp(w / 2, (line_y + hh) / 2, "fff0cf", .95, 150).lamp(fx + fw / 2, fy + fh / 2, "ffe6c0", .7, 110)
+    g.window(N, 40).window(N, w - 40)
+    return g, h, b
+
+
+def station_marlowe():
+    g, h, b = station("riverside", 27, "marlowe", "Marlowe Avenue Station", 150, 110, (210, 124, 38, 110, S), "subway_marlowe_mezz", 222)
+    g.put("bench", 24, 190, -PI / 2, (14, 62)).put("bench", 120, 252, PI, (62, 12)).put("tall_clock", 288, 140, PI / 2, (12, 16)).put("noticeboard", 90, 262, PI)
+    return h, {"27": b}, [], [27], []
+
+
+def station_halloran():
+    g, h, b = station("halloran", 22, "halloran", "Halloran Square Station", 129.5, 100, (100, 170, 110, 38, W), "subway_halloran_mezz", 198)
+    g.put("bench", 236, 140, PI / 2, (14, 62)).put("bench", 150, 252, PI, (62, 12)).put("noticeboard", 60, 262, PI)
+    return h, {"22": b}, [], [22], []
+
+
+def station_market():
+    g, h, b = station("market", 24, "market", "Market Street Station", 107.5, 96, (150, 104, 38, 110, S), "subway_market_mezz", 190)
+    g.put("bench", 24, 172, -PI / 2, (14, 62)).put("bench", 236, 150, PI / 2, (14, 62)).put("noticeboard", 90, 238, PI)
+    return h, {"24": b}, [], [24], []
 
 
 # ====================================================================== checks
@@ -478,10 +531,13 @@ def solids(floor, all_rects, upper_of):
         if not any(o != r["room"] and o[0] < c[0] < o[0] + o[2] and o[1] < c[1] < o[1] + o[3] for o in all_rects): add(*v)
     for f in r["flights"]:
         fx, fy, fw, fh = f["rect"]
-        add(fx - 2, fy, 2, fh); add(fx + fw, fy, 2, fh)
-        head = fy if f["rise"][1] < 0 else fy + fh - 3
-        foot = fy + fh - 3 if f["rise"][1] < 0 else fy
-        add(fx, head if f["lower"] == r["id"] else foot, fw, 3)
+        shut = f["rise"] if f["lower"] == r["id"] else [-v for v in f["rise"]]     # the end one cannot walk in at, as Room.Rails
+        if abs(f["rise"][1]) > .5:
+            add(fx - 2, fy, 2, fh); add(fx + fw, fy, 2, fh)
+            add(fx, fy if shut[1] < 0 else fy + fh - 3, fw, 3)
+        else:
+            add(fx, fy - 2, fw, 2); add(fx, fy + fh, fw, 2)
+            add(fx if shut[0] < 0 else fx + fw - 3, fy, 3, fh)
     for f in r["furniture"]:
         if "box" in f: boxes.append((*f["pos"], f["box"][0] / 2, f["box"][1] / 2, f.get("rot", 0)))
         elif "radius" in f: rounds.append((*f["pos"], f["radius"]))
@@ -511,9 +567,10 @@ def check(h):
         for f in floors:
             for fl in f.r["flights"]:
                 x, y, w, hh = fl["rect"]
-                lower = fl["lower"] == f.id
-                top = (fl["rise"][1] < 0) != lower      # the open end is at the top of the picture
-                starts.append((x + w / 2, y - 13 if top else y + hh + 13, fl))
+                rx, ry = fl["rise"]
+                half = (w if abs(rx) > .5 else hh) / 2
+                k = -(half + 13) if fl["lower"] == f.id else half + 13    # beyond the foot from below, beyond the head from above
+                starts.append((x + w / 2 + rx * k, y + hh / 2 + ry * k, fl))
         assert starts, f"{level}: no stairs"
         # a way counts when Danny gets through it with room to spare: 3 px more than he needs, as the smoke run's 8 px flood does
         step, seen, queue = 4, set(), [(round(starts[0][0] / 4), round(starts[0][1] / 4))]
@@ -633,11 +690,13 @@ def draw(h, folder):
 
 def main():
     out, people, bad = {}, [], []
-    for make in (marlowe, ledger, bohemia):
+    for make in (marlowe, ledger, bohemia, station_marlowe, station_halloran, station_market):
         h, buildings, rooms, drop, props = make()
         bad += [f"{h.district}: {b}" for b in check(h)]
         if "--draw" in sys.argv: draw(h, sys.argv[sys.argv.index("--draw") + 1])
-        out[h.district] = dict(buildings=buildings, rooms=rooms, drop=drop, props=props, interiors=[f.r for f in h.floors])
+        o = out.setdefault(h.district, dict(buildings={}, rooms=[], drop=[], props=[], interiors=[]))
+        o["buildings"].update(buildings); o["rooms"] += rooms; o["drop"] += drop; o["props"] += props; o["interiors"] += [f.r for f in h.floors]
+        if not h.folk: continue
         people.append(dict(hall=next(f.id for f in h.floors if f.level == 0), nodes={k: dict(level=v[0], x=v[1], y=v[2]) for k, v in h.nodes.items()}, ways=h.ways, folk=h.folk))
     for b in bad: print("BAD", b)
     if bad: sys.exit(1)
