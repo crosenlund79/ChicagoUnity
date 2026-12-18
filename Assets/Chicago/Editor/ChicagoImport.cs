@@ -21,8 +21,9 @@ namespace Chicago.EditorTools
             t.alphaIsTransparency = true;
             t.isReadable = false;
             t.maxTextureSize = 4096;
-            // the figures' sheets are the bulk of the memory, and U008.5's cars' details (six sizes); everything else stays exact
-            t.textureCompression = assetPath.Contains("/people/") || assetPath.Contains("/px/cars/") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
+            // the painted figures' sheets are the bulk of the memory, and U008.5's cars' details (six sizes); everything else
+            // stays exact, the pixel people too (as the lab keeps them)
+            t.textureCompression = (assetPath.Contains("/people/") && !assetPath.Contains("/px/")) || assetPath.Contains("/px/cars/") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             if (!assetPath.StartsWith(Art + "map/")) return;
             // U005: the printed map is seen from near and from far; its sheets are large, its badges small
             t.mipmapEnabled = true;
