@@ -454,7 +454,8 @@ namespace Chicago
             {
                 var look = new Look(item.kind, Lit.Street);
                 float[] flat = { 0, 0, 0, 0 };
-                Vector2 At(Vector2 uv) => item.pos + MapMath.Rotate(Vector2.Scale(uv - Vector2.one * .5f, size), item.rot);
+                Vector2 drawn = Art.Drawn(item.kind, size);   // U008.5: the picture's own size, as the table is drawn
+                Vector2 At(Vector2 uv) => item.pos + MapMath.Rotate(Vector2.Scale(uv - Vector2.one * .5f, drawn), item.rot);
                 void Piece(Vector2 a, Vector2 b, Vector2 c, Vector2 d) =>
                     batch.Quad(look, Person.TableTop, new[] { At(a), At(b), At(c), At(d) }, flat, new[] { a, b, c, d }, new[] { Color.white });
                 if (!round) { var c = Corners(top); Piece(c[0], c[1], c[2], c[3]); continue; }

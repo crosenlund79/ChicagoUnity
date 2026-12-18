@@ -44,4 +44,30 @@ bool ChInHole(float2 w)
 {
     return w.x > _ChHole.x && w.x < _ChHole.z && w.y > _ChHole.y && w.y < _ChHole.w;
 }
+
+// U008.5, the visual lab's pixel art: square, even pixels at any zoom and turn. Each texel is flat; only the one screen
+// pixel across a seam between two texels blends (the texture is filtered bilinear for that).
+float2 ChPixelUv(float2 t, float4 texel)
+{
+    float2 seam = floor(t + 0.5), wide = max(fwidth(t), 1e-4);
+    return (seam + clamp((t - seam) / wide, -0.5, 0.5)) * texel.xy;
+}
+
+// The middle of the art pixel this screen pixel is in, in the world: turned and scaled as the picture is.
+float2 ChPixelCentre(float2 w, float2 t)
+{
+    float2 tx = ddx(t), ty = ddy(t), wx = ddx(w), wy = ddy(w);
+    float det = tx.x * ty.y - ty.x * tx.y;
+    if (abs(det) < 1e-8) return w;
+    float2 d = floor(t) + 0.5 - t;
+    float2 s = float2(ty.y * d.x - ty.x * d.y, tx.x * d.y - tx.y * d.x) / det;
+    return w + wx * s.x + wy * s.y;
+}
+
+// Pixel art takes the light a whole art pixel at a time, in a few steps.
+float3 ChPixelLight(float3 light)
+{
+    float lum = max(1e-3, dot(light, float3(0.3, 0.59, 0.11)));
+    return light * ((floor(lum * 9.0 + 0.5) / 9.0) / lum);
+}
 #endif

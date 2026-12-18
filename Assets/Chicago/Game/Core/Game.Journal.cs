@@ -306,11 +306,11 @@ namespace Chicago
             {
                 var k = Keyboard.current;
                 int number = k == null ? -1 : k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : -1;
-                journal.Keys(GameInput.Pressed(Key.UpArrow) || GameInput.Pressed(Key.W), GameInput.Pressed(Key.DownArrow) || GameInput.Pressed(Key.S), GameInput.Pressed(Key.F), number);
-                if (GameInput.Pressed(Key.J) || GameInput.Pressed(Key.Escape)) { journal.Hide(); Resume(); }
+                journal.Keys(GameInput.Pressed(Key.UpArrow) || GameInput.Pressed(Act.Up), GameInput.Pressed(Key.DownArrow) || GameInput.Pressed(Act.Down), GameInput.Pressed(Key.F), number);
+                if (GameInput.Pressed(Act.Journal) || GameInput.Pressed(Key.Escape)) { journal.Hide(); Resume(); }
                 return true;
             }
-            if (Mode == Modes.Playing && !Talk.Going && !hud.Covered && !fightDial.Going && GameInput.Pressed(Key.J))
+            if (Mode == Modes.Playing && !Talk.Going && !hud.Covered && !fightDial.Going && GameInput.Pressed(Act.Journal))
             {
                 Mode = Modes.Paused;
                 Pause(true);

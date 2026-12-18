@@ -40,6 +40,8 @@ namespace Chicago
         readonly Transform[] wheels = new Transform[2];
         readonly SpriteRenderer bodySprite;
         readonly LayeredSedan layered;
+        /// <summary>U008.5: the hybrid car's pixel-art details over the painted body (null with the old look).</summary>
+        readonly CarDetails details;
         bool dirty, burst;
         readonly Dictionary<Person, float> passing = new();
         readonly Func<Collider2D, bool> ignorePassing;
@@ -96,6 +98,8 @@ namespace Chicago
                 layered.Refresh(Damage, pos, heading, Vector2.zero, false, null);
             }
             else bodySprite = Art.MakeSprite(view, "Body", Art.Whole(body ?? type.paints[Paint]), body == null ? type.size : Art.Size(body), Z.Order(Z.Actor, 2));
+            string overlay = CarDetails.For(type, body ?? type.paints[Paint]);
+            if (overlay != null) details = new CarDetails(view, overlay, Z.Order(Z.Actor, 3));
             Damage.Struck += (zone, heavy) => { dirty = true; burst = true; lastZone = zone; lastHeavy = heavy; Hurt?.Invoke(this, zone, heavy); };
             ignorePassing = c => passing.Count > 0 && ActorLink.OwnerOf(c) is Person p && passing.ContainsKey(p);
             Place(pos, heading);
@@ -114,6 +118,10 @@ namespace Chicago
                 else SyncBody();
             }
         }
+
+        /// <summary>U008.5: how much larger than its own size the car is drawn now, and the frame its details show (-1: none).</summary>
+        public float DrawnScale => view.localScale.x;
+        public int DetailFrame => details?.Shown ?? -1;
 
         /// <summary>No part of it is further from its middle.</summary>
         public float Reach => Type.size.magnitude * .5f;
@@ -280,6 +288,9 @@ namespace Chicago
             if (!seen) return;
             float a = DrawnHeading;
             view.SetPositionAndRotation(Map.ToUnity(p, -p.y * 1e-5f), Map.Rotation(a));
+            // U008.5: the car's picture at the chosen size (only the picture: its body in the world is as it was)
+            float k = Visuals.Pixel ? Visuals.CarDrawn : 1f;
+            if (!Mathf.Approximately(view.localScale.x, k)) view.localScale = new Vector3(k, k, 1f);
             if (dirty)
             {
                 dirty = false;
@@ -291,18 +302,19 @@ namespace Chicago
             layered?.Steer(Model.WheelAngle);
             shadow.localPosition = Map.ToUnity(MapMath.Rotate(CityView.ShadowDirection * 6f, -a), 0);
             wheels[0].localRotation = wheels[1].localRotation = Map.Rotation(Model.WheelAngle);
-            light.Keep(p, Type.size, a);
+            details?.Draw(a, k, Damage);
+            light.Keep(p, Type.size * k, a);
             if (!lit || Damage.EngineDead) return;
-            float k = .35f + .65f * lampFactor;
-            if (Damage.Headlamps) light.AddBeam(At(new Vector2(Type.headlights.Length > 0 ? Type.headlights[0].x : Type.size.x * .4f, 0), p, a), a, new Color(1, .94f, .8f), 1.6f * lampFactor);
+            float glow = .35f + .65f * lampFactor;
+            if (Damage.Headlamps) light.AddBeam(At(new Vector2(Type.headlights.Length > 0 ? Type.headlights[0].x : Type.size.x * .4f, 0) * k, p, a), a, new Color(1, .94f, .8f), 1.6f * lampFactor);
             foreach (var h in Type.headlights)
             {
                 if (!Damage.Headlamps) break;
-                lamps.Add(At(h, p, a), Vector2.one * 13f, 0, new Color(1, .96f, .84f, k));
-                glare.Add(At(h + new Vector2(46, 0), p, a), new Vector2(92, 9 * Widening.Cars), a, new Color(1, .92f, .78f, .32f * wet * k));
+                lamps.Add(At(h * k, p, a), Vector2.one * 13f, 0, new Color(1, .96f, .84f, glow));
+                glare.Add(At(h * k + new Vector2(46, 0), p, a), new Vector2(92, 9 * Widening.Cars), a, new Color(1, .92f, .78f, .32f * wet * glow));
             }
             bool braking = Braking;
-            if (Damage.TailLamps) foreach (var t in Type.taillights) lamps.Add(At(t, p, a), Vector2.one * (braking ? 22f : 14f), 0, new Color(1, .15f, .1f, (braking ? 1f : .55f) * k));
+            if (Damage.TailLamps) foreach (var t in Type.taillights) lamps.Add(At(t * k, p, a), Vector2.one * (braking ? 22f : 14f), 0, new Color(1, .15f, .1f, (braking ? 1f : .55f) * glow));
         }
 
         /// <summary>Destroy() was called: gone, though Unity takes it away only at the end of the frame.</summary>

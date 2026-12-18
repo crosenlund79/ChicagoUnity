@@ -19,31 +19,38 @@ namespace Chicago
         public bool Next;
         /// <summary>A number key just pressed, or -1.</summary>
         public int Slot = -1;
+        /// <summary>U008.5: into or out of a car, whatever else is in reach (by default the same key as Interact).</summary>
+        public bool EnterExit;
+        /// <summary>U008.5: the view looks further the way the mouse points while this is held.</summary>
+        public bool LookAhead;
+        /// <summary>U008.5: notches of zoom asked for since the view last took them (in +, out -).</summary>
+        public int Zoom;
 
-        /// <summary>Once per frame.</summary>
+        /// <summary>Once per frame. U008.5: through the player's own bindings (Bindings), except the number keys.</summary>
         public void Sample()
         {
             var k = Keyboard.current;
             var m = UnityEngine.InputSystem.Mouse.current;
-            if (m != null)
-            {
-                Mouse = m.position.ReadValue();
-                Fire = m.leftButton.isPressed;
-                FirePressed |= m.leftButton.wasPressedThisFrame;
-            }
-            if (k == null) return;
+            if (m != null) Mouse = m.position.ReadValue();
+            Fire = Bindings.Held(Act.Fire);
+            FirePressed |= Bindings.Pressed(Act.Fire);
             Vector2 v = Vector2.zero;
-            if (k.wKey.isPressed || k.upArrowKey.isPressed) v.y -= 1;
-            if (k.sKey.isPressed || k.downArrowKey.isPressed) v.y += 1;
-            if (k.aKey.isPressed || k.leftArrowKey.isPressed) v.x -= 1;
-            if (k.dKey.isPressed || k.rightArrowKey.isPressed) v.x += 1;
+            if (Bindings.Held(Act.Up)) v.y -= 1;
+            if (Bindings.Held(Act.Down)) v.y += 1;
+            if (Bindings.Held(Act.Left)) v.x -= 1;
+            if (Bindings.Held(Act.Right)) v.x += 1;
             Move = Vector2.ClampMagnitude(v, 1f);
-            Sprint = k.leftShiftKey.isPressed || k.rightShiftKey.isPressed;
-            Handbrake = k.spaceKey.isPressed;
-            Interact |= k.eKey.wasPressedThisFrame;
-            Reload |= k.rKey.wasPressedThisFrame;
-            Switch |= k.tabKey.wasPressedThisFrame;
-            Next |= k.qKey.wasPressedThisFrame;
+            Sprint = Bindings.Held(Act.Sprint);
+            Handbrake = Bindings.Held(Act.Handbrake);
+            Interact |= Bindings.Pressed(Act.Interact);
+            EnterExit |= Bindings.Pressed(Act.EnterExit);
+            Reload |= Bindings.Pressed(Act.Reload);
+            Switch |= Bindings.Pressed(Act.Switch);
+            Next |= Bindings.Pressed(Act.Next);
+            LookAhead = Bindings.Held(Act.LookAhead);
+            if (Bindings.Pressed(Act.ZoomIn)) Zoom++;
+            if (Bindings.Pressed(Act.ZoomOut)) Zoom--;
+            if (k == null) return;
             for (int i = 0; i <= 9; i++) if (Number(k, i)) Slot = i;
         }
 
@@ -53,7 +60,7 @@ namespace Chicago
         /// <summary>The presses have been dealt with.</summary>
         public void Used()
         {
-            Interact = FirePressed = Reload = Switch = Next = false;
+            Interact = FirePressed = Reload = Switch = Next = EnterExit = false;
             Slot = -1;
         }
 
@@ -62,9 +69,13 @@ namespace Chicago
         {
             Used();
             Move = Vector2.zero;
-            Sprint = Handbrake = Fire = false;
+            Sprint = Handbrake = Fire = LookAhead = false;
+            Zoom = 0;
         }
 
         public static bool Pressed(Key key) => Keyboard.current != null && Keyboard.current[key].wasPressedThisFrame;
+
+        /// <summary>U008.5: one of the player's actions pressed this frame, wherever they put it.</summary>
+        public static bool Pressed(Act act) => Bindings.Pressed(act);
     }
 }

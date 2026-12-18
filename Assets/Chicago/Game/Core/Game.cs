@@ -19,6 +19,8 @@ namespace Chicago
 
         public Modes Mode { get; private set; }
         public Options Options { get; private set; }
+        float zoomSaveIn;
+        internal Menus Menu => menus;
         public Player Player { get; private set; }
         public Rooms Rooms { get; private set; }
         public Talk Talk { get; private set; }
@@ -134,6 +136,8 @@ namespace Chicago
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
+            View.Bias = Mathf.Clamp(Options.Zoom, CityCamera.BiasMin, CityCamera.BiasMax);
+            Visuals.CarSize = Options.CarSize;
             Physics2D.SyncTransforms();
             StartCoroutine(Art.Warm(data));
             ToTitle();
@@ -560,13 +564,14 @@ namespace Chicago
         void Update()
         {
             if (!Scripted) Controls.Sample();
+            if (menus.Open && menus.Tick()) { Controls.Clear(); return; }   // U008.5: a key is being chosen for an action
             LawKeys();
             if (GamingKeys()) { Controls.Clear(); return; }
             if (JournalKeys()) { Controls.Clear(); return; }
             if (Mode == Modes.Map)
             {
                 var mouse = UnityEngine.InputSystem.Mouse.current;
-                if (GameInput.Pressed(Key.Escape) || GameInput.Pressed(Key.M)) CloseMap();
+                if (GameInput.Pressed(Key.Escape) || GameInput.Pressed(Act.Map)) CloseMap();
                 else if (GameInput.Pressed(Key.R)) Sheet.Recentre();
                 else if (GameInput.Pressed(Key.C)) Sheet.ShowCity();
                 else if (GameInput.Pressed(Key.X)) Sheet.ClearGoal();
@@ -574,13 +579,13 @@ namespace Chicago
                 return;
             }
             if (Mode == Modes.Opening && (Controls.Interact || GameInput.Pressed(Key.Escape))) { opening.Skip(); Controls.Clear(); }
-            else if (GameInput.Pressed(Key.Escape))
+            else if (GameInput.Pressed(Key.Escape) || (Mode == Modes.Playing && GameInput.Pressed(Act.Pause)))
             {
                 if (Mode == Modes.Playing) { if (Talk.Going) Talk.End(); else OpenPause(); }
                 else menus.Escape();
             }
-            if (Mode == Modes.Playing && GameInput.Pressed(Key.F1)) hud.ToggleHelp();
-            if (Mode == Modes.Playing && !Talk.Going && !hud.Covered && GameInput.Pressed(Key.M)) OpenMap();
+            if (Mode == Modes.Playing && GameInput.Pressed(Act.Help)) hud.ToggleHelp();
+            if (Mode == Modes.Playing && !Talk.Going && !hud.Covered && GameInput.Pressed(Act.Map)) OpenMap();
         }
 
         void LateUpdate()
@@ -688,6 +693,13 @@ namespace Chicago
                     break;
                 default:
                     float? ratio = Player.Car == null ? null : Player.Car.Speed / Player.Car.Type.@params.max_speed;
+                    // U008.5: the player's zoom (kept with the options) and the look ahead, only while playing
+                    bool playing = Mode == Modes.Playing;   // (the smoke run plays by its own GameInput, which is this one)
+                    if (playing && Controls.Zoom != 0) { View.ZoomBy(Controls.Zoom); Options.Zoom = View.Bias; zoomSaveIn = 1.5f; }
+                    Controls.Zoom = 0;
+                    if (zoomSaveIn > 0 && (zoomSaveIn -= Time.unscaledDeltaTime) <= 0) Options.Save();
+                    View.Ahead = playing && Controls.LookAhead ? (Controls.Mouse - new Vector2(Screen.width, Screen.height) * .5f) / (Screen.height * .5f) : Vector2.zero;
+                    View.AheadScale = Rooms.Current != null ? .45f : 1f;
                     if (dt > 0) View.Track(Player.DrawnPos, Player.Velocity, ratio, dt);
                     break;
             }

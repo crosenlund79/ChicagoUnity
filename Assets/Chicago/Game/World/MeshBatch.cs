@@ -63,6 +63,7 @@ namespace Chicago
         /// <summary>A picture lying flat at a height.</summary>
         public void Sprite(Look m, int order, Vector2 pos, Vector2 size, float rot, float height, Color color, float moment = 0, Rect? uv = null)
         {
+            if (uv == null) size = Art.Drawn(m.Texture, size);   // U008.5: pixel art at its own size, outline just outside
             var part = For(m, order);
             int n = part.V.Count;
             for (int k = 0; k < 4; k++)

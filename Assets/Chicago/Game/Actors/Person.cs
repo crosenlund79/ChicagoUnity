@@ -92,7 +92,7 @@ namespace Chicago
             shadow = Art.MakeSprite(view, "Shadow", Art.Whole("soft_shadow", Art.SoftShadow), new Vector2(42, 28) * Size, Shade);
             shadow.transform.localPosition = Map.ToUnity(CityView.ShadowDirection * 6f * Size, 0);
             shadow.transform.localRotation = Map.Rotation(MapMath.Angle(CityView.ShadowDirection));
-            figure = Art.MakeSprite(view, "Figure", painted ? Art.Frame(look, 5, 1, 0) : Art.Frame("people/" + appearance, 10, 16, 0), Vector2.one * 44f, Standing);
+            figure = Art.MakeSprite(view, "Figure", painted ? Art.Frame(look, 5, 1, 0) : Art.Frame(SheetName(""), 10, 16, 0), Vector2.one * 44f, Standing);
             if (withCrate) MakeCrate();
             Vary(seed);
         }
@@ -333,7 +333,14 @@ namespace Chicago
             if (trunk != null) trunk.enabled = apart;
             if (apart)
             {
-                trunk.sprite = Art.Trunk("people/" + Appearance, 10, 16, shown, 80f, 2.1f, 15f);
+                if (Px)
+                {
+                    // U008.5: seen straight down the trunk and head are round the feet
+                    var cell = Visuals.People("main");
+                    trunk.sprite = Art.Trunk(SheetName(""), cell.cols, cell.rows, shown, cell.w, cell.h * .5f - cell.cy, cell.w * .19f);
+                }
+                else trunk.sprite = Art.Trunk("people/" + Appearance, 10, 16, shown, 80f, 2.1f, 15f);
+                if (trunk.sharedMaterial != figure.sharedMaterial) trunk.sharedMaterial = figure.sharedMaterial;
                 trunk.transform.SetLocalPositionAndRotation(figure.transform.localPosition, figure.transform.localRotation);
                 trunk.transform.localScale = figure.transform.localScale;
                 trunk.color = c;
@@ -408,14 +415,19 @@ namespace Chicago
         void Painted()
         {
             int frame = walked >= 0 ? 1 + (int)(walked / 24f) % 4 : 0;
-            if (frame != shown) figure.sprite = Art.Frame(Look, 5, 1, shown = frame);
+            if (frame != shown) { figure.sprite = Art.Frame(Look, 5, 1, shown = frame); figure.sharedMaterial = Art.SpriteMaterial(figure.sprite); }
             figure.transform.localRotation = Map.Rotation(Facing);
         }
 
+        /// <summary>U008.5: drawn from the lab's pixel sheets (seen straight down), where this figure has them; else the painted ones.</summary>
+        bool Px => Visuals.Pixel && Art.HasFigure(Appearance);
+        string SheetName(string want) => (Px ? "px/people/" : "people/") + Appearance + want;
+        bool HasSheet(string want) => Px ? Art.HasFigure(Appearance, want.Substring(1)) : Art.Has("people/" + Appearance + want);
+
         void Baked(bool lying)
         {
-            string want = lying ? "_down" : Gun != null && Gun.IsDrawn && Gun.Rules.automatic && Art.Has("people/" + Appearance + "_tommy") ? "_tommy"
-                : Gun != null && Gun.IsDrawn && Art.Has("people/" + Appearance + "_aim") ? "_aim" : "";
+            string want = lying ? "_down" : Gun != null && Gun.IsDrawn && Gun.Rules.automatic && HasSheet("_tommy") ? "_tommy"
+                : Gun != null && Gun.IsDrawn && HasSheet("_aim") ? "_aim" : "";
             bool aiming = want is "_aim" or "_tommy";
             int cols = want == "_down" ? 1 : aiming ? 9 : 10, frame = 0;
             if (!lying)
@@ -424,16 +436,33 @@ namespace Chicago
                 int d = ((Mathf.RoundToInt(Facing / (Mathf.PI / 8f)) % 16) + 16) % 16;
                 frame = d * cols + col;
             }
+            bool px = Px;
+            var cell = px ? Visuals.People(want == "" ? "main" : want.Substring(1)) : null;
             if (frame != shown || want != sheet)
             {
-                figure.sprite = Art.Frame("people/" + Appearance + want, cols, lying ? 1 : 16, frame);
-                if (want != sheet || shown == int.MinValue) Art.Scale(figure, Vector2.one * ((want == "" ? 80f : aiming ? 96f : 128f) * Texel));
+                bool anew = want != sheet || shown == int.MinValue;
+                figure.sprite = px ? Art.Frame(SheetName(want), cell.cols, cell.rows, frame) : Art.Frame("people/" + Appearance + want, cols, lying ? 1 : 16, frame);
+                if (anew)
+                {
+                    figure.sharedMaterial = Art.SpriteMaterial(figure.sprite);
+                    Art.Scale(figure, px ? new Vector2(cell.w, cell.h) * Visuals.ArtPixel : Vector2.one * ((want == "" ? 80f : aiming ? 96f : 128f) * Texel));
+                }
                 shown = frame;
                 sheet = want;
             }
             figure.transform.localRotation = lying ? Map.Rotation(Facing - Mathf.PI * .5f) : Quaternion.identity;
-            float up = want == "" ? -6.92f : aiming ? -17.92f : 0;
-            Vector2 at = lying ? MapMath.FromAngle(Facing) * -5f : new Vector2(0, up * Texel);
+            Vector2 at;
+            if (px)
+            {
+                // the sheet puts the feet (lying: the body's middle) at cx, cy of the cell; the sprite turns about the cell's middle
+                Vector2 off = new Vector2(cell.w * .5f - cell.cx, cell.h * .5f - cell.cy) * Visuals.ArtPixel;
+                at = lying ? MapMath.Rotate(off, Facing - Mathf.PI * .5f) + MapMath.FromAngle(Facing) * -5f : off;
+            }
+            else
+            {
+                float up = want == "" ? -6.92f : aiming ? -17.92f : 0;
+                at = lying ? MapMath.FromAngle(Facing) * -5f : new Vector2(0, up * Texel);
+            }
             figure.transform.localPosition = Map.ToUnity(at, 0);
         }
 

@@ -229,7 +229,7 @@ namespace Chicago
 
         // ------------------------------------------------------------------ what is shown
 
-        string promptShown = "", promptOne = "", promptTwo = "";
+        string promptShown = "", promptOne = "", promptTwo = "", promptKeys = "";
 
         /// <summary>The words for E (and Q), put together only when they change; the rings; the door he stands at.</summary>
         string Prompt(out Vector2? ring, out Room atDoor)
@@ -259,11 +259,14 @@ namespace Chicago
             ring = now.At;
             if (now.Kind == TargetKind.Door && now.Door.Outside) atDoor = now.Door.Room;
             string one = now.Prompt, two = After(now)?.Prompt ?? "";
-            if (one != promptOne || two != promptTwo)
+            string keys = Bindings.Name(Act.Interact) + "|" + Bindings.Name(Act.Next);
+            if (one != promptOne || two != promptTwo || keys != promptKeys)
             {
                 promptOne = one;
                 promptTwo = two;
-                promptShown = two == "" ? "E   " + one : $"E   {one}\n<size=15><color=#b9a884>Q   or: {two}</color></size>";
+                promptKeys = keys;
+                string e = Bindings.Name(Act.Interact), q = Bindings.Name(Act.Next);
+                promptShown = two == "" ? e + "   " + one : $"{e}   {one}\n<size=15><color=#b9a884>{q}   or: {two}</color></size>";
             }
             return promptShown;
         }

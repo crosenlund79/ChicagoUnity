@@ -26,12 +26,14 @@ namespace Chicago
             var all = new HashSet<string>(ByPerson.Values);
             foreach (var list in data.by_look.Values) all.UnionWith(list);
             all.Remove("");
+            if (Visuals.Pixel) all.Add("bird");
             return all;
         }
 
         public static string Pick(string look, string person, int seed)
         {
-            if (person != null && ByPerson.TryGetValue(person, out var own)) return own;
+            if (person != null && ByPerson.TryGetValue(person, out var own))
+                return own == "" && Visuals.Pixel && Art.HasFigure(person) ? person : own;   // U008.5: the Bird has a pixel figure of her own
             data ??= CityFiles.Load<AppearanceData>("appearances");
             return data.by_look.TryGetValue(look, out var list) ? list[(seed & 0x7fffffff) % list.Length] : "worker_a";
         }

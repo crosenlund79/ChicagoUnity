@@ -195,10 +195,10 @@ namespace Chicago
             if (conditionScreen.Open)
             {
                 conditionScreen.Refresh();
-                if (GameInput.Pressed(Key.C) || GameInput.Pressed(Key.Escape)) { conditionScreen.Hide(); Resume(); }
+                if (GameInput.Pressed(Act.Status) || GameInput.Pressed(Key.Escape)) { conditionScreen.Hide(); Resume(); }
                 return true;
             }
-            if (Mode == Modes.Playing && !Talk.Going && !hud.Covered && !fightDial.Going && !AtTable && GameInput.Pressed(Key.C))
+            if (Mode == Modes.Playing && !Talk.Going && !hud.Covered && !fightDial.Going && !AtTable && GameInput.Pressed(Act.Status))
             {
                 Mode = Modes.Paused;
                 Pause(true);

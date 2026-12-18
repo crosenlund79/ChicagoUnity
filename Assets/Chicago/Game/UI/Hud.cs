@@ -12,8 +12,18 @@ namespace Chicago
         class Bubble { public RectTransform Panel; public Text Text; public Person Who; public int Worn; public float Left; }
 
         const float MphPerPx = .168f;
-        const string HelpText = "ON FOOT\nW A S D   walk      Shift   run\nMouse   aim\n1   draw the .45, or put it away      0   put it away\n2   Eddie's Thompson (on loan)      Tab   the other gun\nLeft click   shoot (hold: the Thompson)      R   reload\n" +
-                                "E   talk / go in, out / use / get in a car      Q   the next thing in reach\nLeft click (gun away)   on a ringed person or thing: use it\n1 - 4   answer (in a talk)\n\nDRIVING\nW   accelerate\nS   brake / reverse\nA  D   steer\nSpace   handbrake\nE   get out\n1   the .45 out of the window      Mouse   aim      Left click   shoot\n\nM   the city map (click a place to be shown the way)\nJ   the journal\nF1   this card      Esc   the menu";
+        /// <summary>U008.5: the keys card says what the keys are now, wherever the player put them.</summary>
+        static string HelpText()
+        {
+            string K(Act a) => Bindings.Name(a);
+            string walk = $"{K(Act.Up)} {K(Act.Left)} {K(Act.Down)} {K(Act.Right)}";
+            string inOut = Bindings.Get(Act.EnterExit, 0) == Bindings.Get(Act.Interact, 0) ? "" : $"      {K(Act.EnterExit)}   get in a car";
+            return $"ON FOOT\n{walk}   walk      {K(Act.Sprint)}   run\nMouse   aim      {K(Act.LookAhead)} (hold)   look ahead\n1   draw the .45, or put it away      0   put it away\n" +
+                $"2   Eddie's Thompson (on loan)      {K(Act.Switch)}   the other gun\n{K(Act.Fire)}   shoot (hold: the Thompson)      {K(Act.Reload)}   reload\n" +
+                $"{K(Act.Interact)}   talk / go in, out / use / get in a car      {K(Act.Next)}   the next thing in reach{inOut}\n{K(Act.Fire)} (gun away)   on a ringed person or thing: use it\n1 - 4   answer (in a talk)\n\n" +
+                $"DRIVING\n{K(Act.Up)}   accelerate\n{K(Act.Down)}   brake / reverse\n{K(Act.Left)}  {K(Act.Right)}   steer\n{K(Act.Handbrake)}   handbrake\n{K(Act.EnterExit)}   get out\n1   the .45 out of the window      Mouse   aim      {K(Act.Fire)}   shoot\n\n" +
+                $"{K(Act.ZoomIn)} / {K(Act.ZoomOut)}   zoom\n{K(Act.Map)}   the city map (click a place to be shown the way)\n{K(Act.Journal)}   the journal      {K(Act.Status)}   Danny's condition\n{K(Act.Help)}   this card      Esc   the menu (Options: Controls to change the keys)";
+        }
 
         public readonly Canvas Canvas;
         readonly RectTransform play;
@@ -84,7 +94,7 @@ namespace Chicago
             notice.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.Outline(notice);
             helpPanel = UiKit.Panel(root, "Help").At(new Vector2(1, 1), new Vector2(-18, 16));
-            UiKit.Label(helpPanel, HelpText, 15, UiKit.Cream);
+            helpText = UiKit.Label(helpPanel, HelpText(), 15, UiKit.Cream);
             helpPanel.gameObject.SetActive(false);
 
             talkPanel = UiKit.Panel(root, "Talk", 6).At(new Vector2(.5f, 0), new Vector2(0, -24));
@@ -110,7 +120,7 @@ namespace Chicago
             upperBar = UiKit.Box(bars, Color.black).At(new Vector2(.5f, 1), Vector2.zero, new Vector2(5000, 79));
             lowerBar = UiKit.Box(bars, Color.black).At(new Vector2(.5f, 0), Vector2.zero, new Vector2(5000, 79));
             subtitle = UiKit.Label(bars, "", 24, UiKit.Cream, null, TextAnchor.MiddleCenter).At(new Vector2(.5f, 0), new Vector2(0, -24));
-            skip = UiKit.Label(bars, "E   skip", 14, UiKit.Fade(UiKit.Cream, .55f), null, TextAnchor.MiddleRight).At(new Vector2(1, 1), new Vector2(-24, 30));
+            skip = UiKit.Label(bars, Bindings.Name(Act.Interact) + "   skip", 14, UiKit.Fade(UiKit.Cream, .55f), null, TextAnchor.MiddleRight).At(new Vector2(1, 1), new Vector2(-24, 30));
             bars.gameObject.SetActive(false);
 
             cardBack = UiKit.Box(Canvas.transform, new Color(.02f, .02f, .04f)).Fill();
@@ -303,8 +313,9 @@ namespace Chicago
         }
 
         public void Notice(string text) { notice.text = text; noticeLeft = 2.6f + text.Length * .015f; }
-        public void ToggleHelp() { helpLeft = -1; Show(helpPanel, !helpPanel.gameObject.activeSelf); }
-        public void ShowHelp(float seconds) { helpLeft = seconds; Show(helpPanel, true); }
+        public void ToggleHelp() { helpLeft = -1; helpText.text = HelpText(); Show(helpPanel, !helpPanel.gameObject.activeSelf); }
+        public void ShowHelp(float seconds) { helpLeft = seconds; helpText.text = HelpText(); Show(helpPanel, true); }
+        Text helpText;
 
         // ------------------------------------------------------------------ talk
 

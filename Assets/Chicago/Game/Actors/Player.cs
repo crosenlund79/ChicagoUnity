@@ -86,6 +86,13 @@ namespace Chicago
                 if (c != null) { Enter(c); return; }
                 if (StreetCar()) return;
             }
+            // U008.5: its own key, if the player gave it one: straight into the car, whatever else is in reach
+            if (input.EnterExit && !input.Interact)
+            {
+                var c = EnterableCar();
+                if (c != null) { Enter(c); return; }
+                if (StreetCar()) return;
+            }
             fireLock &= input.Fire;
             if (input.FirePressed && !Danny.Gun.IsDrawn && !fireLock && Click(aim)) { fireLock = true; return; }
             if (input.Slot == 0) Holster();
@@ -176,7 +183,7 @@ namespace Chicago
 
         void Drive(GameInput input, Vector2 aim)
         {
-            leaving |= input.Interact;
+            leaving |= input.Interact || input.EnterExit;
             // the .45 from behind the wheel (U002.5): the same keys as on foot, the car's keys unchanged
             fireLock &= input.Fire;
             // from the wheel only the .45 (the Thompson wants both hands)

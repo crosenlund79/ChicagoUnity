@@ -10,6 +10,7 @@ Shader "Chicago/World"
         [Enum(Always,0,Lamps,1,Windows,2)] _Glow ("Shines", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _Dst ("Destination blend", Float) = 10
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 0
+        _Pixel ("Pixel art (U008.5)", Float) = 0
     }
     SubShader
     {
@@ -26,7 +27,8 @@ Shader "Chicago/World"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color;
-                float _Lit, _Glow, _Dst, _Cull;
+                float4 _MainTex_TexelSize;
+                float _Lit, _Glow, _Dst, _Cull, _Pixel;
             CBUFFER_END
             struct A { float3 p : POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float3 h : TEXCOORD1; };
             struct V { float4 p : SV_POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; float2 w : TEXCOORD1; float over : TEXCOORD2; };
@@ -47,9 +49,13 @@ Shader "Chicago/World"
             }
             float4 frag(V i) : SV_Target
             {
-                float4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.c;
+                // derivatives outside any branch; the pixel art's uv and light point only where it is pixel art
+                float2 t = i.uv * _MainTex_TexelSize.zw, centre = ChPixelCentre(i.w, t), even = ChPixelUv(t, _MainTex_TexelSize);
+                bool pixel = _Pixel > 0.5;
+                float2 uv = pixel ? even : i.uv, at = pixel ? centre : i.w;
+                float4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv) * i.c;
                 if (i.over > 0.5) c.a *= 1.0 - _ChUnder.w * (1.0 - smoothstep(0.45, 1.0, distance(i.w, _ChUnder.xy) / max(_ChUnder.z, 0.01)));
-                if (_Lit < 0.5) c.rgb *= ChStreetLight(i.w);
+                if (_Lit < 0.5) c.rgb *= _Pixel > 0.5 ? ChPixelLight(ChStreetLight(at)) : ChStreetLight(i.w);
                 else if (_Lit < 1.5) c.rgb *= _ChRoof.rgb;
                 return c;
             }

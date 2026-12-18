@@ -44,6 +44,7 @@ namespace Chicago
         void Update()
         {
             if (GameInput.Pressed(Key.F3)) shown = !shown;
+            if (GameInput.Pressed(Key.F4)) Visuals.OldNextTime = !Visuals.OldNextTime;   // U008.5: the painted look, from the next start
             if (GameInput.Pressed(Key.F5)) { Stress.People = Next(People, Stress.People); Stress.Ward = 0; Fill(); }
             if (GameInput.Pressed(Key.F6)) { Stress.Cars = Next(Cars, Stress.Cars); Fill(); }
             if (GameInput.Pressed(Key.F7)) { Stress.Ward = Next(Wards, Stress.Ward); Stress.People = 0; Fill(); }
@@ -65,6 +66,7 @@ namespace Chicago
                 $"crews {game.Crews.Crews.Count}: {string.Join(", ", game.Crews.Crews.ConvertAll(c => $"{c.Name} {c.State} {c.Passes}/{c.Wanted}"))}\n" +
                 $"wrecks {life.Wrecks.Count}    incidents {game.Incidents.Log.Count}\n\n" +
                 $"F5  people round the view: {Say(Stress.People)}\nF6  cars in the ward: {Say(Stress.Cars)}\nF7  people in the ward: {Say(Stress.Ward)}\nF8  Burst / plain C#      F3  hide this\n" +
+                $"F4  look: {(Visuals.Pixel ? "pixel (U008.5)" : "the old painted one")} now, {(Visuals.OldNextTime ? "the old painted one" : "pixel")} from the next start   (or start with -oldlook)\n" +
                 "F9  a crew comes for Danny    F10  a crew for somebody on the street\nF11  two crews at once    F12  the night's incidents";
             if (log) text += "\n\n" + string.Join("\n", game.Incidents.Log.ConvertAll(i => i.ToString()).TakeLast(8));
             frames.Clear();

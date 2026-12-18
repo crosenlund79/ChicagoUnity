@@ -7,6 +7,9 @@ namespace Chicago
     {
         public float Master = .9f, Music = .8f, Effects = 1f, Street = .9f, Voices = 1f, Brightness = 1f, Noir = 1f;
         public bool Fullscreen = true;
+        /// <summary>U008.5: the player's zoom (1: the game's own framing) and how large the cars are drawn (% of the lab's baseline; 150 is the game's).</summary>
+        public float Zoom = 1f;
+        public int CarSize = 150;
 
         public static Options Load()
         {

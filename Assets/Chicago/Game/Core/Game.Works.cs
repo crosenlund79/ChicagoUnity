@@ -344,10 +344,13 @@ namespace Chicago
 
         static readonly string[] Ordinary = { "sedan", "coupe", "taxi", "bakery_van", "dump_truck", "sedan" };
 
-        internal Car Strand(Vector2 at, float heading, string type, float[] damage, string owner)
+        /// <summary>U008.5: every kind of vehicle there is (the smoke run lines them up).</summary>
+        internal IReadOnlyDictionary<string, VehicleData> Vehicles => vehicles;
+
+        internal Car Strand(Vector2 at, float heading, string type, float[] damage, string owner, int paint = -1)
         {
             var t = vehicles[type];
-            var c = new Car(worksParent, t, worksRng.Next(t.paints.Length), at, heading, owner);
+            var c = new Car(worksParent, t, paint >= 0 ? paint : worksRng.Next(t.paints.Length), at, heading, owner);
             c.SetDamage(damage);
             Life.Flow.Made(c);
             Life.Strand(c);

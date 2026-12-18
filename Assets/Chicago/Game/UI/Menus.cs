@@ -26,6 +26,12 @@ namespace Chicago
         readonly Button titleContinue, titleLoad;
         readonly Text said;
         RectTransform behind;
+        /// <summary>U008.5: the action and slot a key is being chosen for, while the player is asked to press it.</summary>
+        (Act act, int slot)? listening;
+        RectTransform listenCard;
+
+        /// <summary>U008.5: a key is being chosen: nothing else may take it (Esc cancels the choosing, not the menu).</summary>
+        public bool Listening => listening != null;
 
         public bool Open => canvas.gameObject.activeSelf;
 
@@ -47,7 +53,7 @@ namespace Chicago
             Entry(column, "Options", OptionsPage);
             Entry(column, "Credits", CreditsPage);
             Entry(column, "Quit", host.Quit);
-            UiKit.Label(title, "Unity U002 playtest build", 13, UiKit.Fade(UiKit.Gilt, .5f), UiKit.Serif, TextAnchor.MiddleRight).At(new Vector2(1, 0), new Vector2(-24, -16));
+            UiKit.Label(title, "Unity U008.5 playtest build", 13, UiKit.Fade(UiKit.Gilt, .5f), UiKit.Serif, TextAnchor.MiddleRight).At(new Vector2(1, 0), new Vector2(-24, -16));
 
             pause = UiKit.Node(canvas.transform, "Pause").Fill();
             UiKit.Box(pause, new Color(.02f, .015f, .01f, .62f)).Fill().raycastTarget = true;
@@ -136,6 +142,7 @@ namespace Chicago
         /// <summary>Esc while a menu is up: back one page, else out (the front page stays).</summary>
         public void Escape()
         {
+            if (listening != null) return;
             if (page.gameObject.activeSelf) ClosePage();
             else if (pause.gameObject.activeSelf) host.Resume();
         }
@@ -190,6 +197,8 @@ namespace Chicago
         {
             var o = host.Options;
             var card = NewPage("Options", 470);
+            UiKit.Button(card, "Controls", 21, ControlsPage);
+            Rule(card);
             Level(card, "Master volume", () => o.Master, v => o.Master = v);
             Level(card, "Music", () => o.Music, v => o.Music = v);
             Level(card, "Effects", () => o.Effects, v => o.Effects = v);
@@ -204,8 +213,108 @@ namespace Chicago
             var toggle = UiKit.Button(row, "", 18, () => { o.Fullscreen = !o.Fullscreen; state.text = o.Fullscreen ? "On" : "Off"; host.OptionsChanged(); });
             state = toggle.GetComponentInChildren<Text>();
             state.text = o.Fullscreen ? "On" : "Off";
+            if (Visuals.Pixel)
+            {
+                // U008.5: how large the cars are drawn (only the picture: they drive and collide as before)
+                var cars = UiKit.Row(card);
+                UiKit.Width(UiKit.Label(cars, "Car size", 18, UiKit.Cream, UiKit.Serif), 170);
+                Text size = null;
+                void By(int d) { o.CarSize = Visuals.CarSize = Visuals.NextCarSize(d); size.text = o.CarSize + " %" + (o.CarSize == 150 ? "  (the game's)" : ""); host.OptionsChanged(); }
+                UiKit.Button(cars, "–", 20, () => By(-1));
+                size = UiKit.Label(cars, "", 18, UiKit.Gilt, UiKit.SerifBold, TextAnchor.MiddleCenter);
+                UiKit.Width(size, 150);
+                UiKit.Button(cars, "+", 20, () => By(1));
+                size.text = Visuals.CarSize + " %" + (Visuals.CarSize == 150 ? "  (the game's)" : "");
+            }
             Rule(card);
             Back(card);
+        }
+
+        // ------------------------------------------------------------------ U008.5: the keys
+
+        static readonly Color Missing = UiKit.Hex("e0604a");
+
+        void ControlsPage()
+        {
+            var card = NewPage("Controls", 920);
+            UiKit.Label(card, "Click a key to change it, then press the new key or mouse button.   Esc cancels, Delete leaves it empty.   Esc always opens the menu.", 14, UiKit.GiltDim, UiKit.Serif);
+            var columns = UiKit.Row(card, 26);
+            int half = (Bindings.All.Length + 1) / 2;
+            for (int c = 0; c < 2; c++)
+            {
+                var column = UiKit.Node(columns, "Column");
+                UiKit.Stack(column, 0, 0);
+                UnityEngine.Object.Destroy(column.GetComponent<ContentSizeFitter>());
+                for (int i = c * half; i < Mathf.Min(Bindings.All.Length, (c + 1) * half); i++) BindingRow(column, Bindings.All[i]);
+            }
+            UiKit.Label(card, "Two actions can share a key only where they are never wanted together (run on foot, handbrake at the wheel).", 13, UiKit.GiltDim, UiKit.Serif);
+            Rule(card);
+            var row = UiKit.Row(card, 30);
+            UiKit.Button(row, "Reset to defaults", 18, () => Ask("Put every key back as it was?", "Reset", () =>
+            {
+                Bindings.Reset();
+                ControlsPage();
+                said.text = "Every key is back as it was.";
+            }));
+            UiKit.Button(row, "Back", 18, OptionsPage);
+        }
+
+        void BindingRow(Transform parent, Bindings.Info info)
+        {
+            var row = UiKit.Row(parent, 2);
+            bool none = Bindings.Get(info.Act, 0) == "" && Bindings.Get(info.Act, 1) == "";
+            UiKit.Width(UiKit.Label(row, info.Name, 15, none ? Missing : UiKit.Cream, UiKit.Serif), 200);
+            for (int s = 0; s < 2; s++)
+            {
+                int slot = s;
+                string input = Bindings.Get(info.Act, slot);
+                var b = UiKit.Button(row, Bindings.Name(input), 15, () => Listen(info.Act, slot), UiKit.Serif, input == "" ? UiKit.Fade(UiKit.Gilt, .45f) : null, TextAnchor.MiddleCenter);
+                UiKit.Width(b, 118);
+                if (info.Act == Act.Pause && slot == 0) UiKit.Enable(b, false);
+            }
+        }
+
+        void Listen(Act act, int slot)
+        {
+            listening = (act, slot);
+            said.text = "";
+            listenCard = UiKit.Node(canvas.transform, "Listening").Fill();
+            UiKit.Box(listenCard, new Color(.02f, .015f, .01f, .72f)).Fill().raycastTarget = true;   // nothing behind it is clicked
+            var card = Card(listenCard, "Press", 520);
+            UiKit.Label(card, Bindings.Of(act).Name.ToUpperInvariant(), 22, UiKit.Gilt, UiKit.SerifBold);
+            UiKit.Label(card, "Press the key or mouse button for it.\nEsc: leave it as it was.   Delete: no key here.", 17, UiKit.Cream, UiKit.Serif);
+        }
+
+        // the smoke run's way in
+        internal void ShowControls() => ControlsPage();
+        internal void ListenFor(Act act, int slot) => Listen(act, slot);
+        internal void StopListening() { if (listening == null) return; listening = null; UnityEngine.Object.Destroy(listenCard.gameObject); }
+
+        /// <summary>U008.5: each frame while the menus are up. True while a key is being chosen (and the frame it is).</summary>
+        public bool Tick()
+        {
+            if (listening is not { } l) return false;
+            string input = Bindings.Listen();
+            if (input == "") return true;
+            listening = null;
+            UnityEngine.Object.Destroy(listenCard.gameObject);
+            string note = input switch
+            {
+                Bindings.Escape => "",
+                "Delete" => Clear(l.act, l.slot),
+                _ when input.StartsWith("Digit") || input.StartsWith("Numpad") && input.Length == 7 => "The number keys are Danny's pockets and the answers in a talk: choose another.",
+                _ => Bindings.Set(l.act, l.slot, input)
+            };
+            ControlsPage();
+            said.text = note;
+            return true;
+        }
+
+        static string Clear(Act act, int slot)
+        {
+            if (act == Act.Pause && slot == 0) return "Esc always opens the menu.";
+            Bindings.Clear(act, slot);
+            return Bindings.Get(act, 0) == "" && Bindings.Get(act, 1) == "" ? $"\"{Bindings.Of(act).Name}\" has no key now." : "";
         }
 
         void Level(Transform card, string name, Func<float> get, Action<float> set)

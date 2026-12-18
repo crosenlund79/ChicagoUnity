@@ -44,7 +44,12 @@ namespace Chicago
         static readonly Dictionary<(string, int), Sprite> sprites = new();
         static readonly Dictionary<string, Material> materials = new();
         static Shader worldShader, spriteShader;
-        static Material spriteLit, spriteUnlit;
+        static Material spriteLit, spriteUnlit, pixelLit, pixelUnlit;
+        /// <summary>U008.5: furniture and props drawn as pixel art: logical name -> the pixel picture's size in its own pixels.</summary>
+        static Dictionary<string, Vector2> pixelProps = new();
+        /// <summary>U008.5: which pixel figures have which sheets ("main", "aim", "tommy", "down").</summary>
+        static Dictionary<string, HashSet<string>> pixelFigures = new();
+        static readonly HashSet<Texture> pixelTextures = new();
         static Texture2D softShadow, beam;
 
         public static string CustomFolder => Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "custom");
@@ -66,7 +71,59 @@ namespace Chicago
             spriteLit = new Material(spriteShader);
             spriteUnlit = new Material(spriteShader);
             spriteUnlit.SetFloat("_Lit", 0);
+            pixelLit = new Material(spriteShader) { name = "pixel" };
+            pixelLit.SetFloat("_Pixel", 1);
+            pixelUnlit = new Material(pixelLit);
+            pixelUnlit.SetFloat("_Lit", 0);
+            LoadPixels();
         }
+
+        /// <summary>U008.5: what there is in pixel art (nothing with the old look).</summary>
+        static void LoadPixels()
+        {
+            pixelProps = new Dictionary<string, Vector2>();
+            pixelFigures = new Dictionary<string, HashSet<string>>();
+            pixelTextures.Clear();
+            if (!Visuals.Pixel) return;
+            try
+            {
+                var props = CityFiles.Load<PixelProps>("px_props");
+                if (props?.kinds != null) foreach (var (name, size) in props.kinds) if (size is { Length: 2 }) pixelProps[name] = new Vector2(size[0], size[1]);
+            }
+            catch (System.Exception e) { Debug.LogWarning("No pixel props: " + e.Message); }
+            try
+            {
+                var people = CityFiles.Load<PixelPeople>("px_people");
+                if (people?.figures != null) foreach (var (who, sheets) in people.figures) pixelFigures[who] = new HashSet<string>(sheets);
+            }
+            catch (System.Exception e) { Debug.LogWarning("No pixel people: " + e.Message); }
+        }
+
+#pragma warning disable 0649
+        class PixelProps { public Dictionary<string, float[]> kinds; }
+        class PixelPeople { public Dictionary<string, string[]> figures; }
+#pragma warning restore 0649
+
+        /// <summary>U008.5: this furniture or prop is drawn in pixel art.</summary>
+        public static bool IsPixel(string name) => name != null && (pixelProps.ContainsKey(name) || name.StartsWith("px/"));
+
+        /// <summary>U008.5: a pixel figure and its sheet ("main", "aim", "tommy", "down"), if there is one.</summary>
+        public static bool HasFigure(string who, string sheet = "main") => pixelFigures.TryGetValue(who, out var s) && s.Contains(sheet);
+
+        /// <summary>
+        /// U008.5: how large a picture is drawn that stands for something this large: a pixel one keeps its art pixels square and
+        /// the lab's size, so its outline falls just outside the thing (whose place, collision and seats are as they were).
+        /// </summary>
+        public static Vector2 Drawn(string name, Vector2 size)
+        {
+            if (name == null || !pixelProps.TryGetValue(name, out var px)) return size;
+            Vector2 display = Size(name);
+            if (display.x <= 0 || display.y <= 0) return size;
+            return Vector2.Scale(size, new Vector2(px.x * Visuals.ArtPixel / display.x, px.y * Visuals.ArtPixel / display.y));
+        }
+
+        /// <summary>The file a picture is read from: U008.5's pixel version where there is one.</summary>
+        static string FileOf(string name) => pixelProps.ContainsKey(name) ? "px/" + name : name;
 
         public static SpriteSpec Spec(string name) => specs.TryGetValue(name, out var s) ? s : null;
         public static bool Has(string name) => specs.ContainsKey(name);
@@ -87,12 +144,15 @@ namespace Chicago
             for (int k = 0; k < splats.Length; k++) { Splat(k); yield return null; }
             var names = new HashSet<string>(specs.Keys);
             foreach (var b in data.buildings) foreach (var f in b.faces) { names.Add(f.tex); names.Add(f.lit); }
-            foreach (var who in Appearances.All()) foreach (var pose in new[] { "", "_down", "_aim", "_tommy" }) names.Add("people/" + who + pose);
+            foreach (var who in Appearances.All())
+                foreach (var (pose, sheet) in new[] { ("", "main"), ("_down", "down"), ("_aim", "aim"), ("_tommy", "tommy") })
+                    if (!Visuals.Pixel) names.Add("people/" + who + pose);
+                    else if (HasFigure(who, sheet)) names.Add("px/people/" + who + pose);
             var going = new List<(string name, ResourceRequest request)>();
             foreach (var name in names)
             {
                 if (string.IsNullOrEmpty(name) || textures.ContainsKey(name)) continue;
-                going.Add((name, Resources.LoadAsync<Texture2D>("Art/" + name)));
+                going.Add((name, Resources.LoadAsync<Texture2D>("Art/" + FileOf(name))));
                 while (going.Count >= 4)
                 {
                     yield return null;
@@ -116,8 +176,9 @@ namespace Chicago
         {
             if (string.IsNullOrEmpty(name)) return Texture2D.whiteTexture;
             if (textures.TryGetValue(name, out var t)) return t;
-            t = Custom(name);
-            if (t == null) t = Resources.Load<Texture2D>("Art/" + name);
+            string file = FileOf(name);
+            t = Custom(file);
+            if (t == null) t = Resources.Load<Texture2D>("Art/" + file);
             if (t == null)
             {
                 Debug.LogWarning("No picture for " + name);
@@ -125,7 +186,25 @@ namespace Chicago
             }
             string kind = Spec(name)?.kind;
             t.wrapMode = kind is "tile" or "strip" || name.StartsWith("facades/") || name.StartsWith("fences/") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            if (file.StartsWith("px/"))
+            {
+                // the pixel art's even pixels come from the shader, which wants the texture filtered: only its seams blend
+                pixelTextures.Add(t);
+                t.filterMode = FilterMode.Bilinear;
+            }
             return textures[name] = t;
+        }
+
+        /// <summary>U008.5: lets go of a picture nobody draws any more (the cars' parts at another size).</summary>
+        public static void Forget(string name)
+        {
+            if (!textures.TryGetValue(name, out var t)) return;
+            textures.Remove(name);
+            pixelTextures.Remove(t);
+            var gone = new List<(string, int)>();
+            foreach (var (key, s) in sprites) if (s != null && s.texture == t) gone.Add(key);
+            foreach (var key in gone) { UnityEngine.Object.Destroy(sprites[key]); sprites.Remove(key); }
+            if (t != Texture2D.grayTexture && t != Texture2D.whiteTexture) Resources.UnloadAsset(t);
         }
 
         static Texture2D Custom(string name)
@@ -174,7 +253,8 @@ namespace Chicago
             float w = t.width / (float)cols, h = t.height / (float)rows;
             s = Sprite.Create(t, new Rect(frame % cols * w, t.height - (frame / cols + 1) * h, w, h), new Vector2(.5f, .5f), 1f, 0, SpriteMeshType.FullRect);
             var v = new Vector2[12];
-            for (int k = 0; k < 12; k++) v[k] = new Vector2(w * (.5f + Mathf.Cos(k * Mathf.PI / 6f) * radius / cell), h * (.5f + (up + Mathf.Sin(k * Mathf.PI / 6f) * radius) / cell));
+            // in the cell's own pixels across, so a cell taller than it is wide keeps the circle round (U008.5)
+            for (int k = 0; k < 12; k++) v[k] = new Vector2(w * (.5f + Mathf.Cos(k * Mathf.PI / 6f) * radius / cell), h * .5f + w * (up + Mathf.Sin(k * Mathf.PI / 6f) * radius) / cell);
             s.OverrideGeometry(v, Fan);
             return trunks[(name, frame)] = s;
         }
@@ -186,11 +266,17 @@ namespace Chicago
             go.transform.SetParent(parent, false);
             var r = go.AddComponent<SpriteRenderer>();
             r.sprite = sprite;
-            r.sharedMaterial = lit ? spriteLit : spriteUnlit;
+            r.sharedMaterial = SpriteMaterial(sprite, lit);
             r.sortingOrder = order;
             Scale(r, size);
             return r;
         }
+
+        /// <summary>U008.5: the material a sprite of this picture is drawn with: pixel art keeps its pixels even.</summary>
+        public static Material SpriteMaterial(Sprite sprite, bool lit = true) =>
+            sprite != null && pixelTextures.Contains(sprite.texture) ? lit ? pixelLit : pixelUnlit : lit ? spriteLit : spriteUnlit;
+
+        public static bool IsPixelTexture(Texture t) => t != null && pixelTextures.Contains(t);
 
         public static void Scale(SpriteRenderer r, Vector2 size)
         {
@@ -225,6 +311,7 @@ namespace Chicago
             m.SetFloat("_Glow", (float)glow);
             m.SetFloat("_Dst", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
             m.SetFloat("_Cull", (float)(cull ? CullMode.Back : CullMode.Off));
+            if (IsPixelTexture(texture)) m.SetFloat("_Pixel", 1);
             return materials[id] = m;
         }
 
