@@ -50,7 +50,10 @@ the law. No new district; the city keeps its name (`CityIdentity.cs`).
   Only while he is wanted or hunted; grouped when they lie the same way, fainter the farther; never toward a copper he has no
   way of knowing about, the plainclothesmen at their watch, or anybody on another floor or below the street.
 - **The map:** every manhole that goes somewhere is a badge on the big map close in, by network, and can be chosen for the way
-  hand; the manhole covers that are only iron in the road are not marked. Greenlawn is in the index.
+  hand; the manhole covers that are only iron in the road are not marked. Greenlawn is in the index. The printed atlas
+  (`Tools/map/atlas.py`) shows Greenlawn with the burial ground's rows of small crosses and its chapel, and the two new
+  bridges; its `layout.json` was brought up to date for these from the game's own rule for widening the streets (checked
+  against every street and building of Riverside and the Terrace) until the game writes it again.
 - **Two more ways under the railway:** Dorsey and Kessler Streets ran into the embankment in sight of their own continuations,
   Dearing and Astor Streets. Both go under it now, on plate-girder bridges like Wharf Street's (`Core/Viaducts.cs`). The streets
   that end at the river, the canal or the city's edge are real ends and stay.

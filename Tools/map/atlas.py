@@ -29,6 +29,12 @@ def shade(h, k): return tuple(max(0, min(255, int(v * k))) for v in rgb(h))
 def mix(a, b, t): return tuple(int(x + (y - x) * t) for x, y in zip(rgb(a), rgb(b)))
 
 
+def cemetery(l):
+    """A lot that is a burial ground: one of the city's landmarks named a cemetery stands in it (U008, Greenlawn)."""
+    x, y, w, h = l["rect"]
+    return any("Cemetery" in m["label"] and x <= m["pos"][0] <= x + w and y <= m["pos"][1] <= y + h for m in L["landmarks"])
+
+
 def district(x, y):
     for d in L["districts"]:
         a, b, w, h = d["bounds"] if d["id"] != "riverside" else d["play"]
@@ -136,7 +142,7 @@ def city(s):
             s.rect(b["rect"], None, shade(RED, .5) if i in named else shade(t, .42), 9 if i in named else 7)
             # the front wall's shadow side
             s.line([(x + w, y + 4), (x + w, y + h), (x + 4, y + h)], shade(RED, .4) if i in named else shade(t, .34), 11)
-        if "hurch" in b["label"] + b["name"] and "St." in b["label"] + b["name"]:
+        if "hurch" in b["label"] + b["name"] and "St." in b["label"] + b["name"] or "Chapel" in b["label"]:
             cx, cy = x + w / 2, y + h / 2
             s.line([(cx, cy - 62), (cx, cy + 62)], rgb(INK), 18); s.line([(cx - 38, cy - 20), (cx + 38, cy - 20)], rgb(INK), 18)
     # bridges over Wharf Street, drawn from bank to bank
@@ -156,6 +162,12 @@ def city(s):
         for l in L["lots"]:
             if l["kind"] != "grass": continue
             x, y, w, h = l["rect"]
+            if cemetery(l):   # U008: a burial ground, the way the atlases mark one: rows of small crosses
+                for yy in range(int(y + 45), int(y + h - 30), 64):
+                    for xx in range(int(x + 40 + (yy // 64) % 2 * 30), int(x + w - 30), 60):
+                        if any(b["rect"][0] - 40 < xx < b["rect"][0] + b["rect"][2] + 40 and b["rect"][1] - 40 < yy < b["rect"][1] + b["rect"][3] + 40 for b in L["buildings"]): continue
+                        s.line([(xx, yy - 11), (xx, yy + 13)], shade(PARK, .55), 5); s.line([(xx - 8, yy - 3), (xx + 8, yy - 3)], shade(PARK, .55), 5)
+                continue
             for _ in range(int(w * h / 5200)): s.dot(x + r.uniform(14, w - 14), y + r.uniform(14, h - 14), 4.5, shade(PARK, .74))
     # surface lines and sidings
     for a, b in L["rails"]:
