@@ -38,3 +38,8 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-18 | Something 45 x 44 px stands in the alley east of the steam main's manhole; at over 44 px it hides Danny from the police as a wall does (as the railings do, 2026-12-17). | U007 police |
 | 2026-12-18 | The police's book keeps places, vehicles and cases, not people: a wrong suspect stays a name in the case, nobody is picked up for it. Other gangs' runs are only suspicion at their places. | U007 police |
 | 2026-12-18 | Only Riverside has sewers; the freight tunnel runs under Halloran and Market; Yards and the Terrace have nothing under them. | U007 scope |
+| 2026-12-18 | The joyriders' cabriolet cannot be carjacked or stolen (it is not one of the street's traffic cars), and nobody gets out of it unless it crashes. | U008 joyriders |
+| 2026-12-18 | The cars a tow truck takes to Doyle's stand only inside his garage; there is no pound or police garage to visit, and nobody collects a car. | U008 crews |
+| 2026-12-18 | Kaz, Leon, Feld, Stosh, Lottie, Mae, Madame Lavigne, the sexton and the mourners have no new recordings for their U008 lines (text only, no paid voice credits used). | U008 audio |
+| 2026-12-18 | Burgled residents report the break-in and describe Danny; nobody yet comes looking for their things at Feld's or Stosh's. | U008 burglary |
+| 2026-12-18 | Funerals at Greenlawn come every third day, late morning to mid-afternoon; there is no hearse or procession on the streets. | U008 cemetery |

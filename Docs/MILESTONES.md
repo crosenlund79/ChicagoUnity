@@ -5,7 +5,17 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-No milestone is in progress. The next is the owner's to approve, after the combined U006/U007 playtest.
+### U008 - The City Moves On
+- Status: In progress (approved 2026-12-18), branch `claude/chicago-unity-u008-city-moves-on`. Source complete and pushed;
+  the Unity build and runtime checks wait for the machine to be free (Marvel Rivals running, about 1.3 GB of 16 GB free).
+- Scope: municipal incidents with a reported-to-resolved lifecycle; tow trucks, fire engines and repair crews (visible near
+  Danny, by the clock away from him); destructible hydrants and street lamps; the city's own trouble while Danny is away; cars
+  to order for two chop shops; carjacking with a driver who gets out and runs; break-ins, a pawnbroker and a fence; a criminal
+  reputation apart from heat; the Hotel Bohemia's relationships, consent and extortion; red arrows toward known police;
+  manholes on the map; Dorsey and Kessler Streets under the railway; joyriders; Greenlawn Cemetery and its chapel; saves.
+- Out of scope: a new name for the city; new paid voice recordings; ChicagoVisualLab changes.
+- Acceptance (owner tests): see the release notes of `u008`.
+- Build required: yes (Win64), GitHub pre-release `u008`, `Chicago1932-U008-Windows.zip`.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>

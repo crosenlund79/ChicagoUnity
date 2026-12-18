@@ -3,6 +3,71 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U008: The City Moves On
+
+The city goes on without Danny: its own trouble and its own crews, and new ways for Danny to make money on the wrong side of
+the law. No new district; the city keeps its name (`CityIdentity.cs`).
+
+- **Trouble in the street, and the city's crews** (`Simulation/Works.cs`, `Core/Game.Works.cs`, `World/StreetWorks.cs`,
+  `World/Breakage.cs`): every incident is a job that goes reported, queued, dispatched, responding, resolved. Cars wrecked,
+  broken down, abandoned (one Danny took and left) or burning; hydrants knocked over; street lamps knocked or shot out. Now and
+  then the city has its own trouble out of Danny's sight: a breakdown, two cars meeting at a crossing, a lamp failing, an engine
+  on fire (never more than three of its own at once, fewer in the small hours).
+  - Two tow trucks, a fire station with one or two engines, two repair crews. A car shutting a crossing goes first. In sight
+    the crews drive there, work and leave: the tow truck hitches the car and takes it; the firemen put the fire out (the flames
+    die down) before the tow; the repair crew stops a spraying hydrant (the pavement dries) or mends a lamp (it flickers back on).
+    Out of sight the same work is done by the clock. A job is never done twice, never left half done, and the city's queue
+    does not grow.
+  - Traffic slows, waits and goes round; people stop to watch, or keep clear of a fire or a spraying hydrant.
+  - A parked car towed goes to the pound and is home in the morning; a car of the street's is taken to Doyle's Garage, where
+    it stands in a bay the next day.
+  - Clearing a car never clears what the police know about it (U007's book).
+- **Cars to order** (`Simulation/Crime.cs`, `CrimeTalk.cs`, `Core/Game.Crime.cs`): Kaz (the Market Street Garage) and Leon (the
+  freight shed) want a car now and then: a body, sometimes a colour, sometimes barely scratched, now and then a rare one, and
+  only cars that are on the streets. Danny finds one, takes it, leaves it at their door; a man comes out and looks it over. The
+  right car is paid for by its worth and its dents and goes off the street for good; a wrong one is turned away with the
+  reason. A car seen being taken, a police car, or too many deliveries to one garage, and the police hear of the garage.
+- **Carjacking:** E beside a car of the street's that is stopped or crawling. The driver gets out on whichever side is clear
+  (the far door if Danny is at his), runs from Danny and shouts for the police; people near look round. He walks out of the
+  door: nobody is teleported, whatever the car.
+- **Break-ins:** a locked flat or house at night: Danny forces the door (a jemmy, a few seconds, and noise), then goes through
+  wardrobes, drawers, mattresses and sideboards. Some homes have something worth taking, a poor one very little. Somebody at
+  home, a neighbour who hears it, or a resident coming home reports it, and what was taken goes on the police list. A door
+  forced once has a new lock for a week.
+- **Selling:** Abe Feld, the pawnbroker, buys what is not on the police list, at a fair price; Stosh, Kaz's man in the freight
+  tunnel, buys anything, for less. A thing sold is gone; nothing is sold twice.
+- **His name** (`Reputation`): respect, fear and liking, kept apart from the police's heat and from any one person's view of
+  him. Only what somebody saw counts; the same deed again counts for less; a man of some standing caught at small change loses
+  by it.
+- **The Hotel Bohemia** (`Bohemia`, `CrimeTalk.cs`): Lottie and Mae, each with her own warmth, trust, fear and memory of him.
+  He talks with them; if he wants more he settles it with Madame Lavigne first (fifteen dollars), and the woman may still say
+  no. Mae does not go up with a stranger. If she agrees, a fade to black and the clock moves on. Leaning on one of them for money
+  is a separate thing and always worse: she pays the first time, frightened; a friendly history does not undo it; she will not
+  go up with him again for a long while, settled or not (Madame refunds); Madame warns him, then bars him from upstairs, then
+  from the house, and has friends at the precinct. Nothing he does there buys his way past a refusal.
+- **Police arrows** (`Core/Game.Threats.cs`, `Hud.Threats`): small red arrows round Danny toward the police he knows are after
+  him: a copper he has had on the screen in the last half minute, one close enough to hear, the squad car's siren behind him.
+  Only while he is wanted or hunted; grouped when they lie the same way, fainter the farther; never toward a copper he has no
+  way of knowing about, the plainclothesmen at their watch, or anybody on another floor or below the street.
+- **The map:** every manhole that goes somewhere is a badge on the big map close in, by network, and can be chosen for the way
+  hand; the manhole covers that are only iron in the road are not marked. Greenlawn is in the index.
+- **Two more ways under the railway:** Dorsey and Kessler Streets ran into the embankment in sight of their own continuations,
+  Dearing and Astor Streets. Both go under it now, on plate-girder bridges like Wharf Street's (`Core/Viaducts.cs`). The streets
+  that end at the river, the canal or the city's edge are real ends and stay.
+- **Joyriders** (`Core/Game.Joyride.cs`): on some dry nights, a cabriolet with its top down, two young men and two young women,
+  laughing, calling out, singing, a radio going; it comes by where Danny can see it, and goes.
+- **Greenlawn Cemetery and its chapel** (`Core/Cemetery.cs`, `Core/Game.Cemetery.cs`, `Tools/art/u008_cemetery.py`): a city
+  block at the Terrace's western edge, railed, with gates and an arch, gravel walks, trees (thin where Danny walks under them),
+  rows of headstones, crosses, ledgers, obelisks, an angel and a family mausoleum, benches and lamps. A groundskeeper by day,
+  visitors at the graves, now and then a funeral at the gate; the stones can be read. Greenlawn Chapel has pews, an altar and
+  candles, the sexton and a mourner, and the burial register; it is cut away like U006's buildings.
+- **Sound and art:** reused first. New sounds made from noise and tones (`Tools/audio/u008_sounds.py`: the crews' bells, horns,
+  winch and spray, a jemmy, a drawer, the cemetery and chapel beds); new art drawn by script (`Tools/art/u008_pieces.py`,
+  `u008_cemetery.py`). No recordings were remade and no paid voice credits used.
+- **Saves:** the open jobs and the cars waiting for them, broken lamps and hydrants, the orders, delivered and towed cars, what
+  Danny carries, the burgled homes, his name and the Bohemia are kept; the crowds, the crews on the road and the joyriders are
+  not. Saves from U005 to U007 load.
+
 ## U007: Beneath the Streets
 
 Under the streets, from the three shut doors of U006. No new districts; the city and the game keep their names.

@@ -19,6 +19,7 @@ namespace Chicago
 
         IEnumerator CityMovesOn()
         {
+            yield return U008OldSave();
             yield return U008Data();
             yield return U008Underpass();
             yield return U008OutOfSight();
@@ -45,6 +46,21 @@ namespace Chicago
         }
 
         // ------------------------------------------------------------------ what the city is made of
+
+        /// <summary>A save the U007 build wrote (its smoke run saves on the Halloran Square platform), when there is one beside the run's folder.</summary>
+        IEnumerator U008OldSave()
+        {
+            string file = System.IO.Path.Combine(folder, "..", "u007-save.json");
+            if (!System.IO.File.Exists(file)) { Note("INFO E: no U007 save beside the run's folder to load"); yield break; }
+            System.IO.Directory.CreateDirectory(SaveGame.Folder);
+            System.IO.File.Copy(file, System.IO.Path.Combine(SaveGame.Folder, "slot2.json"), true);
+            var old = SaveGame.Read(2);
+            if (old != null) game.Load(old);
+            for (int i = 0; i < 8; i++) yield return new WaitForFixedUpdate();
+            Check("E: a save made by the U007 build loads, below the street where it was made", old != null && game.Mode == Game.Modes.Playing && game.Rackets?.Works != null && game.Rackets.Chop != null && game.Rackets.House != null && (old.District == null || Here != "the street"),
+                $"{old?.Title}; at {Danny.Pos}, {Here}; {game.CityWorks?.Jobs.Count} jobs");
+            yield return Wait(1f);
+        }
 
         IEnumerator U008Data()
         {
