@@ -28,6 +28,7 @@ SS = (0, 1)
 DEEP = 16000
 LAYOUT = json.load(open(os.path.join(HERE, "layout.json"), encoding="utf-8"))
 STOREYS = json.load(open(os.path.join(S.DATA, "storeys.json"), encoding="utf-8"))
+HARBOR = S.load("harbor")                 # run harbor.py first
 SIDE = {N: 0.0, E: PI / 2, SS: PI, W: -PI / 2}
 
 
@@ -151,6 +152,15 @@ def wall_link(room, id, kind, art, cellar_district, cellar_id, link_id, prompt, 
     pair("link/" + link_id, "link/" + id)
 
 
+def harbor_link(room, id, kind, art, cellar_id, link_id, prompt, text):
+    """U009: the same for the harbor's cellars, which harbor.py sets out where they finally stand."""
+    r = next(f for b in HARBOR["buildings"] for f in b["floors"] if f["id"] == cellar_id)
+    l = next(l for l in r["links"] if l["id"] == "link/" + link_id)
+    (x, y), (sx, sy) = l["pos"], l["side"]
+    room.link(id, kind, art, round(x + sx * 34, 3), round(y + sy * 34, 3), (-sx, -sy), prompt, text, cellar_id)
+    pair("link/" + link_id, "link/" + id)
+
+
 def hall_flight(district, hall_id):
     """The station hall's stairs, as they lie once Widening has moved the hall."""
     r, move = plan(district, hall_id)
@@ -225,7 +235,8 @@ def freight():
 
     b = n.room("freight_south", "The Garrity Street freight tunnel, south", -2, -3220, 3700, -3124, 5100, "floor_concrete", "tunnel")
     b.rail((-3172, 3700), (-3172, 5092))
-    b.put("crate_stack", -3200, 5080, 0, (28, 28)).put("crate_stack", -3150, 5082, 0, (28, 28)).put("sacks", -3176, 5050, radius=10)
+    # U009: the crates that shut the way south stand against the wall now
+    b.put("crate_stack", -3202, 5060, 0, (28, 28)).put("sacks", -3202, 5030, radius=10)
     for y in (3760, 4080, 4400, 4720, 5000): b.lamp(-3212, y, "ffb860", .4, 110)
 
     v = n.room("freight_vault", "The old ice vault", -2, -3124, 3880, -2960, 4120, "floor_concrete", "vault")
@@ -242,6 +253,26 @@ def freight():
     h.rail((-3124, 5017), (-2896, 5017))
     wall_link(h, "freight_bohemia", "smuggling", "bricked_arch", "market", "bohemia_cellar", "bohemia_arch", "Squeeze through the arch", "The Hotel Bohemia's cellar: racks of bottles that never saw a customs house.")
     h.lamp(-2980, 5052, "ffc27a", .45, 100)
+
+    # ---- U009: on under the canal streets and Foundry Street to the Yards: the freight company's old main to the docks
+    k = n.room("freight_canal", "The freight tunnel under Canal Street", -2, -3220, 5100, -3124, 6198, "floor_concrete", "tunnel")
+    k.rail((-3172, 5100), (-3172, 6198))
+    k.put("tunnel_car", -3150, 5640, PI / 2, (26, 62)).put("barrels", -3196, 5900, PI / 2, (44, 26))
+    for y in (5260, 5560, 5860, 6120): k.lamp(-3212, y, "ffb860", .4, 110)
+    runs = [("freight_dorsey", "The dock tunnel, west", -3220, -1000), ("freight_kessler", "The dock tunnel", -1000, 1300), ("freight_yards", "The dock tunnel, under the Yards", 1300, 3720)]
+    for i, (id, name, x0, x1) in enumerate(runs):
+        e = n.room(id, name, -2, x0, 6198, x1, 6294, "floor_concrete", "tunnel")
+        e.rail((x0 + (48 if i == 0 else 0), 6250), (x1 - (30 if i == 2 else 0), 6250))
+        for x in range(x0 + 160, x1 - 60, 320): e.lamp(x, 6286, "ffb860", .4, 115)
+        if i == 0: e.put("crate_stack", -2400, 6274, 0, (28, 28)).put("hand_truck", -1500, 6276, .6)
+        if i == 1:
+            e.ladder("dorsey", -220, 6228, N, (-220, 6240), "An old freight shaft. You come up on Dorsey Street, south of the works.")
+            e.put("tunnel_car", 600, 6272, 0, (62, 26))
+        if i == 2:
+            e.ladder("wharf", 3656, 6228, N, (3656, 6240), "Iron rungs, wet with the river. You come up on Wharf Street, by the docks.")
+            e.put("freight_crates", 1700, 6274, 0, (54, 30)).put("barrels", 2760, 6274, 0, (48, 28)).put("crate_stack", 3500, 6274, 0, (28, 28))
+            harbor_link(e, "dock_solberg", "freight", "iron_door", "solberg_cellar", "solberg_tunnel", "Go through the iron door", "An oiled iron door. Beyond it, herring, and somebody's ledger closing.")
+            harbor_link(e, "dock_keeler", "freight", "iron_door", "keeler_cellar", "keeler_tunnel", "Go through the iron door", "A cold iron door with a rubber lip. Keeler Cold Storage is behind it.")
     return n
 
 
@@ -475,7 +506,7 @@ def main():
         net.join()
         bad += check(net)
         if "--draw" in sys.argv: draw(net, sys.argv[sys.argv.index("--draw") + 1])
-    ids = {r.id for n in NETS for r in n.rooms}
+    ids = {r.id for n in NETS for r in n.rooms} | {f["id"] for b in HARBOR["buildings"] for f in b["floors"]}
     for n in NETS:
         for r in n.rooms:
             for l in r.r["links"]:
