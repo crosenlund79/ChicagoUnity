@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Chicago.Simulation;
 using UnityEngine;
 
@@ -53,7 +54,7 @@ namespace Chicago
             bool train = into == "train";
             if (train) { b = was?.Data.building ?? -1; l = was?.Data.level ?? 0; }
             else if (into != null && Rooms.PlaceOf(into) is { } p) { b = p.Plan.building; l = p.Plan.level; }
-            pursuit.Moved(from, to, b, l, train);
+            pursuit.Moved(from, to, (was?.Data.building ?? -1, was?.Data.level ?? 0), b, l, train);
             // a plainclothesman watching the way he went
             string place = PlaceAt(from, was);
             foreach (var op in ops)
@@ -413,6 +414,16 @@ namespace Chicago
                     foreach (float side in new[] { -1f, 1f }) barriers.Add(op.At + new Vector2(side * 70f, 0), new Vector2(70f, 16f), 0, Color.white);
             }
             barriers.Flush();
+        }
+
+        /// <summary>For the smoke checks: tonight's operations standing in the street.</summary>
+        public int Operations => ops.Count(o => !o.Done);
+
+        /// <summary>For the smoke checks: the police back on their rounds, nobody following anybody, tonight's operations set again.</summary>
+        public void Calm()
+        {
+            Police.Reset(Rackets.Night);
+            BeginIntel();
         }
 
         /// <summary>For the journal: what Danny has seen or heard of the police's work tonight.</summary>

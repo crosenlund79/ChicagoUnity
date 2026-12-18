@@ -58,10 +58,11 @@ namespace Chicago
         void TickBelow(float dt)
         {
             if (Mode != Modes.Playing) return;
+            bool started = false;   // one network a step is got ready, by the manhole he is near
             if (Rooms.Current == null && Player.OnFoot)
                 foreach (var n in Below.Networks)
                     foreach (var h in n.hatches)
-                        if ((h.pos - Player.Pos).sqrMagnitude < HatchReady * HatchReady && Rooms.Prepare(h.room)) return;
+                        if (!started && (h.pos - Player.Pos).sqrMagnitude < HatchReady * HatchReady && Rooms.Prepare(h.room)) started = true;
             var others = new List<Person>();
             foreach (var o in Police.Officers) if (o.Body.Active && Below.Deep(o.Body.Pos)) others.Add(o.Body);
             Subway.Tick(dt, Player.Danny, others, Rooms.Current);
@@ -213,7 +214,10 @@ namespace Chicago
             }
             covers.Flush();
             if (deep && Player.OnFoot && Subway.Riding == null) light.Add(Player.DrawnPos, 105f, new Color(1f, .86f, .66f), .28f);
-            Subway.Draw(city, View, light, deep);
+            // the trains and their rails only from the platforms' level (the mezzanines lie over them) or aboard
+            var r = Rooms.Current;
+            bool platforms = Subway.Riding != null || r != null && r.Network && Below.Of(r.Data.building)?.kind == "subway" && r.Data.level == -2;
+            Subway.Draw(city, View, light, deep && platforms);
         }
     }
 }

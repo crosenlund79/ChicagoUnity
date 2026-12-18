@@ -61,9 +61,8 @@ namespace Chicago
         bool With(Follower f, (int building, int level) at) => f.Building == at.building && (f.Building < 0 || f.Level == at.level);
 
         /// <summary>Danny went from one place to another; whoever was with him and saw it knows the way.</summary>
-        public void Moved(Vector2 from, Vector2 to, int building, int level, bool train)
+        public void Moved(Vector2 from, Vector2 to, (int building, int level) was, int building, int level, bool train)
         {
-            var was = DannyAt();
             if (!train && was.building == building && (building < 0 || was.level == level)) return;   // the same place: nothing to follow
             if (trail.Count >= 64) { trail.RemoveAt(0); foreach (var f in on.Values) { f.Known = Mathf.Max(0, f.Known - 1); f.Next = Mathf.Max(0, f.Next - 1); f.Guessed--; } }
             int index = trail.Count;

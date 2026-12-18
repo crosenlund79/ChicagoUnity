@@ -30,7 +30,69 @@ namespace Chicago
             RourkeSheet(all);
             ThompsonSheet(all);
             MissionCases(all);
+            RunsSheet(all);
+            PoliceSheet(all);
             return all;
+        }
+
+        /// <summary>U007: where somebody stands in a room, under the street or in it, as the map shows it.</summary>
+        Vector2? WhereIs(string person)
+        {
+            foreach (var p in Rooms.Places)
+            {
+                foreach (var o in p.Plan.people) if (o.id == person) return Below.Up(o.pos);
+                foreach (var s in p.Plan.spots) if (s.id == person) return Below.Up(s.pos);
+            }
+            return null;
+        }
+
+        /// <summary>U007: the run Danny is on, and the last few he did or lost.</summary>
+        void RunsSheet(List<CaseEntry> into)
+        {
+            var s = Rackets.Smuggling;
+            for (int i = System.Math.Max(0, s.Done.Count - 3); i < s.Done.Count; i++)
+            {
+                var run = s.Done[i];
+                var k = Smuggling.Of(run.Kind);
+                var d = new CaseEntry { Id = $"run_{run.Kind}_{run.Night}", Title = $"Carrying for {k.GiverName}", Giver = k.GiverName, Kind = CaseEntry.Kinds.Errand,
+                    State = run.Stage == "delivered" ? CaseEntry.States.Done : CaseEntry.States.Failed };
+                d.Things.Add($"{run.Qty} {k.Goods}");
+                d.Known.Add(run.Stage == "delivered" ? $"Delivered to {k.RecipientName}. Paid {Rackets.Dollars(run.Pay)}." : $"Lost: {run.Outcome}. {k.GiverName} won't forget it.");
+                into.Add(d);
+            }
+            if (s.Current is not { } now || s.Job is not { } job) return;
+            var c = new CaseEntry { Id = "run_" + now.Kind, Title = $"Carrying for {job.GiverName}", Giver = job.GiverName, Kind = CaseEntry.Kinds.Errand, State = CaseEntry.States.Active };
+            c.Things.Add($"{now.Qty} {job.Goods}" + (job.Crate ? " - in your arms, for anybody to see" : " - under your coat"));
+            c.Persons.Add($"{job.RecipientName} - pays {Rackets.Dollars(now.Pay)} on delivery");
+            c.Places.Add(job.PlaceName);
+            c.Known.Add(job.Why);
+            if (s.Taken) { c.Objective = $"Pick up the goods: {job.PickupName}."; CaseMark(c, WhereIs(job.Pickup), job.PickupName); }
+            else { c.Objective = $"Deliver to {job.RecipientName}."; CaseMark(c, WhereIs(job.Recipient), job.RecipientName); }
+            if (job.Risk >= 3) c.Unknown.Add("Whether anybody else knows about this delivery.");
+            into.Add(c);
+        }
+
+        /// <summary>U007: the police's work, as far as Danny has seen it or heard of it.</summary>
+        void PoliceSheet(List<CaseEntry> into)
+        {
+            var known = new List<string>();
+            foreach (var o in KnownOperations())
+                known.Add(o.Kind switch
+                {
+                    "watch" or "stakeout" => $"A plainclothesman watching {o.Name}.",
+                    "checkpoint" => "A patrolman stopping cars" + (o.District != "" ? $" in {o.District}." : "."),
+                    "roadblock" => $"A roadblock in {o.District}.",
+                    "raid" => $"The police raided {o.Name}: {(o.Outcome == "nothing" ? "they found nothing" : "they carried out " + o.Outcome)}.",
+                    _ => o.Reason
+                });
+            var i = Rackets.Intel;
+            if (known.Count == 0 && i.Description < .3f) return;
+            var c = new CaseEntry { Id = "police_tonight", Title = "The police", Giver = "", Kind = CaseEntry.Kinds.Lead, State = CaseEntry.States.Hunch };
+            c.Known.AddRange(known);
+            if (i.Description >= .3f) c.Known.Add(i.Description >= .7f ? "The precinct has a good description of you. Coppers look twice." : "Witnesses have been describing somebody like you.");
+            c.Unknown.Add("What else the precinct knows, and where its men will be tomorrow.");
+            c.Objective = known.Count > 0 ? known[0] : c.Known[0];
+            into.Add(c);
         }
 
         /// <summary>The original's Casebook._rourke_job, word for word.</summary>

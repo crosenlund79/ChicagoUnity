@@ -98,7 +98,12 @@ namespace Chicago
         {
             Set("press", "ambience/press", Bus.Street, bed == "press" ? -13f : bed == "press_below" ? -19f : bed is "typing" ? -31f : bed == "office" ? -38f : Silent, bed == "press" ? Open : bed == "press_below" ? 700f : 320f, dt);
             Set("typing", "ambience/typing", Bus.Street, bed == "typing" ? -15f : bed == "office" ? -29f : bed == "press" ? -36f : Silent, bed == "typing" ? Open : 1100f, dt);
-            Set("boiler", "ambience/boiler", Bus.Street, bed == "boiler" ? -14f : bed == "press_below" ? -22f : Silent, Open, dt);
+            Set("boiler", "ambience/boiler", Bus.Street, bed == "boiler" ? -14f : bed == "press_below" ? -22f : bed == "steam" ? -15f : Silent, Open, dt);
+            // U007: under the streets (Tools/audio/u007_beds.py)
+            Set("sewer", "ambience/sewer", Bus.Street, bed is "sewer" or "chamber" ? -13f : bed == "outfall" ? -17f : bed == "steam" ? -25f : Silent, Open, dt);
+            Set("tunnel", "ambience/tunnel", Bus.Street, bed is "tunnel" or "vault" ? -14f : bed is "platform" or "mezzanine" ? -23f : bed == "steam" ? -27f : Silent, Open, dt);
+            Set("station", "ambience/station", Bus.Street, bed == "platform" ? -15f : bed == "mezzanine" ? -18f : Silent, Open, dt);
+            Set("outfall", "ambience/river", Bus.Street, bed == "outfall" ? -11f : Silent, 1400f, dt);
             Set("landing", "ambience/zone_apartment", Bus.Street, bed == "house" ? -21f : bed == "bohemia_up" ? -27f : Silent, 2600f, dt);
         }
 

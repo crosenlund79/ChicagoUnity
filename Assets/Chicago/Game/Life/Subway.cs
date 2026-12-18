@@ -82,6 +82,8 @@ namespace Chicago
         readonly Sounds sounds;
         readonly DynamicQuads cars, windows;
         readonly List<Rider> riders = new();
+        readonly List<MeshRenderer> rails = new();
+        bool railsShown = true, ridersShown;
         readonly System.Random rng = new(1932);
         int riderCount;
         string riderStation;
@@ -110,7 +112,7 @@ namespace Chicago
                 train.Pos = line.At(train.S, out train.Heading);
                 Trains.Add(train);
             }
-            batch.Build(root);
+            rails.AddRange(batch.Build(root));
         }
 
         public Below.Station StationAt(Train t) => t.At >= 0 && t.At < stations.Length ? StationOf(t, t.At) : null;
@@ -248,7 +250,8 @@ namespace Chicago
             var station = room == null ? null : Below.StationOf(room.Data.id) ?? StationByPlatform(room.Data.id);
             string here = station?.platform;
             if (here != riderStation) { Clear(); riderStation = here; riderClock = 0; }
-            if (here == null || room.Data.id != here) { foreach (var r in riders) r.Body.Show(false); if (here == null) return; }
+            ridersShown = here != null && room.Data.id == here;
+            if (!ridersShown) { foreach (var r in riders) r.Body.Show(false); if (here == null) return; }
             var plan = Platform(here);
             if (plan == null) return;
             Rect island = default;
@@ -329,6 +332,7 @@ namespace Chicago
 
         public void Draw(CityView city, CityCamera camera, LightField light, bool below)
         {
+            if (railsShown != below) { railsShown = below; foreach (var m in rails) if (m != null) m.enabled = below; }
             if (below)
             {
                 Rect view = Map.Grow(camera.View, Car * 2f);
@@ -341,7 +345,7 @@ namespace Chicago
                         windows.Add(c, new Vector2(Car - 2f, 44f), heading, new Color(1, 1, 1, .9f));
                         light.Add(c, 170f, new Color(1f, .9f, .7f), .55f);
                     }
-                foreach (var r in riders) { r.Body.Show(true); r.Body.Draw(city, camera, light); }
+                if (ridersShown) foreach (var r in riders) { r.Body.Show(true); r.Body.Draw(city, camera, light); }
             }
             cars.Flush();
             windows.Flush();

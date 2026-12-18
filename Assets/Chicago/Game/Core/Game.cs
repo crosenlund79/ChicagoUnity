@@ -366,7 +366,7 @@ namespace Chicago
         {
             Mode = Modes.Map;
             Pause(true);
-            Sheet.Show(Player.Pos, Player.Car?.Heading ?? Player.Danny.Facing, Parked.Find(c => c.Owner == "danny"), Clock.Minute, Cases(), journal.Followed);
+            Sheet.Show(Where, Player.Car?.Heading ?? Player.Danny.Facing, Parked.Find(c => c.Owner == "danny"), Clock.Minute, Cases(), journal.Followed);
         }
 
         public void CloseMap() { Sheet.Hide(); Resume(); }

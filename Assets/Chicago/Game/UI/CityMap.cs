@@ -367,8 +367,38 @@ namespace Chicago
             return new Vector2(Mathf.Clamp(pin.x, -w, w), Mathf.Clamp(pin.y, -h, h));
         }
 
+        static readonly Color32 Subway = new(46, 88, 104, 230), Sewer = new(112, 84, 52, 200), Freight = new(90, 90, 90, 200);
+
+        /// <summary>U007: what lies under the streets, in its place: the subway's tracks and stations, the sewers dashed, the freight tunnel dotted, the manholes.</summary>
+        void Underground(MapInk s)
+        {
+            foreach (var n in Below.Networks)
+            {
+                if (n.kind == "subway") continue;
+                bool sewer = n.kind == "sewer";
+                foreach (var r in n.rooms)
+                {
+                    Rect q = Below.Up(r.room);
+                    bool along = q.width >= q.height;
+                    Vector2 a = along ? new Vector2(q.xMin, q.center.y) : new Vector2(q.center.x, q.yMin), b = along ? new Vector2(q.xMax, q.center.y) : new Vector2(q.center.x, q.yMax);
+                    s.Line(Pin(a), Pin(b), sewer ? 3f : 2.5f, sewer ? Sewer : Freight, sewer ? 9f : 3f, sewer ? 6f : 5f);
+                }
+                if (scale < 9f) foreach (var h in n.hatches) { s.Dot(Pin(h.pos), 3.4f, InkBrown); s.Dot(Pin(h.pos), 2f, sewer ? Sewer : Freight); }
+            }
+            foreach (var t in Below.Tracks)
+                for (int i = 1; i < t.points.Length; i++) s.Line(Pin(Below.Up(t.points[i - 1])), Pin(Below.Up(t.points[i])), 3.5f, Subway);
+            foreach (var st in Below.Stations)
+            {
+                Vector2 at = Pin(Below.Up((st.stops[0] + st.stops[1]) * .5f));
+                s.Dot(at, 7.5f, InkBrown);
+                s.Dot(at, 5.5f, Subway);
+                s.Dot(at, 2.2f, Paper);
+            }
+        }
+
         void Paint(MapInk s)
         {
+            Underground(s);
             if (scale < 9f)
                 foreach (var r in rooms.Places)
                 {

@@ -166,7 +166,7 @@ namespace Chicago
             if (aiming) crosshairImage.color = !player.OnFoot && player.AimBlocked ? new Color(1f, .35f, .3f, .55f) : Color.white;
             crosshair.anchoredPosition = mouse / Canvas.scaleFactor;
             float ratio = player.Car != null ? player.Car.Speed / player.Car.Type.@params.max_speed : 0;
-            minimap.Update(player.DrawnPos, player.Car?.DrawnHeading ?? player.Danny.Facing, ratio, guide.Chosen, dt);
+            minimap.Update(Below.Up(player.DrawnPos), player.Car?.DrawnHeading ?? player.Danny.Facing, ratio, guide.Chosen, dt);
             Way(guide, door, level, player, camera, dt);
             Overheard(camera, dt);
             Card(dt);
