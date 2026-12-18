@@ -223,6 +223,20 @@ namespace Chicago
             var h = r.House;
             if (!h.Welcome(r.Night)) lines.Add($"  Madame Lavigne's doorman won't let you in until night {h.HouseBarred + 1}.");
             else if (!h.Upstairs(r.Night)) lines.Add($"  The Bohemia serves you a drink, and nothing more, until night {h.UpstairsBarred + 1}.");
+            // U008: what the city's crews have been at, and what is still waiting for them, and how long
+            var w = CityWorks;
+            if (w != null)
+            {
+                double now = NowAbs;
+                int seen = w.Done.Count(j => now - j.Closed < 24 * 60);
+                if (seen > 0) lines.Add($"  The city's crews have seen to {seen} thing{(seen == 1 ? "" : "s")} in the streets since this time yesterday.");
+                foreach (var j in w.Jobs.Where(j => j.Service != Works.Fire).OrderBy(j => j.Found).Take(3))
+                {
+                    double ago = now - j.Found;
+                    string since = ago < 60 ? "less than an hour" : ago < 120 ? "over an hour" : $"{(int)(ago / 60)} hours now";
+                    lines.Add($"  Still waiting for the city: {j.Words()}{(string.IsNullOrEmpty(j.Place) ? "" : " at " + j.Place)} ({since}).");
+                }
+            }
             return lines;
         }
 
