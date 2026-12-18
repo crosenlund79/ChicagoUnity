@@ -5,7 +5,16 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-None: U008.5 is delivered and waits for the owner's playtest.
+### U009 - The City Is Ours
+- Status: In progress (2026-12-19), branch `claude/chicago-unity-u009-city-is-ours` from the delivered U008.5 (`f1b6fb8`).
+- Scope: a working harbor at the Riverfront Yards (ships on schedules, cargo from ship to dock, warehouse, truck or rail,
+  dockers, customs, security, explorable warehouses, the freight tunnel brought under the Yards); organized crime (four
+  organizations with territory, businesses, money and relations; rackets; a territory layer on the map; small conflicts and
+  agreements); the rise of Danny Mercer (influence, loyalty to Rourke or gradual independence, associates and what they are
+  given to do, an organization page in the journal); harbor jobs; police on evidence only; saves from U005-U008.5.
+- Out of scope: renaming the city; new paid voice recordings; changes to other repositories; Unity or package upgrades.
+- Acceptance (owner tests): scenarios A-K of the U009 brief; the release notes of `u009`.
+- Build required: yes (Win64), GitHub pre-release `u009`, `Chicago1932-U009-Windows.zip`.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>

@@ -49,6 +49,8 @@ namespace Chicago.Simulation
         public Newspaper.Edition Paper;
         /// <summary>U004: the street scene Danny walked into, if he is talking to one of its people.</summary>
         public string Scene = "";
+        /// <summary>U009: the crates within reach: in his arms, beside him, in a car left close by.</summary>
+        public List<Harbor.Crate> Near = new();
     }
 
     /// <summary>The people's words and what Danny can answer, carried over from the original game. No scene dependencies.</summary>
@@ -66,7 +68,12 @@ namespace Chicago.Simulation
             ["pratt"] = "Ellery Pratt", ["ruby"] = "Ruby Marchetti", ["bandleader"] = "The bandleader", ["kaz"] = "Kaz Wrobel", ["hall_board"] = "The noticeboard",
             ["belvedere_lift"] = "The lift", ["odette"] = "Madame Lavigne", ["lottie"] = "Lottie Sayers", ["mae"] = "Mae", ["gus"] = "Gus", ["clara"] = "Clara Voss",
             ["malloy"] = "Sgt. Malloy", ["nell"] = "Nell Brannigan", ["lefty"] = "Lefty Moran",
-            ["home_photos"] = "The photographs", ["home_paper"] = "The Tribune"
+            ["home_photos"] = "The photographs", ["home_paper"] = "The Tribune",
+            // U009: the harbor
+            ["u_brody"] = "Mike Brody", ["u_lorenz"] = "Edith Lorenz", ["u_lyle"] = "Arthur Lyle", ["u_beck"] = "Inspector Beck", ["u_ruzicka"] = "Anna Ruzicka",
+            ["u_oakes"] = "Patrolman Oakes", ["u_moe"] = "Moe Tillery", ["u_ingrid"] = "Ingrid Solberg", ["u_hegarty"] = "Con Hegarty", ["u_hanna"] = "Hanna Dorsch",
+            ["u_keeler"] = "Sam Keeler", ["u_polk"] = "Otto Polk", ["u_teddy"] = "Teddy Marek", ["u_jo"] = "Jo Tannen", ["u_nils"] = "Nils Aune", ["u_pinky"] = "Pinky Doyle",
+            ["u_ada"] = "Ada Finch", ["u_lean"] = "One of Wrobel's men", ["u_board"] = "The shipping board", ["u_timebook"] = "The time book", ["u_manifest"] = "The bonded list"
         };
 
         static readonly Dictionary<string, string> Reads = new()

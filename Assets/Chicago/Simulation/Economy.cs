@@ -221,6 +221,10 @@ namespace Chicago.Simulation
         public Bohemia House = new();
         /// <summary>U004: the card game, the wheel and the machines as the save keeps them.</summary>
         public Gambling Gambling = new();
+        /// <summary>U009: the harbor, the organizations, and Danny's own.</summary>
+        public Harbor Harbor = new();
+        public Organizations Orgs = new();
+        public Mercer Mercer = new();
         /// <summary>U004: which pieces of talk (Rumours.Item.Id) each person has already passed on to Danny.</summary>
         public Dictionary<string, List<int>> GossipTold = new();
         /// <summary>U004: the night Danny last bought the paper (-1 never).</summary>
@@ -421,6 +425,10 @@ namespace Chicago.Simulation
             Job.EndNight(this);
             Smuggling.EndNight(this);
             House.EndNight();
+            // U009: what the organizations did tonight, and Danny's people; before the precinct clears its table
+            Harbor.Advance(Works.Now(Night, GameClock.StartMinute));
+            Orgs.EndNight(this, Night - 1);
+            Mercer.EndNight(this, Night - 1);
             Intel.EndNight(Night - 1);
             foreach (var (to, rumour) in Rumours.Spread()) Hear(to, rumour);
             Rumours.Forget(Night);

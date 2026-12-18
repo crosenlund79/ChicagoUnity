@@ -17,13 +17,14 @@ namespace Chicago.Simulation
             M.Ensure(r);
             bool shy = step == "hello" && x.GunOut && Shy.ContainsKey(who);
             if (step == "gossip" && !shy) return GossipPage(who);   // U004
-            var own = shy ? null : CrimePage(who, step, x) ?? SmugglePage(who, step, x) ?? MissionPage(who, step, x);   // U007: the runs first; U008: the new trades before them
+            var own = shy ? null : HarborPage(who, step, x) ?? CrimePage(who, step, x) ?? SmugglePage(who, step, x) ?? MissionPage(who, step, x);   // U007: the runs first; U008: the new trades before them
             if (own != null) { if (!shy) SmuggleChoices(who, step, own, x); return own; }
             var p = Base(who, step, x);
             if (p != null && !shy) MissionChoices(who, step, p, x);
             if (p != null && !shy) SmuggleChoices(who, step, p, x);
             if (p != null && !shy) GossipChoice(who, step, p);
             if (p != null && !shy) CrimeChoices(who, step, p, x);   // U008
+            if (p != null && !shy) HarborChoices(who, step, p, x);   // U009
             return p;
         }
 

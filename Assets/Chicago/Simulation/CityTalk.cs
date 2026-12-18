@@ -374,6 +374,11 @@ namespace Chicago.Simulation
 
         static readonly Dictionary<string, (float from, float until, string words)[]> AwayHours = new()
         {
+            // U009: the harbor goes home in shifts
+            ["u_lorenz"] = new[] { (1290f, 1890f, "The shipping office is shut. MISS LORENZ, the card says, EIGHT TO HALF PAST NINE, SHIPS PERMITTING.") }, ["u_lyle"] = new[] { (1320f, 1860f, "Lyle has gone home. The night man has the keys and no opinions.") },
+            ["u_brody"] = new[] { (1560f, 1860f, "") }, ["u_ruzicka"] = new[] { (1470f, 2040f, "") }, ["u_hanna"] = new[] { (1500f, 1830f, "Hanna Dorsch shuts the canteen from one till half past six.") },
+            ["u_moe"] = new[] { (1620f, 2340f, "") }, ["u_hegarty"] = new[] { (1500f, 2160f, "") }, ["u_ingrid"] = new[] { (1500f, 1980f, "Mrs. Solberg is not in her office. The lamp on the desk is still warm.") },
+            ["u_keeler"] = new[] { (1380f, 1860f, "") }, ["u_teddy"] = new[] { (1500f, 1860f, "") }, ["u_nils"] = new[] { (1560f, 2100f, "") }, ["u_ada"] = new[] { (1440f, 2040f, "") },
             ["augie"] = new[] { (1800f, 2400f, "Augie opens up at four. The chairs are still on the tables.") },
             ["rourke"] = new[] { (1770f, 2220f, "Rourke doesn't keep his table till one in the afternoon.") },
             ["bird"] = new[] { (1770f, 2580f, "The Bird sings from seven. The bandstand is empty, the piano covered.") },

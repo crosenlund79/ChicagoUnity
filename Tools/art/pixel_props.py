@@ -1632,6 +1632,10 @@ def render(kind, specs):
     return bleed(img), p
 
 
+import u009_pieces  # noqa: E402
+u009_pieces.register(piece, crate_at)
+
+
 def low_priority():
     if os.name == "nt":
         try:
