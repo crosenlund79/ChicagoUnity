@@ -76,6 +76,8 @@ namespace Chicago
         public System.Action<string> Dodged = _ => { };
         /// <summary>A train knocked somebody down.</summary>
         public System.Action<Person> Struck = _ => { };
+        /// <summary>The ground trembles: a train going by near Danny under the street, or the one he rides.</summary>
+        public System.Action<float> Rumble = _ => { };
 
         readonly Below.Station[] stations;
         readonly Transform root;
@@ -146,6 +148,15 @@ namespace Chicago
                 foreach (var o in others) Strike(o);
             }
             Riders(dt, room);
+            if (!Below.Deep(danny.Pos)) return;
+            float most = 0;
+            foreach (var t in Trains)
+            {
+                if (t.Speed < 20f) continue;
+                float near = Riding == t ? .35f : Mathf.Clamp01(1f - (t.Pos - danny.Pos).magnitude / 520f) * 1.8f;
+                most = Mathf.Max(most, near * t.Speed / Cruise);
+            }
+            if (most > .05f) Rumble(most);
         }
 
         void Run(Train t, float dt, Person danny)

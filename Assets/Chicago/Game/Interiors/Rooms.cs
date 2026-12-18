@@ -245,7 +245,8 @@ namespace Chicago
                 foreach (var f in Current.Data.flights) if (Prepare(f.lower) || Prepare(f.upper)) return;
                 foreach (var l in Current.Data.links) if (l.to != null && Prepare(l.to)) return;
             }
-            for (int n = 0; n < 12; n++)
+            // twelve places of the street a step, as before U007: the tunnels' places are passed over without counting
+            for (int n = 0, k = 0; n < 12 && k < Places.Count; k++)
             {
                 var p = Places[look = (look + 1) % Places.Count];
                 if (Below.Is(p.Plan.building))
@@ -253,6 +254,7 @@ namespace Chicago
                     if (p.Room != null && !Wanted(p.Plan.building) && !Occupied(p)) { Clear(p); return; }
                     continue;
                 }
+                n++;
                 float far = MapFar(p.Plan.building_rect, danny);
                 if (p.Room == null)
                 {

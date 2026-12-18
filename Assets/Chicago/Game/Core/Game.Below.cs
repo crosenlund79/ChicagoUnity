@@ -37,6 +37,7 @@ namespace Chicago
                 if (p == Player.Danny) hud.Notice("The train comes out of the dark all at once - and then you are on the ballast, and it is gone.");
             };
             Subway.Dodged = at => FareDodged(at);
+            Subway.Rumble = s => View.Shake(s);
         }
 
         /// <summary>Whether a network stands: Danny is in it, at a door or stairs into it, or on the street by one of its manholes.</summary>

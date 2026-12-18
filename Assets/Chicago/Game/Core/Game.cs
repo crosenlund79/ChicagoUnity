@@ -497,14 +497,18 @@ namespace Chicago
                 Crews.Send(DriveBys.Of(Player.Danny, "Danny"), "the dead man's friends");
             }
             Crews.Tick(dt, Player.Pos);
+            Meter.Law.Begin();
             TickLaw(dt, playing);
+            Meter.Law.End();
             if (playing) { TickGaming(dt); TickSpeedster(dt); TickFurniture(dt); }
             if (playing)
             {
                 if (Rooms.Current != null && Guide.Chosen?.Id == Rooms.Current.Data.id) Guide.Clear();   // he is in it
                 Guide.Tick(Where, !Player.OnFoot, dt);
             }
+            Meter.City.Begin();
             TickCity(dt, playing);
+            Meter.City.End();
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
             Meter.Life.End();
@@ -513,18 +517,22 @@ namespace Chicago
             Rooms.Attend(Below.Up(playing ? Player.Pos : View.Eye), Clock.Minute);
             foreach (var r in Rooms.All) if (r.Built) Present(r);
             Meter.Rooms.End();
+            Meter.Houses.Begin();
             Rooms.Tick(dt);
             contacts.Tick(dt, Player.Pos, Talk.Who);
             Households.Tick(dt, Clock.Minute, Player, Talk.Who, playing);
+            Meter.Houses.End();
             train.Tick(dt, Player.Pos, Rooms.Current != null);
             gunfire.Tick(dt);
-            if (Mode != Modes.Title && Mode != Modes.Opening) { TickFloors(dt); TickBelow(dt); }
+            if (Mode != Modes.Title && Mode != Modes.Opening) { Meter.Floors.Begin(); TickFloors(dt); Meter.Floors.End(); Meter.Below.Begin(); TickBelow(dt); Meter.Below.End(); }
+            Meter.Follow.Begin();
             var was = Rooms.Current;
             if (Rooms.Follow(Player.Pos, Player.OnFoot && Mode != Modes.Title && Mode != Modes.Opening) && Rooms.Current != null && playing)
                 foreach (var p in Rooms.Current.Data.people)
                     if (Rooms.Current.Record == null && !Conversations.InRoom(p.id, Clock.Minute, out string words) && words != "") { hud.Notice(words); break; }
             if (Rooms.Current != was && playing) Passed(walkedFrom, Player.Pos, was, Rooms.Current?.Data.id);   // U007: in at a door, up or down stairs
             walkedFrom = Player.Pos;
+            Meter.Follow.End();
             Meter.Step.End();
         }
 
@@ -588,29 +596,39 @@ namespace Chicago
             Car.Fx.Draw(light, dt);
             lamps.Flush();
             glare.Flush();
+            Meter.Inside.Begin();
             Rooms.Draw(city, View, light, Player.Danny, dt);
             Households.Draw(city, View, light, dt);
             DrawFloors(room, dt);
             DrawBelow(dt);
+            Meter.Inside.End();
             blood.Draw(light, dt);
             gunfire.Draw(light, dt);
             if (Rooms.Level >= 0) foreach (var cell in city.Standing) foreach (var l in cell.Lights) light.Add(l.Pos, l.Radius, l.Color, l.Energy * (l.Night ? sky.Lamps : 1f));
             if (Player.OnFoot && room == null && Mode == Modes.Playing) light.Add(Player.DrawnPos, 90f, new Color(.95f, .88f, .75f), .55f * sky.Lamps);
 
+            Meter.Hud.Begin();
             string prompt = Prompt(out var ring, out var atDoor);
             signs.Update(View, light, Player.DrawnPos, room, atDoor, ring, rings, !Player.GunOut && ring != null && Pointed(View.ScreenToMap(Controls.Mouse)) is { } under ? under.At : null, Clock.Minute, dt);
+            Meter.Hud.End();
+            Meter.Light.Begin();
             light.Render(Deep ? UnderAmbient : sky.Ambient, View.Camera.pixelWidth, View.Camera.pixelHeight);
+            Meter.Light.End();
+            Meter.Hud.Begin();
             if (Mode is Modes.Playing or Modes.Paused)
                 hud.Refresh(whole.At(Where), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, Guide, WayOut(room), FloorsHere(room), Rooms.Level, dt);
             RefreshLaw();
             Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot || GamingBusy;
 
+            Meter.Hud.End();
+            Meter.Sound.Begin();
             Vector2 ear = Mode is Modes.Title or Modes.Opening ? View.Eye : Player.DrawnPos;
             sounds.Listen(ear);
             scape.Update(ear, room, !Player.OnFoot, Clock, Weather, dt);
             engines.Clear();
             Life.Flow.Engines(ear, CarAudio.Reach, engines);
             carAudio.Update(Player.Car, engines, dt);
+            Meter.Sound.End();
             Meter.Late.End();
         }
 

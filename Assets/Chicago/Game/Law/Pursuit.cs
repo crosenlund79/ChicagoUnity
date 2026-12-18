@@ -19,6 +19,8 @@ namespace Chicago
             public Vector2 From, To;
             /// <summary>Where it leads: a building or network and its level; -1 the street.</summary>
             public int Building = -1, Level;
+            /// <summary>The building or network he left; -1 the street.</summary>
+            public int Left = -1;
             public float Time;
             public bool Train, Running;
         }
@@ -66,7 +68,7 @@ namespace Chicago
             if (!train && was.building == building && (building < 0 || was.level == level)) return;   // the same place: nothing to follow
             if (trail.Count >= 64) { trail.RemoveAt(0); foreach (var f in on.Values) { f.Known = Mathf.Max(0, f.Known - 1); f.Next = Mathf.Max(0, f.Next - 1); f.Guessed--; } }
             int index = trail.Count;
-            trail.Add(new Step { From = from, To = to, Building = building, Level = level, Time = Time.time, Train = train, Running = player.Danny.Running });
+            trail.Add(new Step { From = from, To = to, Building = building, Level = level, Left = was.building, Time = Time.time, Train = train, Running = player.Danny.Running });
             // only those hunting him who were with him: a copper on his rounds does not follow anybody anywhere
             foreach (var o in police.Everyone())
             {
@@ -94,8 +96,15 @@ namespace Chicago
         /// <summary>Where a following copper goes now, or null to let him hunt as he would.</summary>
         public OfficerBrain.Order? Steer(Officer o)
         {
-            if (!on.TryGetValue(o, out var f)) return null;
             var b = o.Brain;
+            if (!on.TryGetValue(o, out var f))
+            {
+                // a copper who came late, searching the street where Danny's last step began: he may guess at it
+                if (b.State != OfficerBrain.States.Search || trail.Count == 0) return null;
+                var last = trail[^1];
+                if (last.Train || last.Left >= 0 || Time.time - last.Time > 40f || (o.Body.Pos - last.From).magnitude > 160f) return null;
+                on[o] = f = new Follower { Known = trail.Count - 1, Next = trail.Count - 1 };
+            }
             if (o.Down || !o.Body.Active) return null;
             // given up, and inside: back the way he came, step by step
             if (!b.Hunting && f.Taken.Count > 0)
@@ -143,6 +152,9 @@ namespace Chicago
         }
 
         static string Guess(Step s) => s.Building < 0 ? "Somebody heard the manhole cover ring. The police are coming up after you." : "Footsteps behind you - the police guessed which way you went.";
+
+        /// <summary>For the smoke checks: what this copper knows of the trail.</summary>
+        public string Report(Officer o) => on.TryGetValue(o, out var f) ? $"trail {trail.Count}, knows {f.Known}, next {f.Next}, in {f.Building}/{f.Level}" : $"trail {trail.Count}, not following";
 
         /// <summary>A new night, or a game loaded: nobody is following anybody.</summary>
         public void Reset()

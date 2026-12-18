@@ -416,6 +416,9 @@ namespace Chicago
             barriers.Flush();
         }
 
+        /// <summary>For the smoke checks: what a copper knows of Danny's trail.</summary>
+        public string Following(Officer o) => pursuit?.Report(o) ?? "";
+
         /// <summary>For the smoke checks: tonight's operations standing in the street.</summary>
         public int Operations => ops.Count(o => !o.Done);
 

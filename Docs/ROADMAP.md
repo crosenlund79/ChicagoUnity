@@ -3,6 +3,61 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U007: Beneath the Streets
+
+Under the streets, from the three shut doors of U006. No new districts; the city and the game keep their names.
+
+- **Three networks, not a city-wide maze** (`Tools/map/below.py` → `Resources/Data/below.json`, `Interiors/Below.cs`):
+  - *The sewers under Riverside:* the steam main behind Marlowe Avenue (a manhole in the alley, an iron door from the Marlowe
+    Flats' cellar, Old Ike sleeping by the pipes), the Wharf Street sewer with its water channel (manholes north and south), the
+    outfall to the river at the end of Calloway (a grate and a manhole), the overflow chamber with its sluice and Mick Dunne of
+    the Sanitary District, and a maintenance passage with an iron door to the subway's tail tracks.
+  - *The freight tunnel:* from the Evening Ledger's cellar north to a shaft by Garrity's, south past Stosh's vault to the
+    bricked-up arch under the Hotel Bohemia, with a branch to the subway's west tail tracks.
+  - *The subway:* three stations, **Marlowe Avenue** (Riverside), **Halloran Square** and **Market Street**, each a hall on the
+    street with a ticket booth, an agent and a turnstile, stairs down to a mezzanine and more stairs to an island platform.
+    Two tunnels join them (Marlowe – Halloran through Kessler Street, Halloran – Market by Pruitt Street), each with an
+    emergency ladder to the street.
+- **Nothing teleports.** A flight joins a hall to its mezzanine as U006's stairs join floors; manholes are ladders with a cover in
+  the street; iron doors and arches join a network to a cellar or to another network, and every way goes back. Under the street
+  the rooms are kept 16000 px south of where they lie (`Below.Offset`), so the street's walls, cars, lights and rain never touch
+  them and are not drawn; the map, the HUD, the people of the street and the guide use where they really are (`Below.Up`).
+- **Trains** (`Life/Subway.cs`): two trains run the line back and forth, stop 15 s at each platform, and rumble the ground near
+  them. Danny buys a token (5¢) from the agent or jumps the turnstile (a witnessed fare-dodge goes in the police's book), waits
+  on the platform, boards at a door (E), rides through the tunnel and gets off at the next stop. Passengers wait, board and get
+  off at Danny's station. A train kills whoever stands on its track.
+- **Running goods** (`Simulation/Smuggling.cs`, `BelowTalk.cs`): four people give runs, each to a different buyer in a
+  different district: Feeney's film cans of reefer to Bull Hanley at the Ledger; Kaz's morphine, collected from Stosh in the
+  freight tunnel, for Abe Feld; Dutch's whisky behind the outfall grate for Augie at the Copper Owl (a crate in Danny's arms);
+  Feld's suitcase of heroin for a man in a grey coat on the Marlowe Avenue platform. Quantities and pay vary by night; a run
+  lapses if it is not done in two nights, and a lost one is remembered. The journal follows the run.
+- **What the police know** (`Simulation/Intel.cs`): a book of places, vehicles and cases. It is filled only from what somebody
+  saw: witnesses of an incident (and their description of the man and the car), plainclothesmen and checkpoints, a fare-dodge,
+  goods found on Danny when he is taken in; and from other criminals' doings (Kaz's game, the Garrity shaft, the Bohemia's
+  cellar, pickpockets). Suspicion at a place opens a case at night; a case names a suspect, who may be the wrong man; with
+  evidence it goes from a watch to a stakeout to a raid, and quiet nights close it.
+- **What the police do** (`Core/Game.Intel.cs`): three men a night, sent where the cases point: a plainclothesman watching a
+  place or a manhole; a patrolman stopping cars (a car on the book, or a routine stop); a roadblock across a street where a
+  flagged car was seen; a raid on a place at night, which shuts it till morning when evidence is found ("CLOSED BY ORDER OF
+  THE POLICE"); a sting, when the police have Feld's buyer. Contacts say so when a man stands on their corner.
+- **Chases go indoors and under the street** (`Law/Pursuit.cs`): every way Danny goes from one place to another is a step on
+  his trail. A copper who was with him and saw him take it takes it after him (in at the door, up the stairs, down the
+  manhole); one who did not may guess, and may guess wrong. A copper who loses him searches, then goes back out the way he
+  came. A train that has pulled out cannot be followed. Coppers on another floor or level are not drawn and cannot see him.
+- **Sound:** a sewer bed (running water, drips, the vault's echo), a tunnel bed (ventilation, the feeders' hum, a far-off clank)
+  and a station bed (fan, tiled echo of a crowd), made from noise (`Tools/audio/u007_beds.py`); the boiler, the river, the
+  el train and the railway's couplings reused. The street is muffled below ground as it was in U006's cellars.
+- **Map:** the sewers dashed, the freight tunnel dotted, the subway's line and stations, the manholes; Danny's pin where he
+  really is.
+
+### A network under the street
+
+`Tools/map/below.py` holds the plans: it draws them (`--draw <folder>`), checks that every place in every network can be walked to
+from every other (through arches, doors and stairs), and writes `Resources/Data/below.json`. A network is rooms with a level,
+like a building's floors, joined by arches; its doors to cellars and to the other networks are `links` paired in `doors`; its
+manholes are links to `street` with a cover in the street (`hatches`). The tracks and the stations' stops are polylines in the
+same file. A new tunnel is another call in that script.
+
 ## U006: The Vertical City
 
 Buildings with floors. No new districts; the city, its districts and the game keep their names for now.
@@ -239,6 +294,9 @@ the original's street widths and car sizes, for comparison.
 - The city has no cemetery, so the map shows none.
 - U006: no floor above the third can be reached; the Belvedere keeps its one floor (its lift
   does not run). Residents step round Danny where there is room and otherwise wait for him; they do not step round each other. Who was shot in a house is gone till the evening.
+- U007: only Danny rides the trains' cars (the waiting passengers board and are gone); the police cannot follow a train that
+  has left. Coppers who follow Danny into a building or under the street are not drawn on other floors, and walk there only
+  along the way he took. The sewers lie under part of Riverside only, and the subway has three stations.
 - U003: the squad car's men and the cafe's emergency vehicles have no faces of their own; the emergency vehicles slide
   in as pictures without crews. The cafe film is captions over the film bars, without the original's camera moves.
 - U003: frame rates in busy scenes were not measured: the screen was locked for the whole session, and a locked screen
@@ -248,10 +306,10 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. **U007** Under the city: subway stations, sewers, maintenance passages and smuggling routes, from the three shut doors of U006.
-2. Whatever the U006 playtest turns up; 0° bakes and new gesture frames from the baker in a cloud session;
-   faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios, the
-   jukebox); more recorded lines for the street scenes.
+1. Whatever the combined U006/U007 playtest turns up.
+2. The city's new name, when it is decided (`Simulation/CityIdentity.cs`); 0° bakes and new gesture frames from the baker in a
+   cloud session; faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios,
+   the jukebox); more recorded lines for the street scenes and the people under it.
 
 ## Building and checking
 
@@ -262,7 +320,7 @@ Purchased Asset Store packages never go into this repository while it is public;
   districts, saves), `rooms` (every door), `sights` (a picture of each place), `traffic`,
   `living` (the people and cars round a drive), `crowd` (fifty rounds of coming and going), and since U002.5 `compare`
   (four street pictures; add `-narrow` for the original's widths), `damage` and `driveby`, `underworld` (U003), `u004`, and since U005 `u005` (facing, E, Q and clicks, the
-  rooms, the police), `u005map` and `u005views`; `u006` walks every staircase, floor, save and resident. Its saves stay in that folder.
+  rooms, the police), `u005map` and `u005views`; `u006` walks every staircase, floor, save and resident, and `u007` goes under the streets (manholes, doors, stations, a train, the runs, the police's cases, a chase down a manhole, a save on a platform, frame times). Its saves stay in that folder.
 - `-dev`: F9 a crew comes for Danny, F10 for somebody on the pavement, F11 two crews (one after a car), F12 the incidents.
 - Your own sounds: `custom/audio/<same name>.wav|ogg|mp3` beside the exe, for example
   `custom/audio/weapons/pistol_shot.wav`. The names are the paths under `Assets/Chicago/Resources/Audio`.

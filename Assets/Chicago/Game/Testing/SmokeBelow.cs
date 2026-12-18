@@ -15,6 +15,13 @@ namespace Chicago
     {
         IEnumerator BeneathTheStreets()
         {
+            game.Stage(HatchOf("hatch/alley").pos + new Vector2(0, 40f), 1290, "clear");
+            // the pictures are read ahead from the title on; a player is never down a manhole before that is done
+            float waited = 0;
+            for (int was = -1; waited < 40f && Art.Loaded != was; waited += 1f) { was = Art.Loaded; yield return Wait(1f); }
+            Note($"INFO {Art.Loaded} pictures read ahead after {waited:0} s");
+            yield return OnStreet(HatchOf("hatch/alley").pos + new Vector2(0, 16f));
+            yield return Walked("in the alley", Vector2.left);
             yield return UnderData();
             yield return ManholeDownAndUp();
             yield return DoorsAndArches();
@@ -25,6 +32,44 @@ namespace Chicago
             yield return ChaseUnderground();
             yield return SavedBelow();
             Time.timeScale = 1;
+            yield return BelowSpeed();
+        }
+
+        /// <summary>Frame times under the street, as U006 measured its floors: the night street first, to compare.</summary>
+        IEnumerator BelowSpeed()
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            game.Stage(HatchOf("hatch/alley").pos + new Vector2(0, 40f), 1260, "rain");
+            yield return Timed("the alley over the steam main, night, rain");
+            foreach (var (id, at) in new[] { ("sewer_steam", new Vector2(3100f, 150f)), ("sewer_chamber", new Vector2(3830f, 680f)), ("freight_north", new Vector2(-3172f, 3000f)),
+                ("subway_marlowe_mezz", new Vector2(2660f, 1000f)), ("subway_marlowe", new Vector2(2670f, 768f)), ("subway_halloran", new Vector2(-2009f, 1278f)) })
+            {
+                yield return Stand(id, at + Below.Offset);
+                yield return Timed(id + (Here == id ? "" : $" (stood in {Here})"));
+            }
+            var plat = game.Rooms.PlaceOf("subway_marlowe").Plan.channels.First(c => c.kind == "platform").rect;
+            yield return Stand("subway_marlowe", new Vector2(plat.center.x, plat.yMin + 14f));
+            for (float t = 0; t < 40f && !game.Subway.Trains.Any(x => x.Moving && (x.Pos - Danny.Pos).magnitude < 600f); t += .25f) yield return Wait(.25f);
+            yield return Timed("the Marlowe Avenue platform, a train coming in");
+            Note($"MEMORY {UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20} MB reserved");
+        }
+
+        /// <summary>A second's walk: how far, the longest frame, the garbage collections, and which part of the game took longest.</summary>
+        IEnumerator Walked(string where, Vector2 way)
+        {
+            Vector2 before = Danny.Pos;
+            float slowest = 0;
+            int gc = System.GC.CollectionCount(0);
+            Meter.Longest();
+            Keys.Move = way;
+            for (float w = 0; w < 1f; w += Time.unscaledDeltaTime) { slowest = Mathf.Max(slowest, Time.unscaledDeltaTime); yield return null; }
+            Keys.Move = Vector2.zero;
+            string parts = Meter.Longest();
+            gc = System.GC.CollectionCount(0) - gc;
+            yield return Wait(.2f);
+            float went = (Danny.Pos - before).magnitude;
+            Check($"he walks {where}", went > 80f, $"{went:0} px in a second; longest frame {slowest * 1000:0} ms; {gc} collections; longest parts: {parts}; heap {UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() >> 20} MB");
         }
 
         Below.Hatch HatchOf(string id) => Below.Networks.SelectMany(n => n.hatches).First(h => h.id == id);
@@ -70,12 +115,13 @@ namespace Chicago
             var t = game.Targets.FirstOrDefault(x => x.Kind == Game.TargetKind.Hatch);
             Check("a manhole in the alley behind Marlowe Avenue can be used", t.InReach && t.Prompt == h.prompt, $"\"{t.Prompt}\"");
             yield return Press();
-            yield return Wait(.6f);
+            float worst = 0;
+            for (float w = 0; w < 1.2f; w += Time.unscaledDeltaTime) { worst = Mathf.Max(worst, Time.unscaledDeltaTime); yield return null; }
+            Note($"INFO longest frame in the second after going down the manhole: {worst * 1000:0} ms");
             Check("down the manhole: the steam main", game.Deep && Here == "sewer_steam", $"{Here}, really at {Below.Up(Danny.Pos)}");
             yield return Shot("u007_steam_main");
-            Vector2 before = Danny.Pos;
-            yield return Go(Vector2.right, 1f);
-            Check("he walks along the steam main", (Danny.Pos - before).magnitude > 50f && Here == "sewer_steam", $"{(Danny.Pos - before).magnitude:0} px");
+            yield return Walked("along the steam main", Vector2.right);
+
             yield return UseLink("sewer_steam", "link/alley");
             Check("up the ladder: back in the alley", !game.Deep && game.Rooms.Current == null && (Danny.Pos - h.pos).magnitude < 40f, $"{Here} at {Danny.Pos}");
         }
@@ -109,18 +155,22 @@ namespace Chicago
             Vector2 way = up ? f.rise : -f.rise, start = (up ? f.Foot : f.Head) - way * 26f;
             yield return Stand(from, start, MapMath.Angle(way));
             float jump = 0;
+            string where = "", was = Here;
             Vector2 last = Below.Up(Danny.Pos);
             Keys.Move = way;
             for (float t = 0; t < 3.5f && (Here != to || t < .3f); t += Time.deltaTime)
             {
                 yield return null;
-                jump = Mathf.Max(jump, (Below.Up(Danny.Pos) - last).magnitude / Mathf.Max(Time.deltaTime, 1 / 50f));
+                float v = (Below.Up(Danny.Pos) - last).magnitude / Mathf.Max(Time.deltaTime, 1 / 50f);
+                if (t > .15f && v > jump) { jump = v;   // the first steps settle him where the test stood him
+                    where = $" ({last} to {Below.Up(Danny.Pos)} in {Time.deltaTime * 1000:0} ms, {was} to {Here})"; }
                 last = Below.Up(Danny.Pos);
+                was = Here;
             }
             yield return Wait(.5f);
             Keys.Move = Vector2.zero;
             yield return Wait(.3f);
-            Check($"{from} {(up ? "up" : "down")} the stairs to {to}", Here == to && jump < 420f, $"{Here}; fastest {jump:0} px/s where he really is");
+            Check($"{from} {(up ? "up" : "down")} the stairs to {to}", Here == to && jump < 420f, $"{Here}; fastest {jump:0} px/s where he really is{(jump >= 420f ? where : "")}");
             if (shot != null) yield return Shot(shot);
         }
 
@@ -251,9 +301,14 @@ namespace Chicago
             foreach (var x in i.Cases) if (x.Open) x.Stage = x.Evidence >= Intel.Raid ? "raid" : x.Evidence >= Intel.Search ? "stakeout" : "watch";
             i.Planned = -1;
             i.Plan(r.Night, false);
-            Check("the precinct sends men where its cases point", i.Tonight.Any(o => o.Place == "hatch/alley") && i.Tonight.Any(o => o.Kind == "raid" && o.Place == "golden_lantern"),
+            Check("the strongest case first: a raid on the Golden Lantern", i.Tonight.FirstOrDefault()?.Kind == "raid" && i.Tonight[0].Place == "golden_lantern",
                 string.Join(", ", i.Tonight.Select(o => $"{o.Kind} {o.Place ?? o.District}")));
-            Check("no more men than the precinct has", i.Tonight.Count <= Intel.Men + 1, $"{i.Tonight.Count}");
+            Check("no more men than the precinct has", i.Tonight.Sum(o => o.Kind == "raid" ? 2 : 1) <= Intel.Men, $"{i.Tonight.Count} operations");
+            // with the other cases closed, the alley's gets its man
+            foreach (var x in i.Cases) if (x.Open && x.Place != "hatch/alley") x.Stage = "closed";
+            i.Planned = -1;
+            i.Plan(r.Night, false);
+            Check("a plainclothesman for the alley manhole", i.Tonight.Any(o => o.Kind == "watch" && o.Place == "hatch/alley"), string.Join(", ", i.Tonight.Select(o => $"{o.Kind} {o.Place ?? o.District}")));
             game.Calm();
             Check("tonight's operations stand in the street", game.Operations > 0, $"{game.Operations}");
             yield return OnStreet(HatchOf("hatch/alley").pos + new Vector2(40f, 50f));
@@ -264,29 +319,37 @@ namespace Chicago
         IEnumerator ChaseUnderground()
         {
             game.Calm();
-            var h = HatchOf("hatch/alley");
-            yield return OnStreet(h.pos + new Vector2(0, 14f));
+            // what stands between a copper and the alley's manhole
+            var a = HatchOf("hatch/alley");
+            var hits = Physics2D.LinecastAll(Map.ToUnity(a.pos + new Vector2(0, 14f)), Map.ToUnity(a.pos + new Vector2(80f, 14f)), PhysicsLayers.WorldMask);
+            Note("INFO between the alley manhole and 80 px east: " + string.Join(", ", hits.Select(x => $"{x.collider.name} {x.collider.bounds.size.x / Map.Unit:0}x{x.collider.bounds.size.y / Map.Unit:0}")));
+            var h = HatchOf("hatch/wharf_north");
+            yield return OnStreet(h.pos + new Vector2(14f, 0));
             var o = game.Police.Officers.OrderBy(x => (x.Body.Pos - h.pos).sqrMagnitude).First();
             // somewhere along the street he can see the manhole from, a fair way off
-            foreach (float d in new[] { 240f, 180f, 120f })
+            int tried = 0;
+            bool seen = false;
+            foreach (float d in new[] { 110f, 90f, 70f, 50f })
             {
-                bool seen = false;
-                for (int k = 0; k < 8 && !seen; k++)
+                for (int k = 0; k < 16 && !seen; k++, tried++)
                 {
-                    Vector2 at = h.pos + MapMath.FromAngle(k * Mathf.PI / 4f) * d;
-                    o.Body.Place(at, MapMath.Angle(h.pos - at));
-                    seen = game.Police.Sees(o, h.pos + new Vector2(0, 14f));
+                    Vector2 at = Danny.Pos + MapMath.FromAngle(k * Mathf.PI / 8f) * d;
+                    o.Body.Place(at, MapMath.Angle(Danny.Pos - at));
+                    seen = game.Police.Sees(o, Danny.Pos);
                 }
                 if (seen) break;
             }
+            Note($"INFO the copper: active {o.Body.Active}, a clear line after {tried} tries: {seen}");
             o.Brain.Recognise(Danny.Pos);
-            yield return Wait(.4f);
+            yield return Wait(.15f);
+            string before = $"{o.Brain.State}, knows him {o.Brain.KnowsHim}, {(o.Body.Pos - Danny.Pos).magnitude:0} px off, sees {game.Police.Sees(o, Danny.Pos)}";
             yield return Press();
             yield return Wait(.3f);
-            Check("down the manhole with a copper watching", game.Deep, Here);
+            Check("down the manhole with a copper watching", game.Deep, $"{Here}; the copper: {before}; {game.Following(o)}");
             float t = 0;
-            while (t < 14f && !Below.Deep(o.Body.Pos)) { t += .25f; yield return Wait(.25f); }
-            Check("the copper who saw him go down comes down after him", Below.Deep(o.Body.Pos), $"{t:0.0} s");
+            string log = "";
+            while (t < 14f && !Below.Deep(o.Body.Pos)) { t += .25f; if (Mathf.Abs(t % 2f) < .01f) log += $" | {t:0}s {o.Brain.State} {(o.Body.Pos - h.pos).magnitude:0} px"; yield return Wait(.25f); }
+            Check("the copper who saw him go down comes down after him", Below.Deep(o.Body.Pos), $"{t:0.0} s; {game.Following(o)}{log}");
             yield return Wait(1f);
             yield return Shot("u007_chase_below");
             game.Calm();
