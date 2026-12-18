@@ -265,6 +265,7 @@ namespace Chicago
             Widening.Prepare(districts);
             Parallel.ForEach(districts, Widening.Apply);
             Cemetery.Placed();
+            HarborMap.Apply(districts);   // U009: the harbor, where the finished streets left room for it
             return new City(districts);
         }
 

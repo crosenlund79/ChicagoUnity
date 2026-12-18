@@ -16,7 +16,7 @@ namespace Chicago.Simulation
     {
         // --- the place (map px, after the streets were widened) ------------------------------------------------------
         public const float Quay = 4645, Channel = 5026, South = 7094;
-        public const string Union = "yards/31", Customs = "yards/15", Keeler = "yards/22", Solberg = "yards/20", Office = "yards/32", Coal = "yards/14";
+        public const string Union = "union_floor", Customs = "bonded_floor", Keeler = "keeler_floor", Solberg = "solberg_floor", Office = "anchor_canteen", Coal = "yards/14";
 
         public class Berth { public string Id, Name; public float Y, Length; public string[] Takes; public string Store; }
         public static readonly Berth[] Berths =
@@ -410,6 +410,23 @@ namespace Chicago.Simulation
             var c = new Crate { Id = NextCrate++, Lot = l.Id, Name = l.Name, Kind = l.Kind, Value = l.Value, Owner = l.Owner, Valuable = l.Valuable, Illicit = l.Illicit, Night = night };
             Crates.Add(c);
             return c;
+        }
+
+        /// <summary>A truck taken with what is on it: as much as anybody will miss, in the back; the rest found by the road.</summary>
+        public List<Crate> Seize(Trip p, string car, int most, int night)
+        {
+            var got = new List<Crate>();
+            var l = Lots.Find(o => o.Id == p.Lot);
+            if (l == null) { Trips.Remove(p); return got; }
+            while (p.Units > 0 && l.Moving > 0 && got.Count < most && Crates.Count < MostCrates)
+            {
+                p.Units--; l.Moving--; l.Taken++; Stolen++;
+                var c = new Crate { Id = NextCrate++, Lot = l.Id, Name = l.Name, Kind = l.Kind, Value = l.Value, Owner = l.Owner, Valuable = l.Valuable, Illicit = l.Illicit, Night = night, State = "car", Car = car };
+                Crates.Add(c); got.Add(c);
+            }
+            l.Moving -= p.Units; l.Out += p.Units;
+            Trips.Remove(p);
+            return got;
         }
 
         /// <summary>Handed back where it belongs: it is in the store again, and nobody's loss.</summary>

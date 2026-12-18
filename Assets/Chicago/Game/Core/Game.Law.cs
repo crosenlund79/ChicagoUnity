@@ -237,6 +237,7 @@ namespace Chicago
                 }
             MissionEffects(who, page);
             BelowEffects(who, page);
+            HarborEffects(who, page);   // U009
         }
 
         // ------------------------------------------------------------------ the arm of the law

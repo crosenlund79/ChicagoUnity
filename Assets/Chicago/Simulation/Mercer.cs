@@ -357,6 +357,7 @@ namespace Chicago.Simulation
                 if (from + rest < due) { TributeMissed++; r.Boss.Trust = Mathf.Max(0, r.Boss.Trust - 3); } else r.Boss.Trust = Mathf.Min(100, r.Boss.Trust + 1);
                 if (r.Orgs.Get("rourke") is { } boss) boss.Cash += from + rest;
             }
+            foreach (var d in Duties.Where(d => d.Kind == "help" && d.Outcome == "").ToList()) { d.Outcome = "done"; if (Of(d.Who) is { } h) { h.Bond = Mathf.Min(1, h.Bond + .08f); h.Jobs++; } }
             foreach (var a in People)
             {
                 a.Heat = Mathf.Max(0, a.Heat - .15f);

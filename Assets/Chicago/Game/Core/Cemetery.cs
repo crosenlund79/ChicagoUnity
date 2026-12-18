@@ -143,6 +143,31 @@ namespace Chicago
             d.shadow_mesh.a = sa.ToArray();
         }
 
+        /// <summary>U009: a building put up later casts as the others do: a skirt at its foot, a long shadow to the south-east.</summary>
+        internal static void Shadow(DistrictData d, Rect b, float storeys)
+        {
+            if (d.shadow_mesh?.v == null) return;
+            var sv = new List<float>();
+            var sa = new List<float>();
+            void Tri(Vector2 p, float pa, Vector2 q, float qa, Vector2 r, float ra) { sv.AddRange(new[] { p.x, p.y, q.x, q.y, r.x, r.y }); sa.AddRange(new[] { pa, qa, ra }); }
+            var c = new[] { new Vector2(b.xMin, b.yMin), new Vector2(b.xMax, b.yMin), new Vector2(b.xMax, b.yMax), new Vector2(b.xMin, b.yMax) };
+            var o = new[] { new Vector2(-18, -18), new Vector2(18, -18), new Vector2(18, 18), new Vector2(-18, 18) };
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4;
+                Tri(c[i], .55f, c[j], .55f, c[j] + o[j], 0);
+                Tri(c[i], .55f, c[j] + o[j], 0, c[i] + o[i], 0);
+            }
+            Vector2 off = new Vector2(.55f, .835f) * (16.8f * storeys);
+            foreach (var (p, q) in new[] { (c[1], c[2]), (c[2], c[3]) })
+            {
+                Tri(p, .42f, q, .42f, q + off, 0);
+                Tri(p, .42f, q + off, 0, p + off, 0);
+            }
+            d.shadow_mesh.v = d.shadow_mesh.v.Concat(sv).ToArray();
+            d.shadow_mesh.a = d.shadow_mesh.a.Concat(sa).ToArray();
+        }
+
         // ------------------------------------------------------------------ the ground
 
         static void Ground(DistrictData d)

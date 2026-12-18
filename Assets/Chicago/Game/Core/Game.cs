@@ -133,6 +133,7 @@ namespace Chicago
             MakeWorks(actors);
             MakeCrime();
             MakeCemetery();
+            MakeHarbor(actors);   // U009
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
@@ -254,6 +255,7 @@ namespace Chicago
             Life.View = Below.Up(View.View);
             Life.Reset(minute, Weather.Rain);
             BeginWorks();
+            BeginHarbor();
             BeginCrime();
             BeginCemetery();
             BeginJoyride();
@@ -348,6 +350,7 @@ namespace Chicago
             for (int i = 0; i < Parked.Count; i++) { var c = Parked[i]; s.Cars.Add(new SaveGame.CarState { X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save(), Towed = parkedAway.Contains(i) }); }
             foreach (var c in Life.Wrecks) s.Wrecks.Add(new SaveGame.WreckState { Type = c.Type.id, Paint = c.Paint, X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
             SaveWorks(s);
+            SaveHarbor();
             s.Incidents = Incidents.Log.ToList();
             s.Untreated = d.Condition.Untreated;
             s.Dressed = d.Condition.Dressed;
@@ -448,6 +451,7 @@ namespace Chicago
             Weather.Snap();
             Life.Reset(Clock.Minute, Weather.Rain);
             SleptWorks(slept, NowAbs);
+            SleptHarbor();
             string news = until == "evening" ? "The street lamps are coming on." : "The city's been up for hours.";
             if (worse.Count > 0) news += $"\n\nYour {BodyCondition.Names[worse[0]].ToLowerInvariant()} throbs. It wants a doctor.";
             else if (Player.Danny.Condition.Worst >= BodyCondition.Wounded) news += "\n\nThe wounds are still there. Doc Pettibone's on Pruitt Street.";
@@ -463,6 +467,7 @@ namespace Chicago
             NewNightLaw();
             NewNightGaming();
             NewNightWorks();
+            NewNightHarbor();
         }
 
         void PassTime(float dt)
@@ -530,6 +535,7 @@ namespace Chicago
             TickWorks(dt, playing);
             TickCrime(dt, playing);
             TickCemetery(dt, playing);
+            TickHarbor(dt, playing);
             TickJoyride(dt, playing);
             Meter.City.End();
             Meter.Life.Begin();
@@ -607,6 +613,7 @@ namespace Chicago
             DrawWorks(dt);
             DrawCrime();
             DrawCemetery();
+            DrawHarbor(dt);
             Crews.Draw(city, View, light);
             DrawLaw();
             Meter.Draw.End();

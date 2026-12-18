@@ -27,7 +27,7 @@ namespace Chicago.Simulation
             {
                 "u_brody" => Brody(step), "u_lorenz" => Lorenz(step, x), "u_lyle" => Lyle(step), "u_beck" => Beck(step, x), "u_ruzicka" => Ruzicka(step), "u_oakes" => Oakes(step),
                 "u_moe" => Moe(step), "u_ingrid" => Ingrid(step), "u_hegarty" => Hegarty(step), "u_hanna" => Hanna(step), "u_keeler" => KeelerTalk(step), "u_polk" => Polk(step),
-                "u_teddy" or "u_jo" or "u_nils" or "u_pinky" or "u_ada" => Hand(who, step, x), "u_lean" => Lean(step), "u_board" => Board(x), "u_timebook" => TimeBook(), "u_manifest" => ManifestPage(),
+                "u_teddy" or "u_jo" or "u_nils" or "u_pinky" or "u_ada" => Hand(who, step, x), "u_lean" => Lean(step), "u_post" => Post(step), "u_board" => Board(x), "u_timebook" => TimeBook(), "u_manifest" => ManifestPage(),
                 _ => null
             };
             if (p != null && step == "hello") HarborChoices(who, step, p, x);
@@ -563,6 +563,32 @@ namespace Chicago.Simulation
                 case "u_fight": w.Way = "fight"; return Tell("u_lean", "\"Suit yourself.\"").Do("lean", "fight");
             }
             return step != "hello" ? null : Tell("u_lean", "\"Dock's got a collection now, pal. You working here? Then it's nothing to you.\"", C("u_talk", "It is, though. These men are with me."), C("u_pay", "What would it cost to have you stand somewhere else? ($10)"), C("u_fight", "Let's see about that. (Fight)"));
+        }
+
+        /// <summary>Whose men Danny is talking to on a corner, and where (the game says so before the talk begins).</summary>
+        public static string PostZone = "", PostOrg = "";
+        public static string PostName(string org) => org switch { "wrobel" => "One of Wrobel's men", "hegarty" => "One of Hegarty's men", "solberg" => "Solberg's man", _ => "One of Rourke's men" };
+
+        Page Post(string step)
+        {
+            var z = Orgs.Area(PostZone); var o = Orgs.Get(PostOrg); if (z == null || o == null) return null;
+            bool ours = PostOrg == "rourke" && Mine.Standing != "own" || Orgs.Between(Me, PostOrg, r.Night) != null;
+            Page Says(string text, params Choice[] c) { var p = Tell("u_post", text, c); p.Speaker = PostName(PostOrg); return p; }
+            switch (step)
+            {
+                case "u_whose": Orgs.Learn(z, 2, r.Night); return Says(z.Holder == PostOrg ? $"\"{Orgs.NameOf(PostOrg)}'s. {(z.Rival != "" ? $"{Orgs.NameOf(z.Rival)} thinks different. He can come and say so" : "Has been, will be")}.\"" : $"\"{(z.Holder == "" ? "Nobody's, up to now" : $"{Orgs.NameOf(z.Holder)}'s, if you ask him")}. Ask again next week.\"", C("hello", "I see."));
+                case "u_pay": if (r.Money < 1000) return Says("\"Keep it. You need it more.\""); r.Money -= 1000; z.Push = Mathf.Max(0, z.Push - .12f); return Says("\"We were going for a drink anyhow.\"").Do("lean", "leave");
+                case "u_fight": return Says("\"You and who?\"").Do("lean", "fight");
+                case "u_claim":
+                    if (r.Name.Respect + r.Name.Fear * .7f >= 6 && Draw.Hash("claim", PostZone, r.Night) % 2 == 0) { Orgs.Press(z, Me, .2f, r.Night, "nobody cared to argue it with Mercer"); Orgs.Warm(Me, PostOrg, -.12f); Mine.Gain(1.5f); return Says("They look at you, and at each other, and at how far it is to the corner. \"We'll tell him you said so.\"").Do("lean", "leave"); }
+                    return Says("\"Is that right?\" The other one takes his hands out of his pockets.", C("u_fight", "That's right. (Fight)"), C("bye", "Some other night."));
+            }
+            if (step != "hello") return null;
+            if (ours) return Says(PostOrg == "rourke" ? "\"Evening, Dimes. Nothing doing. Cold, is all.\"" : "\"Mercer. We've no quarrel, I'm told. So: evening.\"", C("u_whose", "How is it round here?"));
+            var h = Says("\"Help you with something?\" It isn't an offer.", C("u_whose", "Whose street is this?"), C("u_pay", "Ten dollars, and you take the night off."));
+            if (Mine.Influence >= 8) Insert(h, C("u_claim", "It's mine now. Tell him so."));
+            Insert(h, C("u_fight", "You're standing in my way. (Fight)"));
+            return h;
         }
 
         // --- Danny's people -------------------------------------------------------------------------------------------------------------------

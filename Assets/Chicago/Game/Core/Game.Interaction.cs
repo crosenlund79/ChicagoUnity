@@ -57,7 +57,7 @@ namespace Chicago
             {
                 foreach (var s in room.Data.spots)
                 {
-                    if ((s.pos - me).sqrMagnitude > 200f * 200f) continue;
+                    if ((s.pos - me).sqrMagnitude > 200f * 200f || s.id.StartsWith("crates/") || s.id == "cage/lock") continue;   // U009: those are HarborTargets' business
                     bool person = room.People.TryGetValue(s.id, out var p);
                     if (person && (p.Down || !p.Active)) continue;
                     if (Walled(room, me, s.pos)) continue;
@@ -79,6 +79,7 @@ namespace Chicago
                 }
                 Furnishings(room, me);
                 LootTargets(room, me);   // U008
+                HarborTargets(room, me);   // U009
                 if (room.Network) Trains(me);
                 foreach (var d in room.Data.doors)
                 {
@@ -99,6 +100,7 @@ namespace Chicago
                 if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active) Add(TargetKind.Lefty, Lefty, Lefty.Body.Pos, (Lefty.Body.Pos - me).magnitude, 46f, 0, "Talk to Lefty Moran");
                 Hatches(me);
                 Graveside(me);   // U008
+                HarborTargets(null, me);   // U009
                 foreach (var o in Police.Officers)
                     if (!o.Down && !o.Brain.Hunting && o.Body.Active) Add(TargetKind.Officer, o, o.Body.Pos, (o.Body.Pos - me).magnitude, 46f, 0, Rooms.Say("Talk to ", o.Name));
             }

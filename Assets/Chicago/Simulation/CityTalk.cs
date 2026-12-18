@@ -372,6 +372,7 @@ namespace Chicago.Simulation
 
         // ------------------------------------------------------------------ their hours
 
+        public static System.Func<string, bool> Absent;
         static readonly Dictionary<string, (float from, float until, string words)[]> AwayHours = new()
         {
             // U009: the harbor goes home in shifts
@@ -400,6 +401,7 @@ namespace Chicago.Simulation
         public static bool InRoom(string who, float minute, out string words)
         {
             words = "";
+            if (Absent != null && Absent(who)) { words = ""; return false; }   // U009: out on something of Danny's, hurt, or held
             if (!AwayHours.TryGetValue(who, out var list)) return true;
             if (minute < 1170f) minute += 1440f;
             foreach (var (from, until, text) in list) if (minute >= from && minute < until) { words = text; return false; }

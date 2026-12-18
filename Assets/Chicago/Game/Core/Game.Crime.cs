@@ -16,12 +16,12 @@ namespace Chicago
     {
         /// <summary>Something Danny can do that is a crime (or near one), as a target for E.</summary>
         public sealed class CrimeAct
-        {
+        { public string What;   /* U009: a place, a berth or a person by name */
             public string Kind;
             public Rooms.Place Place;
             public FurnitureData Furniture;
             public int Index;
-            public override bool Equals(object o) => o is CrimeAct c && c.Kind == Kind && c.Place == Place && c.Index == Index;
+            public override bool Equals(object o) => o is CrimeAct c && c.Kind == Kind && c.Place == Place && c.Index == Index && c.What == What;
             public override int GetHashCode() => (Kind?.GetHashCode() ?? 0) ^ (Place?.GetHashCode() ?? 0) ^ Index * 31;
         }
 
@@ -555,6 +555,7 @@ namespace Chicago
         bool Crime(CrimeAct a)
         {
             if (a.Kind is "epitaph" or "mourner") return Graves(a);   // U008: Greenlawn
+            if (a.Kind.StartsWith("u9_")) return HarborAct(a);   // U009
             if (busy != null) return true;
             switch (a.Kind)
             {
@@ -580,6 +581,7 @@ namespace Chicago
             if ((busy.T += dt) < busy.Takes) return;
             var a = busy.Act;
             busy = null;
+            if (HarborDone(a)) return;   // U009
             if (a.Kind == "force") Forced(a.Place);
             else Searched(a);
         }

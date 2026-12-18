@@ -50,6 +50,7 @@ namespace Chicago
             {
                 x.Paper = Paper();
                 x.Scene = SceneNow ?? "";
+                x.Near = HarborMap.On ? NearCrates().ToList() : new System.Collections.Generic.List<Harbor.Crate>();   // U009
             };
             Talk.Did += (who, page) =>
             {

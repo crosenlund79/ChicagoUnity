@@ -29,9 +29,11 @@ namespace Chicago
             public bool Shut;
             /// <summary>U008: its door forced tonight (a break-in): it stays open.</summary>
             public bool Forced;
+            /// <summary>U009: a warehouse or an office shut for the night (the harbor keeps hours; there is no room record to say so).</summary>
+            public bool Locked;
             /// <summary>On the street's level, where one can walk in.</summary>
             public bool OnStreet => Plan.level == 0;
-            public bool Opens(float minute) => !Shut && (Forced || Record == null || Record.Opens(minute));
+            public bool Opens(float minute) => !Shut && (Forced || !Locked && (Record == null || Record.Opens(minute)));
         }
 
         const float Near = 560f, Far = 1000f, Trigger = 130f;
