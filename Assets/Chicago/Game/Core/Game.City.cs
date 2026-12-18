@@ -243,6 +243,13 @@ namespace Chicago
             ["shot"] = new[] { "Get down!", "Somebody's shooting!", "Get inside!" },
             ["crash"] = new[] { "Did you see that?", "Somebody call an ambulance!", "Lord, look at that car." },
             ["arrest"] = new[] { "They got him!", "What'd he do?", "Serves him right, I bet." },
+            // U008: the street's own troubles, and the crews that come for them
+            ["fire"] = new[] { "That car's on fire!", "Somebody pull the box on the corner!", "Stand back, she could go up!" },
+            ["hydrant"] = new[] { "Look at that water go!", "Somebody call the water department.", "Mind your shoes!" },
+            ["lamp"] = new[] { "There goes the light.", "Who's going to pay for that?" },
+            ["engine"] = new[] { "Here comes the engine!", "Make way for the fire boys!" },
+            ["tow"] = new[] { "About time they hauled that off.", "There goes somebody's pride and joy." },
+            ["smash"] = new[] { "Somebody's had a smash.", "Anybody hurt in there?", "Those two'll be arguing till morning." },
         };
         float shoutedAt;
 

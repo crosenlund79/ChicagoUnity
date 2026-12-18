@@ -21,7 +21,9 @@ namespace Chicago
         public readonly List<Pedestrian> Walkers = new(), Locals = new();
         /// <summary>Cars that are not traffic and not parked: the crews' (U002.5).</summary>
         public readonly List<Car> Extra = new();
-        /// <summary>Cars wrecked on the street tonight: they stay where they stopped, on the map of what happened, until morning.</summary>
+        /// <summary>U008: people of the city's own crews in the street (the tow man, firemen, the repair gang, a hauled-out driver): drivers wait for them.</summary>
+        public readonly List<Person> Others = new();
+        /// <summary>Cars wrecked or stranded on the street: they stay where they stopped until a tow truck takes them (U008), or the night ends.</summary>
         public readonly List<Car> Wrecks = new();
         /// <summary>A car came to a stop wrecked (traffic, a crew's): the incident record hears of it.</summary>
         public event Action<Car> Wrecked;
@@ -234,6 +236,7 @@ namespace Chicago
             foreach (var c in Cars()) Block(c);
             if (danny.Active) blocked.Add(danny.Pos, 12f, danny);
             foreach (var p in Everyone()) if (p.Body.Active) blocked.Add(p.Body.Pos, 12f, p.Body);
+            foreach (var p in Others) if (p.Active && !p.Down) blocked.Add(p.Pos, 12f, p);
             foreach (var m in Flow.Motors)
             {
                 var c = m.Car;
@@ -254,6 +257,9 @@ namespace Chicago
                 if (m.Passing != null) ahead.RemoveAll(o => o.Owner == m.Passing);
                 m.Driver.Decide(c.Pos, c.Heading, c.Model.ForwardSpeed, ahead, c, !scared && m.Passing == null && CrossingBusy(m), out c.Steer, out c.Throttle, out c.Brake);
                 if (m.Passing != null && c.Speed > 80f * TrafficDriver.Pace) c.Throttle = false;
+                // U008: an engine's bell behind: pull up and let it by; something happening by the road: slow down and look
+                if (m.Yield > 0) { m.Yield -= dt; c.Throttle = false; c.Brake = c.Speed > 18f; }
+                else if (m.Slow > 0) { m.Slow -= dt; if (c.Speed > 85f * TrafficDriver.Pace) { c.Throttle = false; c.Brake = c.Speed > 110f * TrafficDriver.Pace; } }
                 if (scared) { c.Throttle = true; c.Brake = false; }
                 else if (BacksUp(m, dt)) { c.Throttle = false; c.Brake = true; c.Steer = -c.Steer; }
             }
@@ -344,6 +350,13 @@ namespace Chicago
             blocked.Ahead(c.Pos, way > 0 ? c.Heading : c.Heading + Mathf.PI, 0, ahead);
             foreach (var o in ahead) if (Crosses(c, o, way, reach)) return false;
             return true;
+        }
+
+        /// <summary>U008: a car left standing in the street that nobody has wrecked (broken down, abandoned): it waits for the tow truck, and the record hears nothing.</summary>
+        public void Strand(Car c)
+        {
+            if (!Wrecks.Contains(c)) Wrecks.Add(c);
+            Flow.Changed = true;
         }
 
         /// <summary>A wreck for the night; the oldest out of sight is towed when there are many.</summary>

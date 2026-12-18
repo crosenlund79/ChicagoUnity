@@ -30,6 +30,8 @@ namespace Chicago
         public int Stage { get; private set; }
         /// <summary>Totalled: no power. Disabled: it has rolled to a stop as well.</summary>
         public bool EngineDead { get; private set; }
+        /// <summary>U008: how far the firemen have got with its fire, 0 to 1 (out).</summary>
+        public float Doused;
         public bool Disabled { get; private set; }
         public float DeadTime { get; private set; }
         /// <summary>How much the wheel still turns a dead car (it matters less as it slows).</summary>
@@ -111,6 +113,7 @@ namespace Chicago
             Stage = Intact;
             EngineDead = Disabled = false;
             DeadTime = 0;
+            Doused = 0;
             FailureSteer = 1f;
             SinceHit = 999f;
         }

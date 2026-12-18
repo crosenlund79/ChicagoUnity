@@ -10,8 +10,10 @@ namespace Chicago
     /// <summary>One night as it stands, written as readable JSON. Slot 0 is the game's own save.</summary>
     public class SaveGame
     {
-        public class CarState { public float X, Y, Heading; public float[] Damage; }
-        public class WreckState { public string Type; public int Paint; public float X, Y, Heading; public float[] Damage; }
+        /// <summary>U008: Towed: a parked car the tow truck took tonight (it is home again in the morning).</summary>
+        public class CarState { public float X, Y, Heading; public float[] Damage; public bool Towed; }
+        /// <summary>U008: Job, the tow job it waits for (0 before U008); Out, its fire is out.</summary>
+        public class WreckState { public string Type; public int Paint; public float X, Y, Heading; public float[] Damage; public int Job; public bool Out; }
 
         public const int Slots = 3, Current = 1;
         static readonly JsonSerializerSettings Settings = new() { ObjectCreationHandling = ObjectCreationHandling.Replace, Formatting = Formatting.Indented };

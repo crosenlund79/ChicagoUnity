@@ -730,8 +730,9 @@ namespace Chicago
         {
             streets.Extra.Remove(Car);
             streets.Flow.Changed = true;
-            Car.Active = false;
-            Car.Destroy();
+            // U008: a squad car left wrecked stays in the street for the tow truck, like anybody's
+            if (Car.Damage.EngineDead) { Car.Driven = false; Car.Release(); streets.Wreck(Car); }
+            else { Car.Active = false; Car.Destroy(); }
             foreach (var m in Men) { m.Body.Destroy(); UnityEngine.Object.Destroy(m.Icon.gameObject); }
         }
     }

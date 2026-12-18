@@ -61,7 +61,7 @@ namespace Chicago
             if (d.Stage == CarDamage.Intact || !car.Active) return;
             if (!due.TryGetValue(car, out var t)) due[car] = t = new float[9];
             bool dead = d.Stage == CarDamage.Totalled;
-            float k = Widening.Cars, burnt = Mathf.Clamp01(1f - (d.DeadTime - 90f) / 60f);   // a wreck burns out in a couple of minutes, then smokes
+            float k = Widening.Cars, burnt = Mathf.Clamp01(1f - (d.DeadTime - 90f) / 60f) * (1f - d.Doused);   // a wreck burns out in a couple of minutes, then smokes; U008: or the firemen put it out
             Vector2 pos = car.DrawnPos;
             float heading = car.DrawnHeading;
             for (int z = 0; z < 4; z++)
@@ -69,7 +69,7 @@ namespace Chicago
                 bool wrecked = d.Level[z] >= 2, crushed = d.Level[z] >= 3;
                 bool smoking = wrecked || (dead && z == CarDamage.Front);
                 bool big = dead && (crushed || z == CarDamage.Front) && burnt > 0;
-                bool burning = (big || (z == CarDamage.Front && wrecked)) && (burnt > 0 || !dead);
+                bool burning = (big || (z == CarDamage.Front && wrecked)) && (burnt > 0 || !dead) && d.Doused < 1f;
                 Vector2 s = pos + MapMath.Rotate(car.Spot(z, "smoke"), heading), f = pos + MapMath.Rotate(car.Spot(z, "fire"), heading);
                 Vector2 back = MapMath.Rotate(new Vector2(-1, -.5f).normalized, heading);
                 if (smoking && Every(t, z, dead ? 14f / 2.4f : 8f / 1.6f, dt))
@@ -83,7 +83,7 @@ namespace Chicago
                 }
                 if (burning)
                 {
-                    if (Every(t, 4 + z, big ? 34f / .7f : 24f / .55f, dt))
+                    if (Every(t, 4 + z, (big ? 34f / .7f : 24f / .55f) * (1f - d.Doused * .8f), dt))
                     {
                         Vector2 jitter = MapMath.Rotate(new Vector2(R(-14f, 14f), R(-6f, 6f)) * (big ? 1.4f : 1f), heading) * k * .4f;
                         puffs.Add(new Puff
@@ -93,7 +93,7 @@ namespace Chicago
                         });
                     }
                     float flick = .75f + .25f * Mathf.Sin(Time.time * 23f + z) * Mathf.Sin(Time.time * 7.3f + 1f + z);
-                    light.Add(f, (big ? 150f : 95f) * k, new Color(1f, .55f, .2f), (big ? 1.4f : .8f) * flick * Mathf.Max(burnt, dead ? 0 : 1));
+                    light.Add(f, (big ? 150f : 95f) * k, new Color(1f, .55f, .2f), (big ? 1.4f : .8f) * flick * Mathf.Max(burnt, dead ? 0 : 1) * (1f - d.Doused));
                 }
             }
             if (d.Stage == CarDamage.Damaged && d.Level[CarDamage.Front] >= 1 && Every(t, 8, 6f / .9f, dt))

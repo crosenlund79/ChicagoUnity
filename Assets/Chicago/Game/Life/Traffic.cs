@@ -14,6 +14,8 @@ namespace Chicago
         public VehicleData Type;
         public Vector2 Start;
         public float Panic;
+        /// <summary>U008: seconds still to give way to an engine with its bell going, and to go slow past something in the road.</summary>
+        public float Yield, Slow;
         /// <summary>Seconds it has stood still, and the seconds left of backing up.</summary>
         public float Waited, Back;
         /// <summary>Going round a car that stands in the lane: which, and for how long more at most.</summary>

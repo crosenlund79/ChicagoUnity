@@ -128,6 +128,7 @@ namespace Chicago
             Wire();
             MakeGaming();
             MakeCity(actors);
+            MakeWorks(actors);
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
@@ -179,6 +180,7 @@ namespace Chicago
                 c.HitCar += impact => { carAudio.Knock(c, impact, true); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
                 c.Struck += (p, impact) => { carAudio.Struck(p); View.Shake(Mathf.Min(impact * .03f, 8f)); if (p.Down || impact > 150f) Incidents.RunDown(c, p); };
                 c.Hurt += (car, zone, heavy) => { if (heavy) sounds.PlayAt("vehicles/impact_car", car.Pos, 2f, .6f, 900f); };
+                c.Bumped += Bumped;   // U008: hydrants and lamps
             }
             foreach (var p in contacts.People) p.Fell += CarryOff;
             Rooms.Made = r =>
@@ -244,6 +246,7 @@ namespace Chicago
             Put(data.spawn, data.spawn_facing);
             Life.View = Below.Up(View.View);
             Life.Reset(minute, Weather.Rain);
+            BeginWorks();
             Guide.Restore(from?.Destination);
             Controls.Clear();
             Player.LockFire();
@@ -291,6 +294,7 @@ namespace Chicago
             {
                 Parked[i].Place(new Vector2(s.Cars[i].X, s.Cars[i].Y), s.Cars[i].Heading);
                 if (s.Cars[i].Damage != null) Parked[i].SetDamage(s.Cars[i].Damage);
+                if (s.Cars[i].Towed) { Parked[i].Active = false; parkedAway.Add(i); }
             }
             var danny = Player.Danny;
             Player.Pistol.Ammo = s.Ammo;
@@ -308,7 +312,8 @@ namespace Chicago
             Life.Reset(s.Minute, Weather.Rain);
             Life.Lose(s.Fallen);
             foreach (var w in s.Wrecks ?? new List<SaveGame.WreckState>())
-                if (w.Type != null && vehicles.TryGetValue(w.Type, out var type)) Life.Restore(type, w.Paint, new Vector2(w.X, w.Y), w.Heading, w.Damage);
+                if (w.Type != null && vehicles.TryGetValue(w.Type, out var type)) Restored(Life.Restore(type, w.Paint, new Vector2(w.X, w.Y), w.Heading, w.Damage), w);
+            Orphans();
             if (s.Driving >= 0 && s.Driving < Parked.Count) Player.Enter(Parked[s.Driving]);
             Rooms.Follow(Player.Pos, Player.OnFoot, true);
             sounds.Hush();
@@ -330,8 +335,9 @@ namespace Chicago
                 Met = Talk.Met.ToList(), Away = Rooms.Away.Concat(carriedOff.Select(c => c.who.Id)).Distinct().ToList(),
                 District = whole.At(Player.Pos).id, Room = Rooms.Current?.Data.id, Rain = Weather.Rain, Fog = Weather.Fog, Dark = Rooms.Dark.ToList(), Fallen = Life.Fallen().ToList()
             };
-            foreach (var c in Parked) s.Cars.Add(new SaveGame.CarState { X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
+            for (int i = 0; i < Parked.Count; i++) { var c = Parked[i]; s.Cars.Add(new SaveGame.CarState { X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save(), Towed = parkedAway.Contains(i) }); }
             foreach (var c in Life.Wrecks) s.Wrecks.Add(new SaveGame.WreckState { Type = c.Type.id, Paint = c.Paint, X = c.Pos.x, Y = c.Pos.y, Heading = c.Heading, Damage = c.Damage.Save() });
+            SaveWorks(s);
             s.Incidents = Incidents.Log.ToList();
             s.Untreated = d.Condition.Untreated;
             s.Dressed = d.Condition.Dressed;
@@ -417,6 +423,7 @@ namespace Chicago
         void Sleep(string until, string words)
         {
             float wake = Conversations.WakeMinute(Clock.Minute, until), minutes = wake - Clock.Minute;
+            double slept = NowAbs;
             Rackets.Advance(minutes);
             if (Clock.Advance(minutes)) TurnOver();
             Clock.Awake = 0;
@@ -430,6 +437,7 @@ namespace Chicago
             Weather.BeginNight(Rackets.Night, Clock.Minute);
             Weather.Snap();
             Life.Reset(Clock.Minute, Weather.Rain);
+            SleptWorks(slept, NowAbs);
             string news = until == "evening" ? "The street lamps are coming on." : "The city's been up for hours.";
             if (worse.Count > 0) news += $"\n\nYour {BodyCondition.Names[worse[0]].ToLowerInvariant()} throbs. It wants a doctor.";
             else if (Player.Danny.Condition.Worst >= BodyCondition.Wounded) news += "\n\nThe wounds are still there. Doc Pettibone's on Pruitt Street.";
@@ -444,6 +452,7 @@ namespace Chicago
             Weather.BeginNight(Rackets.Night, Clock.Minute, true);
             NewNightLaw();
             NewNightGaming();
+            NewNightWorks();
         }
 
         void PassTime(float dt)
@@ -508,6 +517,7 @@ namespace Chicago
             }
             Meter.City.Begin();
             TickCity(dt, playing);
+            TickWorks(dt, playing);
             Meter.City.End();
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
@@ -580,6 +590,7 @@ namespace Chicago
             Meter.Draw.Begin();
             Life.Draw(city, View, light);
             DrawCity();
+            DrawWorks(dt);
             Crews.Draw(city, View, light);
             DrawLaw();
             Meter.Draw.End();
@@ -604,7 +615,7 @@ namespace Chicago
             Meter.Inside.End();
             blood.Draw(light, dt);
             gunfire.Draw(light, dt);
-            if (Rooms.Level >= 0) foreach (var cell in city.Standing) foreach (var l in cell.Lights) light.Add(l.Pos, l.Radius, l.Color, l.Energy * (l.Night ? sky.Lamps : 1f));
+            if (Rooms.Level >= 0) foreach (var cell in city.Standing) foreach (var l in cell.Lights) { float on = l.Lamp < 0 ? 1f : LampOn(l.Lamp); if (on > 0) light.Add(l.Pos, l.Radius, l.Color, l.Energy * on * (l.Night ? sky.Lamps : 1f)); }
             if (Player.OnFoot && room == null && Mode == Modes.Playing) light.Add(Player.DrawnPos, 90f, new Color(.95f, .88f, .75f), .55f * sky.Lamps);
 
             Meter.Hud.Begin();

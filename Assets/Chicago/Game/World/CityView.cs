@@ -13,6 +13,8 @@ namespace Chicago
         public Color Color;
         public float Radius, Energy;
         public bool Night = true;
+        /// <summary>U008: which street lamp this is (-1 for any other light): a broken one gives none.</summary>
+        public int Lamp = -1;
     }
 
     /// <summary>
@@ -66,6 +68,9 @@ namespace Chicago
         public readonly List<Cell> Standing = new();
         /// <summary>The solid block of every building; a room one can walk into takes its place.</summary>
         public readonly Collider2D[] Footprints;
+        /// <summary>U008: street lamps put out (their glass gone) and props taken off the street (a hydrant knocked off its stand), by index, until mended.</summary>
+        public readonly bool[] Dark, Gone;
+        readonly List<(Cell cell, Task<MeshBatch> work, Transform staging)> redo = new();
         readonly Transform root, solids;
         public Transform Root => root;
         readonly Cell[] cells;
@@ -97,6 +102,8 @@ namespace Chicago
             for (int i = 0; i < cells.Length; i++) cells[i] = new Cell();
             Sort();
             Footprints = new Collider2D[data.buildings.Length];
+            Dark = new bool[data.lamps.Length];
+            Gone = new bool[data.props.Length];
             Solids();
             Stand(always);
         }
@@ -148,7 +155,7 @@ namespace Chicago
                 var c = Put(Round(p, 230f), p);
                 c.LampPosts.Add(i);
                 c.Lamps.Add(p);
-                c.Lights.Add(new LightSource { Pos = p, Color = new Color(1, .79f, .5f), Energy = City.Districts[City.LampOf[i]].lamp_energy, Radius = 215f });
+                c.Lights.Add(new LightSource { Pos = p, Color = new Color(1, .79f, .5f), Energy = City.Districts[City.LampOf[i]].lamp_energy, Radius = 215f, Lamp = i });
             }
             for (int i = 0; i < Data.alley_lamps.Length; i++)
             {
@@ -284,9 +291,49 @@ namespace Chicago
                 if (finish.Work.Result.Done) Finish(finish);
             }
             else if (drop != null) Drop(drop);
+            Redo();
             double ms = watch.Elapsed.TotalMilliseconds;
             WorstMs = System.Math.Max(WorstMs, ms);
             TotalMs += ms;
+        }
+
+        /// <summary>
+        /// U008: something in the street has changed (a lamp put out or mended, a hydrant gone or back): the piece of the
+        /// city it stands in is drawn again out of sight of the player, and swapped in whole when it is ready.
+        /// </summary>
+        public void Refresh(Vector2 at)
+        {
+            var c = At(at);
+            if (!c.Ready) return;   // it will be drawn as it is when it next comes into sight
+            int k = redo.FindIndex(r => r.cell == c);
+            if (k >= 0) { if (redo[k].staging != null) MeshBatch.Destroy(redo[k].staging); redo.RemoveAt(k); }
+            redo.Add((c, Task.Run(() => Describe(c)), null));
+        }
+
+        void Redo()
+        {
+            for (int i = redo.Count - 1; i >= 0; i--)
+            {
+                var (c, work, staging) = redo[i];
+                if (!c.Ready) { if (staging != null) MeshBatch.Destroy(staging); redo.RemoveAt(i); continue; }
+                if (!work.IsCompleted) continue;
+                if (staging == null)
+                {
+                    staging = new GameObject("Streets").transform;
+                    staging.SetParent(root, false);
+                    staging.gameObject.SetActive(false);
+                }
+                var batch = work.Result;
+                while (!batch.Done && watch.Elapsed.TotalMilliseconds < Budget * 2) batch.UploadOne(staging);
+                if (!batch.Done) { redo[i] = (c, work, staging); continue; }
+                MeshBatch.Destroy(c.Root);
+                c.Root = staging;
+                staging.gameObject.SetActive(true);
+                c.Fog.Clear();
+                foreach (var r in staging.GetComponentsInChildren<MeshRenderer>(true))
+                    if (r.sharedMaterial.name is "fog" or "feet") { c.Fog.Add(r); r.enabled = foggy; }
+                redo.RemoveAt(i);
+            }
         }
 
         /// <summary>The most of a frame that goes into new streets, in milliseconds.</summary>
@@ -414,6 +461,7 @@ namespace Chicago
             var halo = new Look("fx/glow", Lit.Unlit, Glow.Lamps, true);
             foreach (int i in cell.Props)
             {
+                if (Gone[i]) continue;   // U008: drawn by the street works while it is away
                 var p = Data.props[i];
                 bool raised = p.height > 0;
                 batch.Host = raised ? Overhead : 0;
@@ -497,6 +545,13 @@ namespace Chicago
             {
                 Vector2 p = Data.lamps[i];
                 batch.Sprite(new Look("props/lamp_base", Lit.Street), Z.Order(Z.Prop), p, Art.Size("props/lamp_base"), 0, 0, White);
+                if (Dark[i])
+                {
+                    // U008: the glass smashed, the lamp dark until the repair crew comes
+                    bool broken = Art.Has("props/lamp_head_broken");
+                    batch.Sprite(new Look(broken ? "props/lamp_head_broken" : "props/lamp_head", Lit.Street), Z.Order(Z.Raised), p, Art.Size("props/lamp_head"), 0, LampHeight, broken ? White : new Color(.45f, .43f, .42f));
+                    continue;
+                }
                 batch.Sprite(new Look("props/lamp_head", Lit.Street), Z.Order(Z.Raised), p, Art.Size("props/lamp_head"), 0, LampHeight, White);
                 batch.Sprite(glow, Z.Order(Z.RaisedGlow), p, Vector2.one * 84f, 0, LampHeight + 1f, new Color(1, .85f, .6f, .6f));
                 batch.Sprite(glow, Z.Order(Z.RaisedGlow), p, Vector2.one * 26f, 0, LampHeight + 2f, new Color(1, .95f, .8f));

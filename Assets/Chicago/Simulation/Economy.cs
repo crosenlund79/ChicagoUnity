@@ -211,6 +211,8 @@ namespace Chicago.Simulation
         /// <summary>U007: the runs Danny carries for people, and what the police know.</summary>
         public Smuggling Smuggling = new();
         public Intel Intel = new();
+        /// <summary>U008: what has gone wrong in the street and the city's crews sent to it (tow trucks, engines, the repair gangs).</summary>
+        public Works Works = new();
         /// <summary>U004: the card game, the wheel and the machines as the save keeps them.</summary>
         public Gambling Gambling = new();
         /// <summary>U004: which pieces of talk (Rumours.Item.Id) each person has already passed on to Danny.</summary>

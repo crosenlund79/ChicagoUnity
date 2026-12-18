@@ -21,6 +21,8 @@ namespace Chicago
         public float Steer;
         public bool Throttle, Brake, Handbrake, Driven, StrikesPeople;
         public event Action<float> HitWall, HitCar;
+        /// <summary>U008: it struck something fixed (a wall, a lamp post, a hydrant), where and how hard.</summary>
+        public event Action<Car, Vector2, float> Bumped;
         public event Action<Person, float> Struck;
         /// <summary>A round struck the bodywork: where, and which way it flew.</summary>
         public event Action<Car, Vector2, Vector2> Shot;
@@ -237,6 +239,7 @@ namespace Chicago
                     if (impact > 0 && other == null)
                     {
                         HitWall?.Invoke(impact);
+                        Bumped?.Invoke(this, Map.FromUnity(hit.point), impact);
                         Damage.Blow(CarDamage.ZoneTowards(-normal, Heading), impact);
                     }
                     body.rotation = -Heading * Mathf.Rad2Deg;
