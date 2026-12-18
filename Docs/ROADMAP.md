@@ -423,9 +423,9 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. Whatever the combined U006/U007 playtest turns up.
-2. The city's new name, when it is decided (`Simulation/CityIdentity.cs`); 0° bakes and new gesture frames from the baker in a
-   cloud session; faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios,
+1. Whatever the playtest of U008 and U008.5 turns up.
+2. The city's new name, when it is decided (`Simulation/CityIdentity.cs`); new gesture frames from the baker (U008.5 brought
+   it into this project); faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios,
    the jukebox); more recorded lines for the street scenes and the people under it.
 
 ## Building and checking
@@ -437,8 +437,11 @@ Purchased Asset Store packages never go into this repository while it is public;
   districts, saves), `rooms` (every door), `sights` (a picture of each place), `traffic`,
   `living` (the people and cars round a drive), `crowd` (fifty rounds of coming and going), and since U002.5 `compare`
   (four street pictures; add `-narrow` for the original's widths), `damage` and `driveby`, `underworld` (U003), `u004`, and since U005 `u005` (facing, E, Q and clicks, the
-  rooms, the police), `u005map` and `u005views`; `u006` walks every staircase, floor, save and resident, and `u007` goes under the streets (manholes, doors, stations, a train, the runs, the police's cases, a chase down a manhole, a save on a platform, frame times). Its saves stay in that folder.
+  rooms, the police), `u005map` and `u005views`; `u006` walks every staircase, floor, save and resident, and `u007` goes under the streets (manholes, doors, stations, a train, the runs, the police's cases, a chase down a manhole, a save on a platform, frame times); `u008` the city's crews and crimes; `u0085` the new look (every figure, prop and car's details, the car sizes, turning, the framing, the zoom, the look ahead, the keys, pictures for the release, frame times). Its saves stay in that folder.
 - `-dev`: F9 a crew comes for Danny, F10 for somebody on the pavement, F11 two crews (one after a car), F12 the incidents.
+  F4 (U008.5) the old painted look from the next start; `-oldlook` starts with it.
+- The new look's art: `Chicago > Art > Bake pixel people (raw)` (or `-executeMethod Chicago.EditorTools.PixelBaker.Bake`,
+  with graphics) then `python Tools/art/pixel_people.py`; `python Tools/art/pixel_props.py`; `python -B Tools/art/hybrid_cars.py --workers 2`.
 - Your own sounds: `custom/audio/<same name>.wav|ogg|mp3` beside the exe, for example
   `custom/audio/weapons/pistol_shot.wav`. The names are the paths under `Assets/Chicago/Resources/Audio`.
 

@@ -5,16 +5,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### U008.5 - The Visual Overhaul
-- Status: In progress (approved 2026-12-18), branch `claude/chicago-unity-u0085-visual-overhaul` from the delivered U008.
-- Scope: ChicagoVisualLab's approved look in the whole game: characters as true 0° overhead pixel art (VisualLab character
-  mode 4), pixel furniture and props, hybrid cars (vehicle mode 8: painted body, pixel details) that turn smoothly, the
-  painted buildings and ground kept; the camera's framing of VisualLab's zoom 0.9; a look-ahead on the middle mouse button;
-  keyboard and mouse controls that can be remapped and are kept; car scale configurable (130-180 % of VisualLab's
-  baseline), today's size the default; a developer-only switch back to the old look.
-- Out of scope: renaming the city; new mechanics; changes to ChicagoVisualLab; changing collision or driving.
-- Acceptance (owner tests): see the release notes of `u0085`.
-- Build required: yes (Win64), GitHub pre-release `u0085`, `Chicago1932-U0085-Windows.zip`.
+None: U008.5 is delivered and waits for the owner's playtest.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>
@@ -27,6 +18,23 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 -->
 
 ## History
+
+### U008.5 - The Visual Overhaul
+- Status: Delivered (2026-12-19) as GitHub pre-release `u0085`, branch `claude/chicago-unity-u0085-visual-overhaul` from the
+  delivered U008, not merged; build `8ee58f0`. Reference: ChicagoVisualLab v0.3.1 (`bb13af9`), read only. Build passed. The
+  first smoke run found the cars' details dead after a change of car size back to one seen before (a texture unloaded by
+  hand); fixed. Smoke on an unlocked screen, all on `8ee58f0`: `u0085` 23/23, the default run 39 passed (2 sound checks
+  skipped: muted), `u008` 60/60; no error logged in any.
+- Scope: ChicagoVisualLab's approved look in the whole game: characters as true 0° overhead pixel art (VisualLab character
+  mode 4: 49 figures re-baked with the lab's port of the original's baker, with aim, Thompson and lying-down sheets, the Bird
+  her own), pixel furniture and props (124 kinds), hybrid cars (vehicle mode 8: painted body, pixel details in 32 directions
+  with residual rotation, for the whole fleet), the painted buildings and ground kept; the camera's framing of VisualLab's
+  zoom 0.9 (800 map pixels high on foot) and the player's own zoom; a look-ahead on the middle mouse button; keyboard and
+  mouse controls that can be remapped and are kept; car scale 130-180 % of VisualLab's baseline (150 %, today's size, the
+  default; drawing only); a developer-only switch back to the old look (`-oldlook`, F4 with `-dev`).
+- Out of scope: renaming the city; new mechanics; changes to ChicagoVisualLab; changing collision or driving.
+- Acceptance (owner tests): see the release notes of `u0085`.
+- Build required: yes (Win64), GitHub pre-release `u0085`, `Chicago1932-U0085-Windows.zip`.
 
 ### U008 - The City Moves On
 - Status: Delivered (2026-12-18) as GitHub pre-release `u008`, branch `claude/chicago-unity-u008-city-moves-on`, not merged;

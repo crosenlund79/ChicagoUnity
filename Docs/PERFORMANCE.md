@@ -1,3 +1,25 @@
+# U008.5: the visual overhaul
+
+Measured 19 December on the desktop with the U008.5 release build (`8ee58f0`), 1600x900, the smoke run's `u0085` part, the
+screen unlocked, nothing else heavy running. The new look on, cars at 150 %.
+
+| Scene (3 s each) | FPS | median ms | 99% under, ms |
+|---|---|---|---|
+| Marlowe Avenue by day | 1065 | 0.86 | 1.91 |
+| Marlowe Avenue at night, rain (U007's measure) | 1138 | 0.81 | 1.70 |
+| the Hotel Bohemia's lobby at night | 1110 | 0.83 | 1.80 |
+
+- The new look costs about 0.06 ms a frame in the street: U008 measured the same Marlowe Avenue scene at 0.75 ms median. The
+  pixel shader's derivatives and the cars' extra sprite (one for each car's details) are the whole of it.
+- 540 MB reserved at the end of the run (U008: 540 MB), 368 MB allocated, 671 pictures loaded.
+- The build is 427 MB (U008: 285 MB). The pixel people are kept exact, uncompressed as in the lab: 94 MB on disk for 49
+  figures and their aim, Thompson and lying-down sheets. The cars' details are BC7: 47 MB for all six sizes, of which only the
+  size in use is loaded (7 MB at 150 %; a change of size lets the other go). The 124 furniture and prop pictures are 0.3 MB.
+  The painted pictures stay in the build for the old look.
+- No new atlases: each figure is one sheet as before, each car's details one sheet per vehicle family and size. Draw calls
+  were not counted.
+- Building with the new pictures: 1.3 min including their import; the least free memory during the build was 0.8 GB of RAM.
+
 # U008: the city moves on
 
 Measured 18 December on the desktop with the U008 release build (`c448986`), 1600x900, the smoke run's `u008` part, the screen
