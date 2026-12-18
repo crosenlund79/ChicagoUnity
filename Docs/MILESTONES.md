@@ -6,8 +6,10 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 ## Current
 
 ### U008 - The City Moves On
-- Status: In progress (approved 2026-12-18), branch `claude/chicago-unity-u008-city-moves-on`. Source complete and pushed;
-  the Unity build and runtime checks wait for the machine to be free (Marvel Rivals running, about 1.3 GB of 16 GB free).
+- Status: In progress (approved 2026-12-18), branch `claude/chicago-unity-u008-city-moves-on`. Source complete and pushed,
+  reviewed for runtime faults (fixed before any Unity run), compiled outside Unity (Roslyn, all three assemblies clean);
+  printed atlas redrawn. The Unity build, the u008/u007/u006 smoke runs and the pre-release wait for the machine to be free
+  (Marvel Rivals running; under 3 GB of 16 GB free).
 - Scope: municipal incidents with a reported-to-resolved lifecycle; tow trucks, fire engines and repair crews (visible near
   Danny, by the clock away from him); destructible hydrants and street lamps; the city's own trouble while Danny is away; cars
   to order for two chop shops; carjacking with a driver who gets out and runs; break-ins, a pawnbroker and a fence; a criminal
