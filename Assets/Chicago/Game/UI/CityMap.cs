@@ -41,6 +41,7 @@ namespace Chicago
         readonly List<Badge> badges = new();
         readonly List<Text> labels = new();
         readonly HashSet<int> marked = new();
+        readonly List<(Vector2 at, Vector2 across)> deadEnds;
         readonly Dictionary<string, Text> index = new();
         int used;
         Vector2 centre, home, held, pressed, carAt;
@@ -63,6 +64,7 @@ namespace Chicago
             this.guide = guide;
             data = city.All;
             whole = Map.Grow(data.bounds, SheetMargin);
+            deadEnds = DeadEnds(data);
             var canvas = UiKit.Canvas(parent, "City map", 50, true);
             root = UiKit.Node(canvas.transform, "Map").Fill();
             UiKit.Box(root, UiKit.Hex("1d140d")).Fill();
@@ -188,6 +190,10 @@ namespace Chicago
             UiKit.Box(key, InkBrown).At(new Vector2(0, 1), new Vector2(second + 5, y + 5), new Vector2(12, 12));
             UiKit.Box(key, DoorOpen).At(new Vector2(0, 1), new Vector2(second + 7, y + 7), new Vector2(8, 8));
             UiKit.Label(key, "Door open now", 14, InkBrown, UiKit.Serif).At(new Vector2(0, 1), new Vector2(second + 27, y), new Vector2(120, 22));
+            y += 23f;
+            UiKit.Box(key, InkBrown).At(new Vector2(0, 1), new Vector2(left + 3, y + 8), new Vector2(18, 7));
+            UiKit.Box(key, Red).At(new Vector2(0, 1), new Vector2(left + 5, y + 10), new Vector2(14, 3));
+            UiKit.Label(key, "Dead end", 14, InkBrown, UiKit.Serif).At(new Vector2(0, 1), new Vector2(left + 27, y), new Vector2(120, 22));
 
             // from the bottom up: the keys, the buttons, where he is going
             UiKit.Label(key, "Drag  look round     Wheel  closer, farther\nClick  go to a place     Right click  to a spot", 12, Faded, UiKit.Serif, TextAnchor.MiddleCenter).At(Vector2.zero, new Vector2(left, -9), new Vector2(wide, 30));
@@ -408,6 +414,15 @@ namespace Chicago
                     s.Dot(at, 4.6f, InkBrown);
                     s.Dot(at, 3.2f, DoorOpen);
                 }
+            foreach (var (at, across) in deadEnds)
+            {
+                Vector2 p = Pin(at);
+                if (!Seen(p, 20f)) continue;
+                Vector2 h = new Vector2(across.x, -across.y) / scale;
+                if (h.magnitude < 5f) h = h.normalized * 5f;
+                s.Line(p - h, p + h, 6f, InkBrown);
+                s.Line(p - h * .85f, p + h * .85f, 3f, Red);
+            }
             if (guide.Now != null && guide.Way.Count > 0)
                 for (int pass = 0; pass < 2; pass++)
                 {
@@ -429,6 +444,43 @@ namespace Chicago
                 s.Dot(at, 3.5f, InkBrown);
             }
         }
+
+        /// <summary>
+        /// U008: the ends of streets that go nowhere: not into another street, not over a bridge, and not off the sheet. Each is
+        /// a bar across the street's end, at every distance (the river, the canal and the railway's yards end some on purpose).
+        /// </summary>
+        static List<(Vector2 at, Vector2 across)> DeadEnds(DistrictData data)
+        {
+            var ends = new List<(Vector2, Vector2)>();
+            var streets = data.streets ?? new StreetData[0];
+            Rect edge = data.bounds;
+            for (int i = 0; i < streets.Length; i++)
+            {
+                Rect r = streets[i].rect;
+                bool along = r.width >= r.height;
+                for (int k = -1; k <= 1; k += 2)
+                {
+                    Rect near = Beyond(r, along, k, 40f);
+                    if (Hits(near, i)) continue;
+                    if (data.water != null && data.water.Any(w => w.Overlaps(near)) && Hits(Beyond(r, along, k, 900f), i)) continue;   // a bridge
+                    if (near.xMin <= edge.xMin + 1f || near.xMax >= edge.xMax - 1f || near.yMin <= edge.yMin + 1f || near.yMax >= edge.yMax - 1f) continue;
+                    Vector2 at = along ? new Vector2(k < 0 ? r.xMin : r.xMax, r.center.y) : new Vector2(r.center.x, k < 0 ? r.yMin : r.yMax);
+                    ends.Add((at, along ? new Vector2(0, r.height * .5f) : new Vector2(r.width * .5f, 0)));
+                }
+            }
+            return ends;
+
+            bool Hits(Rect probe, int self)
+            {
+                for (int j = 0; j < streets.Length; j++)
+                    if (j != self && streets[j].rect.Overlaps(probe)) return true;
+                return false;
+            }
+        }
+
+        static Rect Beyond(Rect r, bool along, int k, float by) => along
+            ? (k < 0 ? Rect.MinMaxRect(r.xMin - by, r.yMin + 20f, r.xMin + 1f, r.yMax - 20f) : Rect.MinMaxRect(r.xMax - 1f, r.yMin + 20f, r.xMax + by, r.yMax - 20f))
+            : (k < 0 ? Rect.MinMaxRect(r.xMin + 20f, r.yMin - by, r.xMax - 20f, r.yMin + 1f) : Rect.MinMaxRect(r.xMin + 20f, r.yMax - 1f, r.xMax - 20f, r.yMax + by));
 
         void Word(string text, int size, Color color, Vector2 at, float turn = 0, Font font = null)
         {
