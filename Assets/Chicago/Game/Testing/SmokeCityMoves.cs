@@ -168,11 +168,13 @@ namespace Chicago
                 StreetWorks.Unit last = null;
                 for (float t = 0; t < 90f && !Closed(job); t += .25f)
                 {
-                    var u = game.StreetCrews.Units.FirstOrDefault(x => x.Job != null && (x.Job.Id == job.Id || x.Job.Id == fireId));
+                    // the crew this part is about: the fire engine for the fire, the tow truck for the breakdown
+                    string service = name == "fire" ? Works.Fire : Works.Tow;
+                    var u = game.StreetCrews.Units.FirstOrDefault(x => x.Job != null && x.Crew.Service == service && (x.Job.Id == job.Id || x.Job.Id == fireId));
                     if (u != null) last = u;
                     seen |= u?.Truck != null && game.View.View.Contains(u.Truck.Pos);
                     doused |= !Off(car) && car.Damage.Doused >= 1f && !Closed(job);
-                    if (!shot && u != null && u.Phase == "work" && u.Truck != null && (u.Truck.Pos - car.Pos).magnitude < 200f)
+                    if (!shot && u != null && u.Phase == "work" && u.Truck != null && (u.Truck.Pos - car.Pos).magnitude < (name == "fire" ? 360f : 200f))
                     {
                         shot = true;
                         Time.timeScale = 1f;
