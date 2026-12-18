@@ -195,7 +195,10 @@ namespace Chicago
             return textures[name] = t;
         }
 
-        /// <summary>U008.5: lets go of a picture nobody draws any more (the cars' parts at another size).</summary>
+        /// <summary>
+        /// U008.5: lets go of a picture nobody draws any more (the cars' parts at another size): its sprites go now, the
+        /// texture when Resources.UnloadUnusedAssets next runs (unloading it by hand left a dead texture to be read again).
+        /// </summary>
         public static void Forget(string name)
         {
             if (!textures.TryGetValue(name, out var t)) return;
@@ -203,8 +206,7 @@ namespace Chicago
             pixelTextures.Remove(t);
             var gone = new List<(string, int)>();
             foreach (var (key, s) in sprites) if (s != null && s.texture == t) gone.Add(key);
-            foreach (var key in gone) { UnityEngine.Object.Destroy(sprites[key]); sprites.Remove(key); }
-            if (t != Texture2D.grayTexture && t != Texture2D.whiteTexture) Resources.UnloadAsset(t);
+            foreach (var key in gone) { UnityEngine.Object.DestroyImmediate(sprites[key]); sprites.Remove(key); }
         }
 
         static Texture2D Custom(string name)

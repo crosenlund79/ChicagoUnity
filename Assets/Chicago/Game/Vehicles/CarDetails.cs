@@ -54,7 +54,10 @@ namespace Chicago
         static void Unload()
         {
             if (loadedSize > 0 && loadedSize != Visuals.CarSize)
+            {
                 foreach (var o in data.cells.Keys) Art.Forget(Sheet(o, loadedSize));
+                Resources.UnloadUnusedAssets();   // the size is chosen in the options, with the game paused: a moment's work
+            }
             loadedSize = Visuals.CarSize;
         }
 
@@ -97,12 +100,20 @@ namespace Chicago
                 bool resized = size != pct;
                 dir = keep ? dir : near;
                 sprite.sprite = Art.Frame(Sheet(overlay, pct), data.cols, Mathf.Max(1, dirs / data.cols), dir);
+                if (sprite.sprite == null)
+                {
+                    // no sheet to be had: the painted body alone, as with the old look
+                    sprite.enabled = false;
+                    size = -1;
+                    return;
+                }
                 if (resized || sprite.sharedMaterial == null)
                 {
                     sprite.sharedMaterial = Art.SpriteMaterial(sprite.sprite);
                     size = pct;
                 }
             }
+            if (sprite.sprite == null) { sprite.enabled = false; size = -1; return; }
             // its own art pixels whatever the car's size: the view is scaled, this is not
             Vector2 want = new Vector2(cell[0], cell[1]) * Visuals.ArtPixel / Mathf.Max(drawn, .01f);
             Vector3 scale = new(want.x / sprite.sprite.rect.width * Map.Unit, want.y / sprite.sprite.rect.height * Map.Unit, 1f);

@@ -3,6 +3,51 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U008.5: The Visual Overhaul
+
+The look the owner chose in the visual lab (`crosenlund79/ChicagoVisualLab` v0.3.1, read only), in the whole game. Buildings,
+roads, floors and the ground stay painted; the people, the furniture and small props, and the cars' small hard parts are pixel
+art, all at the lab's scale (one art pixel = 600/540 map pixels). `Core/Visuals.cs` holds the look.
+
+- **People** (`Editor/Baker/`, `Tools/art/pixel_people.py`, `Actors/Person.cs`): the lab's port of the original's figure baker,
+  extended to every outfit of `bake.gd` and the game's recoloured figures, baked straight down (the lab's "character mode 4")
+  and finished as the lab's pixel art: 49 figures, each with 10 poses (standing, 8 steps of a walk, seated) in 16 directions;
+  the .45 held out (9 x 16) for the armed ones and the Thompson for Danny; lying down. The Bird has a figure of her own (she was
+  the one painted figure). Everything drawn over the frames is as before: running, sitting, cards, carrying, stairs, the
+  gestures, a smoker's cigarette, the two layers indoors.
+- **Furniture and props** (`Tools/art/pixel_props.py`, `propkit.py`): 124 kinds, 94 indoors and 30 in the street, modelled
+  part by part and drawn as the lab's pixel art over the painted silhouettes. Their places, collisions, seats and uses are
+  the same data as before; the picture is drawn at its own art-pixel size, its outline just outside the old picture.
+  Floors, stairs, doors, columns, pipes, signs with lettering and the large street structures stay painted.
+- **Cars** (`Tools/art/hybrid_cars.py`, `carkit.py`, `Vehicles/CarDetails.cs`): the lab's hybrid (vehicle mode 8). The
+  painted body turns smoothly as ever; over it a pixel sheet of the car's chrome, glass, lamps, tyres and signs in 32
+  directions: the nearest is shown, kept a little past half way so it never flickers, and turned by what is left (the lab's
+  turning). Every vehicle and paint has one. Damaged cars dim their details, burnt-out ones lose them.
+- **Car size** (Options): 130, 140, 150 (the game's own, the default), 160, 170 or 180 % of the lab's baseline. Only the
+  picture changes (body, details, lamps, shadow); the car's body in the world, its driving and its collisions do not.
+  Only the chosen size's sheets are in memory.
+- **Shaders** (`Chicago.hlsl`, `ChicagoSprite.shader`, `ChicagoWorld.shader`): pixel art keeps square, even pixels at any
+  zoom and turn (each texel flat, only the screen pixel across a seam blends) and takes the light a whole art pixel at a time,
+  in steps, as in the lab.
+- **Camera** (`World/CityCamera.cs`): framed as the lab's zoom 0.9: on foot 800 map pixels high (it was 600), the car zooms
+  in the same proportion (a car standing 0.84, at full speed 0.675). The two programs share the camera model (720 map pixels
+  at zoom 1, the same eye height and map scale, the cars at 150 % of the lab's baseline), so the lab's 0.9 is the game's 0.9.
+  The player's own zoom (wheel or = and -) goes from 0.7 to 1.45 times that and is kept. The interface is not scaled.
+- **Look ahead**: hold the middle mouse button (or what the player puts it on, Ctrl for one) and the view leans toward the
+  mouse: nothing near the middle of the screen, then more the further out, at most about a third of the view; let go and it
+  comes back to Danny. On foot and driving; shooting goes on as usual. Indoors it reaches less far. It shows nothing that was
+  hidden before: which floors and rooms are drawn still depends on where Danny is, and under the street the view keeps to his
+  network.
+- **Controls** (`Core/Bindings.cs`, Options > Controls): every action on two keys or mouse buttons of the player's choice:
+  walking and driving, run, handbrake, shoot, interact, get in or out (its own key if wanted), the next thing in reach,
+  reload, the other gun, map, journal, condition, the keys card, the menu, zoom in and out, look ahead. Click a key, press
+  the new one (Esc leaves it, Delete empties it). Two actions share a key only where they are never wanted at the same time
+  (run and handbrake on Shift is fine; E on both interact and get in is the default); otherwise the action that had the key
+  takes the one it is replacing, and the page says so. Reset to defaults. Kept with the options in the player's settings,
+  never in the saves; Esc always opens the menu. The keys card (F1) and the prompts show the player's keys.
+- **The old look** for developers: start with `-oldlook`, or F4 on the developer panel (`-dev`) for the next start. The
+  painted sheets, props and framing are all still there.
+
 ## U008: The City Moves On
 
 The city goes on without Danny: its own trouble and its own crews, and new ways for Danny to make money on the wrong side of
@@ -360,8 +405,9 @@ the original's street widths and car sizes, for comparison.
 - The roof sign of Dutch's Night Lunch has its first and last letters cut. The original Godot picture is the same.
 - On Marlowe Avenue west of Halloran Avenue cars now and then wait for several seconds before they go on (U002;
   see the U002.5 report for the wide streets).
-- The characters are still the original's 10° bakes; true 0° overhead bakes need the Godot baker (BACKLOG). U004 adds
-  recoloured variants and gestures over the frames, not new frames.
+- U008.5: the figures' cloth patterns (tweed, pinstripe, chalk, check, herringbone) do not show in the pixel art, as in the
+  lab. Gestures are still drawn over the frames (no new gesture frames). The table games' and the map's own keys (Space, 1-4,
+  arrows, R/C/X on the map) are fixed; the number keys stay Danny's pockets.
 - The city has no cemetery, so the map shows none.
 - U006: no floor above the third can be reached; the Belvedere keeps its one floor (its lift
   does not run). Residents step round Danny where there is room and otherwise wait for him; they do not step round each other. Who was shot in a house is gone till the evening.

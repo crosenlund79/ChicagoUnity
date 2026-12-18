@@ -22,6 +22,7 @@ namespace Chicago
         static string part;
         Game game;
         readonly List<string> report = new();
+        readonly Dictionary<string, int> logged = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Begin()
@@ -42,7 +43,15 @@ namespace Chicago
         {
             game = FindAnyObjectByType<Game>();
             game.Scripted = true;
-            Application.logMessageReceived += (text, trace, type) => { if (type is LogType.Error or LogType.Exception) Note("LOG " + text + "\n" + trace); };
+            // U008.5: each error once (with how often it came at the end), so one fault every frame can't swamp the run
+            Application.logMessageReceived += (text, trace, type) =>
+            {
+                if (type is not (LogType.Error or LogType.Exception)) return;
+                logged.TryGetValue(text, out int n);
+                logged[text] = n + 1;
+                if (n == 0) Note("LOG " + text + "\n" + trace);
+                else if (n is 10 or 100 or 1000) Note($"LOG again ({n + 1} times): {text}");
+            };
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("title");
             SaveGame.Folder = Path.Combine(folder, "saves");

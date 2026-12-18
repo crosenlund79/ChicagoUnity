@@ -245,7 +245,16 @@ namespace Chicago
             {
                 var room = game.Rooms.Get(id);
                 if (room == null) { Note($"INFO V: no room {id}"); continue; }
-                game.Stage(room.InsideOf(room.Data.doors[0], 24f), id == Cemetery.ChapelId ? 11 * 60 : 1380, "clear");
+                float minute = id == Cemetery.ChapelId ? 11 * 60 : 1380;
+                if (room.Data.doors.Length > 0) game.Stage(room.InsideOf(room.Data.doors[0], 24f), minute, "clear");
+                else
+                {
+                    // a floor up or down: at the head of the flight that comes to it
+                    var flight = game.Rooms.All.SelectMany(r => r.Data.flights).FirstOrDefault(f => f.upper == id || f.lower == id);
+                    Vector2 at = flight == null ? room.Data.room.center : flight.upper == id ? flight.Head + flight.rise * 20f : flight.Foot - flight.rise * 20f;
+                    game.Stage(at, minute, "clear");
+                    yield return Stand(id, at);
+                }
                 yield return Wait(1.6f);
                 yield return Shot("u0085_room_" + id.Replace('/', '_'));
             }
