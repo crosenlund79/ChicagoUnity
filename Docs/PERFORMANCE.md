@@ -1,3 +1,36 @@
+# U007: beneath the streets
+
+Measured 18 December on the desktop with the U007 release build (`8175c65`), 1600x900, the smoke run's `u007` part. **The
+screen was locked** (Windows' LogonUI was running) for the whole session. A locked screen draws nothing to the display, so
+most frames are the game's own work only, and now and then one stalls for about 260 ms. The figures below are therefore the
+game's CPU cost per frame, not frame rates a player would see, and compare the places under the street with the street above
+in the same run.
+
+| Scene (3 s each) | FPS | median ms | 99% under, ms |
+|---|---|---|---|
+| the alley over the steam main, night, rain | 1342 | 0.73 | 1.04 |
+| the steam main (sewer) | 1942 | 0.51 | 0.73 |
+| the overflow chamber (sewer) | 1883 | 0.52 | 0.79 |
+| the freight tunnel, north | 2016 | 0.49 | 0.72 |
+| Marlowe Avenue, the mezzanine | 1871 | 0.52 | 0.80 |
+| Halloran Square platform | 1940 | 0.50 | 0.79 |
+| Marlowe Avenue platform, a train coming in | 1723 | 0.56 | 0.89 |
+
+- **Under the street costs less than the street.** The street's buildings, traffic, crowd and rain are not drawn below; the
+  tunnels are kept 16,000 px south of where they lie, so the street's physics and light never meet them.
+- **One network a step.** A network's rooms of one level are put up together (walls and solids), then furnished one a step,
+  when Danny comes within 320 px of a manhole or is in a room with a door or stair to it; they are taken down when he is
+  neither in nor near them.
+- **During a walk** in the alley and in the steam main no part of the game's step or frame took 1 ms or more (meters for the
+  law, the city, the floors, the tunnels and trains, the houses, the rooms, drawing, light, HUD and sound), with no garbage
+  collection and a 30 MB managed heap. The stalls of about 260 ms come from the locked screen: on the same screen the U006 release
+  build fails the same timed checks (see the U007 release notes).
+- **The stairs into the subway** move nothing: the fastest step where Danny really is was 108 px/s (his walk) on all four
+  flights between hall, mezzanine and platform.
+- 540 MB reserved at the end of the run (U006: 542 MB). The build is 281.3 MB (U006: 279.5 MB).
+- **Building on a machine in use:** the compile check and builds ran at BelowNormal with a memory watch; the least free memory
+  during a build was 2.2 GB of RAM and 22 GB of commit. Each build took 0.4 to 0.8 min. Smoke runs ran windowed, without focus.
+
 # U006: the vertical city
 
 Measured 18 December on the desktop (not the Shadow PC of U005) with the U006 release build (`ff2ee30`), 1600x900, the smoke

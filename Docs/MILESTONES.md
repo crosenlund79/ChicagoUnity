@@ -5,15 +5,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### U007 - Beneath the Streets
-- Status: In progress (2026-12-18), branch `claude/chicago-unity-u007-beneath-the-streets` from U006 (`7af4312`)
-- Scope: an underground under part of the city (sewers with manholes and basement doors, maintenance passages, a subway
-  with two or three stations, trains that run and can be ridden); a few smuggling jobs from established contacts; police
-  who investigate from what they learn (witnesses, vehicles, scenes, repeated incidents) and act on it (surveillance,
-  inspections, roadblocks, stakeouts, raids); police who follow Danny indoors and underground, and lose him there.
-- Out of scope: a city-wide network; a new name for the city; an economy; VisualLab styles.
-- Acceptance (owner tests): the combined U006/U007 playtest, see the release notes of `u007`.
-- Build required: yes (Win64), GitHub pre-release `u007`, `Chicago1932-U007-Windows.zip`.
+No milestone is in progress. The next is the owner's to approve, after the combined U006/U007 playtest.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>
@@ -26,6 +18,20 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 -->
 
 ## History
+
+### U007 - Beneath the Streets
+- Status: Delivered (2026-12-18) as GitHub pre-release `u007`, branch `claude/chicago-unity-u007-beneath-the-streets`, not
+  merged; build `8175c65`. Compile check and build passed. Smoke on `8175c65`, all with the screen locked: `u007` 47/49 (the
+  two timed walks fail), `u006` 38/65, `u005` 41/42, `rooms` 3/5 and the default run 37/41. The U006 release fails the same
+  timed checks on the same locked screen (`u006` the identical 27, `rooms` the same 2, the default run the same 4), so
+  they are the lock, not U007; they need a run on an unlocked screen.
+- Scope: sewers under Riverside, a freight tunnel under Halloran and Market, a subway with three stations and two trains that
+  can be ridden, joined to cellars, the street and each other without teleporting; four smuggling runs from established
+  contacts; a police book of places, vehicles and cases fed only by what was seen, with watches, checkpoints, roadblocks,
+  stakeouts, raids and a sting; chases that follow Danny indoors, up stairs and down manholes; map, journal, sounds, saves.
+- Out of scope: a city-wide network; a new name for the city; an economy; VisualLab styles.
+- Acceptance (owner tests): the combined U006/U007 playtest, see the release notes of `u007`.
+- Build required: yes (Win64), GitHub pre-release `u007`, `Chicago1932-U007-Windows.zip`.
 
 ### U006 - The Vertical City
 - Status: Delivered (2026-12-18) as GitHub pre-release `u006`, branch `claude/chicago-unity-u006-vertical-city`, not merged;
@@ -48,3 +54,5 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 | U003 | The Underworld: police, arrests, the Thompson, car theft, six missions, the Journal | Delivered | - | 2026-12-16 | branch `claude/chicago-unity-u003-underworld`, pre-release `u003`; performance not measured (screen locked) |
 | U004 | The Living City | Delivered | - | 2026-12-16 | branch `claude/chicago-unity-u004-living-city`, pre-release `u004` |
 | U005 | Streets & Usability | Delivered | - | 2026-12-17 | branch `claude/chicago-unity-u005-streets-usability`, pre-release `u005` |
+| U006 | The Vertical City | Delivered | - | 2026-12-18 | branch `claude/chicago-unity-u006-vertical-city`, pre-release `u006` |
+| U007 | Beneath the Streets | Delivered | - | 2026-12-18 | branch `claude/chicago-unity-u007-beneath-the-streets`, pre-release `u007`; timed checks not run unlocked |
