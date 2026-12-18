@@ -165,9 +165,11 @@ namespace Chicago
                 game.View.Snap(Danny.Pos);
                 Time.timeScale = 3f;
                 bool shot = false, doused = false, seen = false;
+                StreetWorks.Unit last = null;
                 for (float t = 0; t < 90f && !Closed(job); t += .25f)
                 {
                     var u = game.StreetCrews.Units.FirstOrDefault(x => x.Job != null && (x.Job.Id == job.Id || x.Job.Id == fireId));
+                    if (u != null) last = u;
                     seen |= u?.Truck != null && game.View.View.Contains(u.Truck.Pos);
                     doused |= !Off(car) && car.Damage.Doused >= 1f && !Closed(job);
                     if (!shot && u != null && u.Phase == "work" && u.Truck != null && (u.Truck.Pos - car.Pos).magnitude < 200f)
@@ -183,6 +185,8 @@ namespace Chicago
                 // the car hangs on the hook until the truck is out of sight; then it is gone
                 for (float t = 0; t < 40f && Closed(job) && !Off(car); t += .25f) yield return Wait(.25f);
                 Time.timeScale = 1f;
+                if (!shot && last?.Truck != null)
+                    Note($"INFO {name}: {last.Crew.Name} {last.Phase}/{last.Step}, {(last.Truck.Pos - car.Pos).magnitude:0} px from the car, {(last.Truck.Pos - last.Goal).magnitude:0} from its place, speed {last.Truck.Speed:0}, stuck {last.Stuck:0.0} s, route {(last.Route == null ? "none" : $"{last.Route.Next}/{last.End}")}");
                 Check(name == "fire" ? "A: in sight: the fire engine comes and puts the fire out" : "A: in sight: the tow truck comes and hitches the car", seen && shot && (name != "fire" || doused), $"seen {seen}, at work {shot}, doused {doused}");
                 Check(name == "fire" ? "A: then the tow, and the street is clear" : "A: the car taken away, the street clear again", Closed(job) && Off(car) && !game.Life.Wrecks.Contains(car) && !game.Life.Extra.Contains(car), $"{job.Stage}");
             }
@@ -390,7 +394,11 @@ namespace Chicago
             Check("D: a copper after Danny", o.Brain.Hunting && game.Police.Wanted > 0, $"wanted {game.Police.Wanted}");
             Check("D: no arrow for a copper in plain sight", game.threatsAt.Count == 0 || game.threatsAt.All(p => !game.View.View.Contains(p)));
             // round the corner from him: off the screen, close enough to hear
-            Vector2 away = o.Body.Pos + new Vector2(0, -(game.View.View.height * .5f + 260f));
+            // along a street, off the screen from him (a fixed step could land in a house, where he would be on another floor)
+            Rect v = game.View.View;
+            Vector2 away = o.Body.Pos + new Vector2(0, -(v.height * .5f + 260f));
+            foreach (var step in new[] { new Vector2(v.width * .5f + 200f, 0), new Vector2(-v.width * .5f - 200f, 0), new Vector2(0, v.height * .5f + 260f), new Vector2(0, -v.height * .5f - 260f) })
+                if (game.Whole.All.streets.Any(st => Map.Grow(st.rect, -30f).Contains(o.Body.Pos + step))) { away = o.Body.Pos + step; break; }
             Danny.Danny.Place(away, Mathf.PI * .5f);
             game.View.Snap(away);
             yield return InGame(.8f);

@@ -296,7 +296,14 @@ namespace Chicago
             Vector2 goal = home ? u.Crew.Home() : u.Goal;
             u.Plan -= dt;
             if (u.Route == null && u.Plan <= 0) { if (home) Away(u, seen); else Plan(u, goal); }
-            if (u.Route == null) { car.Release(); car.Brake = true; return; }
+            if (u.Route == null)
+            {
+                car.Release();
+                car.Brake = true;
+                u.Stuck += dt;
+                if (!home && Reached(u, car, float.MaxValue)) Begin(u, false);
+                return;
+            }
             // the bell all the way out, for the fire engine
             if (!home && u.Crew.Service == Simulation.Works.Fire && (u.Bell -= dt) <= 0) { u.Bell = 2.4f; sounds.PlayAt("emergency/bell", car.Pos, -4f, 1f, 2400f); Clear(car); }
             life.Obstacles(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead);
@@ -313,7 +320,7 @@ namespace Chicago
             else u.Stuck += dt;
             if (!home)
             {
-                bool there = (last && left < Arrive) || (u.Job != null && (car.Pos - u.Job.At()).magnitude < 150f + car.Type.size.x * .5f && car.Speed < 6f && u.Stuck > 1.5f && left < 220f);
+                bool there = (last && left < Arrive) || Reached(u, car, left);
                 if (there) { car.Release(); car.Brake = true; Begin(u, false); return; }
                 // a truck that cannot get through goes on where nobody is looking
                 if (u.Stuck > 14f && !seen.Contains(car.Pos))
@@ -327,6 +334,17 @@ namespace Chicago
                 if (last && left < 60f) return;
             }
             if (home && (u.Route.Next == 0 || (u.Route.Next >= u.End && (car.Pos - u.Route.Route[u.End]).magnitude < 80f))) Away(u, seen);
+        }
+
+        /// <summary>
+        /// Stopped near enough to work from: a tow truck or the repair gang by the job; the fire engine within its hoses'
+        /// reach (cars stopped behind a burning one can keep it back from its place, and the men run the hoses out on foot).
+        /// </summary>
+        static bool Reached(Unit u, Car car, float left)
+        {
+            if (u.Job == null || car.Speed >= 6f) return false;
+            float d = (car.Pos - u.Job.At()).magnitude;
+            return u.Crew.Service == Simulation.Works.Fire ? d < 340f && u.Stuck > 3f : d < 150f + car.Type.size.x * .5f && u.Stuck > 1.5f && left < 220f;
         }
 
         /// <summary>Home, or near it: on to a crossing well out of sight, where the clock takes it again.</summary>
