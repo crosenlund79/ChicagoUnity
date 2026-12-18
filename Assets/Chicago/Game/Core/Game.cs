@@ -129,6 +129,7 @@ namespace Chicago
             MakeGaming();
             MakeCity(actors);
             MakeWorks(actors);
+            MakeCrime();
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
@@ -187,6 +188,7 @@ namespace Chicago
             {
                 foreach (var p in r.People.Values) p.Fell += CarryOff;
                 Present(r);
+                Household(r);   // U008: a family out tonight is not at home
             };
             WireLaw();
         }
@@ -237,7 +239,7 @@ namespace Chicago
             rise = aloft = earth = 0;
             contacts.Reset(Rooms.Away);
             if (Player.Car != null) Player.StepOut(data.spawn, data.spawn_facing);
-            for (int i = 0; i < Parked.Count; i++) { Parked[i].Place(data.cars[i].pos, data.cars[i].rot); Parked[i].Repair(); }
+            for (int i = 0; i < Parked.Count && i < data.cars.Length; i++) { Parked[i].Place(data.cars[i].pos, data.cars[i].rot); Parked[i].Repair(); Parked[i].Active = true; }
             Player.Danny.Revive();
             Player.Danny.Active = true;
             Player.Danny.Gun = new Gun(CityFiles.Load<GunRules>("pistol"));
@@ -247,6 +249,7 @@ namespace Chicago
             Life.View = Below.Up(View.View);
             Life.Reset(minute, Weather.Rain);
             BeginWorks();
+            BeginCrime();
             Guide.Restore(from?.Destination);
             Controls.Clear();
             Player.LockFire();
@@ -518,6 +521,7 @@ namespace Chicago
             Meter.City.Begin();
             TickCity(dt, playing);
             TickWorks(dt, playing);
+            TickCrime(dt, playing);
             Meter.City.End();
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
@@ -591,6 +595,7 @@ namespace Chicago
             Life.Draw(city, View, light);
             DrawCity();
             DrawWorks(dt);
+            DrawCrime();
             Crews.Draw(city, View, light);
             DrawLaw();
             Meter.Draw.End();

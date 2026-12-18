@@ -77,6 +77,9 @@ namespace Chicago
 
         public Unit Of(Works.Crew c) => Units.Find(u => u.Crew == c);
 
+        /// <summary>Is this car on a tow truck's hook.</summary>
+        public bool Hauling(Car c) => Units.Exists(u => u.Load == c);
+
         /// <summary>Everything off the street (a night begins, a game is loaded): the clock has every crew again.</summary>
         public void Clear()
         {
@@ -495,7 +498,7 @@ namespace Chicago
             u.LoadFrom = car.Pos;
             u.LoadHeading = car.Heading;
             Cars.Remove(u.Job.Id);
-            life.Wrecks.Remove(car);
+            if (life.Wrecks.Remove(car)) life.Extra.Add(car);   // still drawn, and still in the traffic's way, on the hook
             life.Flow.Changed = true;
             foreach (var col in car.Root.GetComponents<Collider2D>()) col.enabled = false;
         }

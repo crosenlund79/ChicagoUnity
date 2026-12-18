@@ -27,9 +27,11 @@ namespace Chicago
             public bool Open = true;
             /// <summary>U007: closed by the police tonight (a raid).</summary>
             public bool Shut;
+            /// <summary>U008: its door forced tonight (a break-in): it stays open.</summary>
+            public bool Forced;
             /// <summary>On the street's level, where one can walk in.</summary>
             public bool OnStreet => Plan.level == 0;
-            public bool Opens(float minute) => !Shut && (Record == null || Record.Opens(minute));
+            public bool Opens(float minute) => !Shut && (Forced || Record == null || Record.Opens(minute));
         }
 
         const float Near = 560f, Far = 1000f, Trigger = 130f;
@@ -282,6 +284,7 @@ namespace Chicago
         public void Begin(IEnumerable<string> away, IEnumerable<string> dark)
         {
             for (int i = Places.Count - 1; i >= 0; i--) if (Places[i].Room != null) Clear(Places[i]);
+            foreach (var p in Places) p.Forced = false;
             Current = null;
             Away.Clear();
             Dark.Clear();

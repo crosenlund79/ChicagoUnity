@@ -13,7 +13,7 @@ namespace Chicago
     /// </summary>
     public partial class Game
     {
-        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train }
+        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train, Crime }
 
         public struct Target
         {
@@ -78,6 +78,7 @@ namespace Chicago
                     Add(TargetKind.Link, l, at, (at - me).magnitude, 30f, .1f, l.prompt);
                 }
                 Furnishings(room, me);
+                LootTargets(room, me);   // U008
                 if (room.Network) Trains(me);
                 foreach (var d in room.Data.doors)
                 {
@@ -104,6 +105,7 @@ namespace Chicago
             {
                 Vector2 at = door.Data == null ? me + MapMath.FromAngle(Player.Danny.Facing) * 12f : door.Room == null ? me : door.Outside ? door.Room.Outside(door.Data, 8f) : door.Room.InsideOf(door.Data, 10f);
                 targets.Add(new Target { Kind = TargetKind.Door, What = (object)door.Data ?? "door", At = at, InReach = true, Score = .2f + (at - me).magnitude / 24f, Prompt = door.Prompt, Door = door });
+                ForceTarget(door, me);   // U008
             }
             if (room == null)
                 foreach (var c in Player.Cars)
@@ -209,6 +211,7 @@ namespace Chicago
                 case TargetKind.Train: return UseTrain((Subway.Train)t.What);
                 case TargetKind.Furniture: return UseFurniture((FurnitureData)t.What);
                 case TargetKind.Door: return Through(t.Door);
+                case TargetKind.Crime: return Crime((CrimeAct)t.What);
             }
             return false;
         }

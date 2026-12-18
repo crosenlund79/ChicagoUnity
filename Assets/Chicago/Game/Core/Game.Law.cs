@@ -340,6 +340,7 @@ namespace Chicago
                 Police.Report(c.Pos, whole.At(c.Pos).id, 10f, "car theft", .5f);
             }
             if (seen || witness != null) hud.Notice(squad ? "You've taken a police car, and somebody saw." : "Somebody saw you take it.");
+            Rackets.Name.Did("car", seen || witness != null, Rackets.Night);   // U008: only what was seen counts
         }
 
         /// <summary>E beside a car of the street's with its driver at the wheel, stopped or crawling: Danny pulls the driver out.</summary>
@@ -369,10 +370,12 @@ namespace Chicago
             jacked.Add(car);
             Player.Cars.Add(car);
             RunsDown(car);
-            Player.Enter(car);
+            car.Brake = true;
+            Jacked(car);   // U008: the driver gets out on the side that is clear, and runs; Danny takes the wheel after
             Rackets.Thefts.Stolen++;
             Rackets.Memory.Remember("rourke", "took_car", Rackets.Night);
-            hud.Notice("You haul the driver out. He runs off yelling for the police.");
+            Rackets.Name.Did("car", true, Rackets.Night);
+            hud.Notice("You yank the door open. The driver scrambles out and runs, yelling for the police.");
             Police.Theft(car.Pos, true, car.Type.id == "police");
             Police.Report(car.Pos, whole.At(car.Pos).id, 8f, "carjacking", .75f);
             return true;

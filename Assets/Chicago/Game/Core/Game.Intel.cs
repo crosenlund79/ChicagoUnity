@@ -311,7 +311,7 @@ namespace Chicago
             var c = Rackets.Intel.Cases.Find(x => x.Id == op.Data.Case);
             // what they find depends on who really uses the place, not on who they think does
             bool found = c != null && !c.Wrong && (Draw.Hash(op.Data.Place, Rackets.Night) & 3) != 0;
-            string what = op.Data.Place switch { "copper_owl" => "cases of rye in the cellar", "golden_lantern" => "a back room full of slot machines", "bohemia" => "a cellar of French brandy", "pawnshop" => "unlicensed pistols", _ => "bootleg liquor" };
+            string what = op.Data.Place switch { "copper_owl" => "cases of rye in the cellar", "golden_lantern" => "a back room full of slot machines", "bohemia" => "a cellar of French brandy", "pawnshop" => "unlicensed pistols", "market/26" or "freight_shed" => "the parts of stolen cars", _ => "bootleg liquor" };
             Rackets.Intel.Raided(op.Data, found, what);
             op.Data.Known = true;
             Rackets.Rumours.Start("raid", op.Data.Place, Rackets.Night, found ? $"The police raided {op.Data.Name} last night and carried out {what}." : $"The police raided {op.Data.Name} last night and found nothing but customers.");

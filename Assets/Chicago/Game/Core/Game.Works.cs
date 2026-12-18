@@ -217,7 +217,7 @@ namespace Chicago
             if (c == null) return;
             lastHad.Remove(c);
             int parked = Parked.IndexOf(c);
-            if (parked >= 0)
+            if (parked >= 0 && parked < data.cars.Length)
             {
                 // to the pound: its owner has it back in the morning
                 if (Player.Car == c) return;
@@ -227,7 +227,7 @@ namespace Chicago
             }
             Life.Wrecks.Remove(c);
             Life.Extra.Remove(c);
-            jacked.Remove(c);
+            if (jacked.Remove(c)) Parked.Remove(c);   // a car hauled from its driver was among the ones he can get into
             Life.Flow.Changed = true;
             if (c.Root != null) { c.Active = false; c.Destroy(); }
         }
@@ -275,9 +275,9 @@ namespace Chicago
             foreach (var (id, c) in streetWorks.Cars)
                 if (CityWorks.Get(id) is { } j && c != null && c.Root != null && (j.At() - c.Pos).sqrMagnitude > 4f) { j.X = c.Pos.x; j.Y = c.Pos.y; j.Heading = c.Heading; }
             if (Player.Car != null && Player.Car.Owner is not ("danny" or "lefty")) lastHad[Player.Car] = now;
-            foreach (var c in Parked.Concat(Life.Wrecks).ToList())
+            foreach (var c in Parked.Take(data.cars.Length).Concat(Life.Wrecks).ToList())
             {
-                if (Gone(c) || c == Player.Car) continue;
+                if (Gone(c) || c == Player.Car || streetWorks.Hauling(c) || towLater.Contains(c)) continue;
                 bool fire = StreetWorks.Burning(c);
                 if (fire && !FireFor(c)) { var tow = JobOf(c) ?? (c.Damage.EngineDead && c.Owner != "danny" ? Report(c, "wreck", 6f + R(0, 8f), Player.Car == null) : null); Burning(c, tow, 4f); }
                 else if (c.Damage.EngineDead && c.Owner is not ("danny" or "lefty") && JobOf(c) == null) Report(c, "wreck", 8f + R(0, 10f), Parked.Contains(c));
@@ -287,7 +287,7 @@ namespace Chicago
                 if (c == Player.Car || Gone(c)) { if (c != Player.Car) lastHad.Remove(c); continue; }
                 if (now - had < 50 || (c.Pos - Player.Pos).magnitude < 500f || JobOf(c) != null) continue;
                 int i = Parked.IndexOf(c);
-                if (i >= 0 && (c.Pos - data.cars[i].pos).magnitude < 200f) { lastHad.Remove(c); continue; }   // put back where it lives
+                if (i >= 0 && i < data.cars.Length && (c.Pos - data.cars[i].pos).magnitude < 200f) { lastHad.Remove(c); continue; }   // put back where it lives
                 Report(c, "abandoned", 10f + R(0, 20f), true).Severity = Severity(c.Pos, false);
                 lastHad.Remove(c);
             }

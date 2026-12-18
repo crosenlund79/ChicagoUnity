@@ -278,6 +278,8 @@ namespace Chicago
             if (r.DoctorFees > 0) lines.Add($"  Doc Pettibone's fees: {Rackets.Dollars(r.DoctorFees)}.");
             if (r.Thefts.Stolen > 0 || r.Thefts.Taken.Count > 0) lines.Add($"  Cars taken: {r.Thefts.Stolen + r.Thefts.Taken.Count}; seen at it {r.Thefts.Witnessed} time{(r.Thefts.Witnessed == 1 ? "" : "s")}.");
             lines.Add("");
+            lines.AddRange(StreetLines());   // U008
+            lines.Add("");
             lines.Add("THE TALK");
             int n = 0;
             foreach (var item in r.Rumours.Items.OrderByDescending(i => i.Night))

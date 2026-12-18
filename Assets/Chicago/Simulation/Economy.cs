@@ -213,6 +213,12 @@ namespace Chicago.Simulation
         public Intel Intel = new();
         /// <summary>U008: what has gone wrong in the street and the city's crews sent to it (tow trucks, engines, the repair gangs).</summary>
         public Works Works = new();
+        /// <summary>U008: the underworld's view of Danny, the cars the chop shops want, the homes he broke into and what he carries from them, the Bohemia.</summary>
+        public Reputation Name = new();
+        public ChopShop Chop = new();
+        public Burglaries Burglary = new();
+        public Goods Goods = new();
+        public Bohemia House = new();
         /// <summary>U004: the card game, the wheel and the machines as the save keeps them.</summary>
         public Gambling Gambling = new();
         /// <summary>U004: which pieces of talk (Rumours.Item.Id) each person has already passed on to Danny.</summary>
@@ -414,6 +420,7 @@ namespace Chicago.Simulation
             Boss.EndNight(Town, Night);
             Job.EndNight(this);
             Smuggling.EndNight(this);
+            House.EndNight();
             Intel.EndNight(Night - 1);
             foreach (var (to, rumour) in Rumours.Spread()) Hear(to, rumour);
             Rumours.Forget(Night);
