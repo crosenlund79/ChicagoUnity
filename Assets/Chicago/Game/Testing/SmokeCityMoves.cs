@@ -393,15 +393,13 @@ namespace Chicago
             Keys.Slot = 0;
             Check("D: a copper after Danny", o.Brain.Hunting && game.Police.Wanted > 0, $"wanted {game.Police.Wanted}");
             Check("D: no arrow for a copper in plain sight", game.threatsAt.Count == 0 || game.threatsAt.All(p => !game.View.View.Contains(p)));
-            // round the corner from him: off the screen, close enough to hear
-            // along a street, off the screen from him (a fixed step could land in a house, where he would be on another floor)
-            Rect v = game.View.View;
-            Vector2 away = o.Body.Pos + new Vector2(0, -(v.height * .5f + 260f));
-            foreach (var step in new[] { new Vector2(v.width * .5f + 200f, 0), new Vector2(-v.width * .5f - 200f, 0), new Vector2(0, v.height * .5f + 260f), new Vector2(0, -v.height * .5f - 260f) })
-                if (game.Whole.All.streets.Any(st => Map.Grow(st.rect, -30f).Contains(o.Body.Pos + step))) { away = o.Body.Pos + step; break; }
-            Danny.Danny.Place(away, Mathf.PI * .5f);
-            game.View.Snap(away);
-            yield return InGame(.8f);
+            // round the corner from him: the copper at a crossing just off the screen (Danny stays where he is, in the street)
+            Rect v = Map.Grow(game.View.View, 220f);
+            var roads = game.Crews.Roads;
+            int node = Enumerable.Range(0, roads.Nodes.Length).Where(i => roads.Links(i) > 0 && !v.Contains(roads.Nodes[i]))
+                .OrderBy(i => (roads.Nodes[i] - Danny.Pos).sqrMagnitude).DefaultIfEmpty(-1).First();
+            if (node >= 0) o.Body.Place(roads.Nodes[node], 0);
+            yield return InGame(.6f);
             bool off = !game.View.View.Contains(o.Body.Pos);
             Check("D: off the screen, a red arrow points to him", off && game.threatsAt.Count > 0 && game.ThreatsShown > 0, $"{game.threatsAt.Count} threats, {game.ThreatsShown} arrows, copper {(off ? "off" : "on")} the screen");
             yield return Shot("u008_police_arrows");

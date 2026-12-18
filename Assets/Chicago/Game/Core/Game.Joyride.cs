@@ -64,16 +64,17 @@ namespace Chicago
         {
             var roads = Crews.Roads;
             Rect seen = Map.Grow(View.View, 140f);
-            int start = -1;
-            float best = float.MaxValue;
+            // a crossing about a thousand px off and out of sight, from which the streets lead to him (the nearest few are tried)
+            var starts = new List<(float cost, int node)>();
             for (int i = 0; i < roads.Nodes.Length; i++)
             {
                 if (roads.Links(i) == 0 || seen.Contains(roads.Nodes[i])) continue;
-                float cost = Mathf.Abs((roads.Nodes[i] - Player.Pos).magnitude - 1000f) + (float)joyRng.NextDouble() * 300f;
-                if (cost < best) { best = cost; start = i; }
+                starts.Add((Mathf.Abs((roads.Nodes[i] - Player.Pos).magnitude - 1000f) + (float)joyRng.NextDouble() * 300f, i));
             }
-            if (start < 0) return;
-            var path = roads.Path(start, roads.Nearest(Player.Pos));
+            starts.Sort((a, b) => a.cost.CompareTo(b.cost));
+            int goal = roads.Nearest(Player.Pos);
+            List<int> path = null;
+            for (int k = 0; k < starts.Count && k < 10 && (path == null || path.Count < 2); k++) path = roads.Path(starts[k].node, goal);
             if (path == null || path.Count < 2) return;
             for (int k = 0; k < 6; k++) path.Add(roads.Onward(path[path.Count - 2], path[path.Count - 1], joyRng));
             Vector2 d0 = (roads.Nodes[path[1]] - roads.Nodes[path[0]]).normalized;
