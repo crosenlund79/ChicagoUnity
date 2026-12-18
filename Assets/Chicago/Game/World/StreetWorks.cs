@@ -301,6 +301,9 @@ namespace Chicago
             if (!home && u.Crew.Service == Simulation.Works.Fire && (u.Bell -= dt) <= 0) { u.Bell = 2.4f; sounds.PlayAt("emergency/bell", car.Pos, -4f, 1f, 2400f); Clear(car); }
             life.Obstacles(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead);
             if (u.Load != null) ahead.RemoveAll(o => o.Owner == u.Load);
+            // the car it has come for is where it means to stop, not something in its way (the fire engine draws up close behind it)
+            if (!home && u.Job != null && Cars.TryGetValue(u.Job.Id, out var wanted) && wanted != null && (car.Pos - goal).sqrMagnitude < 260f * 260f)
+                ahead.RemoveAll(o => o.Owner == wanted);
             u.Route.Decide(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead, car, false, out car.Steer, out car.Throttle, out car.Brake);
             bool last = u.Route.Next >= u.End || u.Route.Next == 0;
             float left = (car.Pos - goal).magnitude;
@@ -310,7 +313,7 @@ namespace Chicago
             else u.Stuck += dt;
             if (!home)
             {
-                bool there = (last && left < Arrive) || (u.Job != null && (car.Pos - u.Job.At()).magnitude < 150f && car.Speed < 6f && u.Stuck > 1.5f && left < 220f);
+                bool there = (last && left < Arrive) || (u.Job != null && (car.Pos - u.Job.At()).magnitude < 150f + car.Type.size.x * .5f && car.Speed < 6f && u.Stuck > 1.5f && left < 220f);
                 if (there) { car.Release(); car.Brake = true; Begin(u, false); return; }
                 // a truck that cannot get through goes on where nobody is looking
                 if (u.Stuck > 14f && !seen.Contains(car.Pos))

@@ -289,11 +289,12 @@ namespace Chicago
             switch (i.Step)
             {
                 case 0:   // out to the car's side
-                    if (Toward(man, c.Pos + side * (c.Type.size.y * .5f + 14f))) { i.Step = 1; i.T = 0; }
+                    // a car left hard against the door: he looks it over from where he can get to
+                    if (Toward(man, c.Pos + side * (c.Type.size.y * .5f + 14f)) || i.T > 6f) { i.Step = 1; i.T = 0; }
                     break;
                 case 1:   // round the front, looking it over
                     man.AimPoint = c.Pos;
-                    if (Toward(man, c.Pos + f * (c.Type.size.x * .5f + 14f))) { i.Step = 2; i.T = 0; man.Act("work", 2.5f); }
+                    if (Toward(man, c.Pos + f * (c.Type.size.x * .5f + 14f)) || i.T > 6f) { i.Step = 2; i.T = 0; man.Move = Vector2.zero; man.Act("work", 2.5f); }
                     break;
                 case 2:   // the verdict
                     man.AimPoint = c.Pos;

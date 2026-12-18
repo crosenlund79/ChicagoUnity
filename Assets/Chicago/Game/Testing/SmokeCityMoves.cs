@@ -180,6 +180,8 @@ namespace Chicago
                     }
                     yield return Wait(.25f);
                 }
+                // the car hangs on the hook until the truck is out of sight; then it is gone
+                for (float t = 0; t < 40f && Closed(job) && !Off(car); t += .25f) yield return Wait(.25f);
                 Time.timeScale = 1f;
                 Check(name == "fire" ? "A: in sight: the fire engine comes and puts the fire out" : "A: in sight: the tow truck comes and hitches the car", seen && shot && (name != "fire" || doused), $"seen {seen}, at work {shot}, doused {doused}");
                 Check(name == "fire" ? "A: then the tow, and the street is clear" : "A: the car taken away, the street clear again", Closed(job) && Off(car) && !game.Life.Wrecks.Contains(car) && !game.Life.Extra.Contains(car), $"{job.Stage}");
@@ -238,6 +240,8 @@ namespace Chicago
             for (float t = 0; t < 30f && car == null; t += .2f)
             {
                 car = game.Life.Flow.Motors.Select(m => m.Car).FirstOrDefault(c => c != null && c.Active && c.Speed < 20f && game.View.View.Contains(c.Pos) && !c.Damage.EngineDead);
+                // nobody waiting at a crossing just now: one of them pulls over, as for a fire engine's bell
+                if (car == null && t > 4f) foreach (var m in game.Life.Flow.Motors) if (m.Car != null && m.Car.Active && game.View.View.Contains(m.Car.Pos) && !m.Car.Damage.EngineDead) m.Yield = 3f;
                 if (car == null) yield return Wait(.2f);
             }
             if (car == null) { Check("B: a car of the street's stopped to pull a driver from", false); yield break; }
@@ -283,6 +287,7 @@ namespace Chicago
             var force = game.Targets.FirstOrDefault(t => t.Kind == Game.TargetKind.Crime && t.Prompt.StartsWith("Force"));
             Check($"B: \"Force the door\" is offered at {home.Record.id}", force.Prompt != null, force.Prompt);
             if (force.Prompt == null) yield break;
+            for (int k = 0; k < 5 && !(game.Active is { } a && a.Prompt != null && a.Prompt.StartsWith("Force")); k++) { Keys.Next = true; yield return Wait(.2f); }
             yield return Press();
             yield return Wait(4.5f);
             Check("B: the door gives", home.Forced && game.Rackets.Burglary.Of(home.Record.id) != null);
@@ -385,7 +390,7 @@ namespace Chicago
             Check("D: a copper after Danny", o.Brain.Hunting && game.Police.Wanted > 0, $"wanted {game.Police.Wanted}");
             Check("D: no arrow for a copper in plain sight", game.threatsAt.Count == 0 || game.threatsAt.All(p => !game.View.View.Contains(p)));
             // round the corner from him: off the screen, close enough to hear
-            Vector2 away = o.Body.Pos + new Vector2(0, -560f);
+            Vector2 away = o.Body.Pos + new Vector2(0, -(game.View.View.height * .5f + 260f));
             Danny.Danny.Place(away, Mathf.PI * .5f);
             game.View.Snap(away);
             yield return InGame(.8f);
