@@ -426,7 +426,7 @@ namespace Chicago
 
         // ------------------------------------------------------------------ time
 
-        void Sleep(string until, string words)
+        internal void Sleep(string until, string words)
         {
             float wake = Conversations.WakeMinute(Clock.Minute, until), minutes = wake - Clock.Minute;
             double slept = NowAbs;

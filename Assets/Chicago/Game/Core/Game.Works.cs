@@ -18,7 +18,7 @@ namespace Chicago
         StreetWorks streetWorks;
         Breakage breakage;
         Transform worksParent;
-        int[] hydrants;
+        internal int[] hydrants;
         float worksDue, autonomyDue = 45f, reactDue;
         readonly System.Random worksRng = new(1933);
         /// <summary>When Danny last had each car he took that is not his (to know when it has been left standing).</summary>
@@ -34,6 +34,8 @@ namespace Chicago
         public Works CityWorks => Rackets?.Works;
         public StreetWorks StreetCrews => streetWorks;
         public CityView Scenery => city;
+        internal City Whole => whole;   // for the smoke runs
+        internal int ThreatsShown => hud.ThreatsShown;
         double NowAbs => Works.Now(Rackets.Night, Clock.Minute);
 
         void MakeWorks(Transform actors)
@@ -123,7 +125,7 @@ namespace Chicago
         bool InCrossing(Vector2 p) { foreach (var j in data.junctions) if (Map.Grow(j, 10f).Contains(p)) return true; return false; }
 
         /// <summary>A car standing in the street that the tow truck must take; if it burns, the engine first.</summary>
-        Works.Job Report(Car c, string kind, float delay, bool danny = false, bool own = false)
+        internal Works.Job Report(Car c, string kind, float delay, bool danny = false, bool own = false)
         {
             if (JobOf(c) is { } had) return had;
             bool fire = StreetWorks.Burning(c);
@@ -181,7 +183,7 @@ namespace Chicago
                 if (!city.Dark[i] && (data.lamps[i] - at).sqrMagnitude < 11f * 11f) { BreakLamp(i, shooter == Player.Danny, "shot out"); return; }
         }
 
-        void BreakHydrant(int i, bool danny)
+        internal void BreakHydrant(int i, bool danny)
         {
             Vector2 at = data.props[i].pos;
             city.Gone[i] = true;
@@ -192,7 +194,7 @@ namespace Chicago
             Onlookers(at, "hydrant");
         }
 
-        void BreakLamp(int i, bool danny, string how)
+        internal void BreakLamp(int i, bool danny, string how)
         {
             Vector2 at = data.lamps[i];
             city.Dark[i] = true;
@@ -316,7 +318,7 @@ namespace Chicago
         }
 
         /// <summary>A stretch of street out of sight, mostly within a few streets of Danny so that he may come on it.</summary>
-        bool Somewhere(out int a, out int b, out float along)
+        internal bool Somewhere(out int a, out int b, out float along)
         {
             var roads = Crews.Roads;
             Rect seen = Map.Grow(Life.View, 260f);
@@ -339,7 +341,7 @@ namespace Chicago
 
         static readonly string[] Ordinary = { "sedan", "coupe", "taxi", "bakery_van", "dump_truck", "sedan" };
 
-        Car Strand(Vector2 at, float heading, string type, float[] damage, string owner)
+        internal Car Strand(Vector2 at, float heading, string type, float[] damage, string owner)
         {
             var t = vehicles[type];
             var c = new Car(worksParent, t, worksRng.Next(t.paints.Length), at, heading, owner);

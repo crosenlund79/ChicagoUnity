@@ -231,6 +231,7 @@ namespace Chicago
         readonly List<Image> threatImages = new();
         readonly List<float> threatAlpha = new(), threatAngle = new(), threatSize = new();
         readonly List<(float angle, int n, float near)> threatGroups = new();
+        internal int ThreatsShown { get { int n = 0; foreach (var a in threatAlpha) if (a > .05f) n++; return n; } }
 
         /// <summary>
         /// Small red arrows round Danny, further out than the way hand, toward the police he knows are after him and cannot

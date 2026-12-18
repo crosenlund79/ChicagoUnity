@@ -13,7 +13,7 @@ namespace Chicago
     /// </summary>
     public partial class Game
     {
-        class Joyride
+        internal class Joyride
         {
             public Car Car;
             public TrafficDriver Route;
@@ -24,7 +24,7 @@ namespace Chicago
             public AudioSource Radio;
         }
 
-        Joyride joyride;
+        internal Joyride joyride;
         float joyDue = 120f;
         readonly System.Random joyRng = new(1927);
         readonly List<Obstacle> joyAhead = new();
@@ -59,7 +59,7 @@ namespace Chicago
             StartJoyride();
         }
 
-        void StartJoyride()
+        internal void StartJoyride()
         {
             var roads = Crews.Roads;
             Rect seen = Map.Grow(View.View, 140f);

@@ -13,7 +13,7 @@ namespace Chicago
     public partial class Game
     {
         readonly Dictionary<Officer, float> copperSeen = new();
-        readonly List<Vector2> threatsAt = new();
+        internal readonly List<Vector2> threatsAt = new();
         readonly List<Officer> threatCoppers = new();
         const float RememberCopper = 30f, HearCopper = 650f, HearSiren = 1600f;
 

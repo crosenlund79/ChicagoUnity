@@ -25,7 +25,7 @@ namespace Chicago
             public override int GetHashCode() => (Kind?.GetHashCode() ?? 0) ^ (Place?.GetHashCode() ?? 0) ^ Index * 31;
         }
 
-        class Inspection
+        internal class Inspection
         {
             public ChopShop.Order Order;
             public Car Car;
@@ -36,7 +36,7 @@ namespace Chicago
             public string Wrong;
         }
 
-        class Flight
+        internal class Flight
         {
             public Person Who;
             public Car Car;
@@ -48,10 +48,10 @@ namespace Chicago
 
         class Busy { public CrimeAct Act; public Vector2 At; public float T, Takes; }
 
-        Inspection inspection;
+        internal Inspection inspection;
         float throwOutAt = -1f;
         readonly HashSet<(Car, int)> inspected = new();
-        readonly List<Flight> flights = new();
+        internal readonly List<Flight> flights = new();
         Busy busy;
         Car lastDriven;
         float crimeDue, homecomingDue = -1f;
@@ -132,7 +132,7 @@ namespace Chicago
             }
         }
 
-        void Bohemia(string[] v)
+        internal void Bohemia(string[] v)
         {
             var h = Rackets.House;
             switch (v[0])
@@ -229,7 +229,7 @@ namespace Chicago
         // ------------------------------------------------------------------ the chop shops
 
         /// <summary>The street in front of a buyer's door, where a car is left to be looked over.</summary>
-        Vector2? Yard(string garage)
+        internal Vector2? Yard(string garage)
         {
             var pl = Rooms.PlaceOf(garage == "market" ? "market/26" : "freight_shed");
             if (pl == null) return null;
