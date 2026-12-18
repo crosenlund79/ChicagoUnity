@@ -305,8 +305,12 @@ namespace Chicago
             if (Damage.TailLamps) foreach (var t in Type.taillights) lamps.Add(At(t, p, a), Vector2.one * (braking ? 22f : 14f), 0, new Color(1, .15f, .1f, (braking ? 1f : .55f) * k));
         }
 
+        /// <summary>Destroy() was called: gone, though Unity takes it away only at the end of the frame.</summary>
+        public bool Destroyed { get; private set; }
+
         public void Destroy()
         {
+            Destroyed = true;
             UnityEngine.Object.Destroy(Root);
             UnityEngine.Object.Destroy(view.gameObject);
         }

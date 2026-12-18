@@ -288,7 +288,7 @@ namespace Chicago
             Check("B: the door gives", home.Forced && game.Rackets.Burglary.Of(home.Record.id) != null);
             var go = game.Targets.FirstOrDefault(t => t.Kind == Game.TargetKind.Door && t.InReach);
             if (go.Prompt != null) { yield return Press(); yield return Wait(1f); }
-            Check("B: and he is in", Here == home.Record.id, Here);
+            Check("B: and he is in", Here == home.Plan.id, Here);
             var room = game.Rooms.Current;
             int searched = 0, goods = game.Rackets.Goods.Carried.Count, cash = game.Rackets.Money;
             if (room != null)
@@ -428,7 +428,7 @@ namespace Chicago
             var door = game.Targets.FirstOrDefault(t => t.Kind == Game.TargetKind.Door && t.InReach);
             if (door.Prompt != null) yield return Press();
             yield return Wait(1.2f);
-            Check("D: into Greenlawn Chapel", Here == Cemetery.ChapelId, $"{Here} (\"{door.Prompt}\")");
+            Check("D: into Greenlawn Chapel", Here == game.Rooms.PlaceOf(Cemetery.ChapelId)?.Plan.id, $"{Here} (\"{door.Prompt}\")");
             yield return Shot("u008_chapel");
         }
 

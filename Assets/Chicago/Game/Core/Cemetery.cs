@@ -36,6 +36,7 @@ namespace Chicago
         {
             var d = districts.FirstOrDefault(x => x.id == "terrace");
             if (d == null) return;
+            graves.Clear();
             var row = d.buildings.FirstOrDefault(b => Mathf.Approximately(b.rect.x, -1700f) && Mathf.Approximately(b.rect.y, Y0));
             if (row == null) return;   // not the plan this was laid out on
             Shorten(row);

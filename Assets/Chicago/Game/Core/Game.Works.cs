@@ -47,6 +47,7 @@ namespace Chicago
             for (int i = 0; i < data.props.Length; i++) if (data.props[i].kind == "props/hydrant") list.Add(i);
             hydrants = list.ToArray();
             streetWorks.Towed = (car, _) => TowedAway(car);
+            streetWorks.Taken = car => car != null && car == Player.Car;
             streetWorks.Mended = Mended;
             streetWorks.Did += (u, what) =>
             {
@@ -162,7 +163,7 @@ namespace Chicago
         /// <summary>The lamps are lit (a dark lamp is missed sooner).</summary>
         bool Dark => Clock.Hour >= 19f || Clock.Hour < 6.5f;
 
-        static bool Gone(Car c) => c == null || c.Root == null || !c.Active;
+        static bool Gone(Car c) => c == null || c.Destroyed || c.Root == null || !c.Active;
 
         /// <summary>Something fixed struck by a car: a hydrant goes over at a good knock, a lamp's glass at a harder one.</summary>
         void Bumped(Car c, Vector2 at, float impact)
@@ -217,13 +218,13 @@ namespace Chicago
         /// <summary>A car the tow truck has taken: off the street for good (a parked one is back where it lives in the morning).</summary>
         void TowedAway(Car c)
         {
-            if (c == null) return;
+            if (c == null || c == Player.Car) return;
             lastHad.Remove(c);
             int parked = Parked.IndexOf(c);
             if (parked >= 0 && parked < data.cars.Length)
             {
-                // to the pound: its owner has it back in the morning
-                if (Player.Car == c) return;
+                // to the pound: its owner has it back in the morning, solid again
+                StreetWorks.Solid(c, true);
                 c.Active = false;
                 parkedAway.Add(parked);
                 return;
@@ -262,6 +263,8 @@ namespace Chicago
             double now = NowAbs;
             Watch(now);
             foreach (var j in CityWorks.Advance(now)) ClosedByClock(j);
+            foreach (var j in CityWorks.Dropped) ClosedByClock(j);
+            CityWorks.Dropped.Clear();
             streetWorks.Attend();
             Rect seen = Map.Grow(Life.View, 160f);
             for (int i = towLater.Count - 1; i >= 0; i--) if (!seen.Contains(towLater[i].Pos)) { TowedAway(towLater[i]); towLater.RemoveAt(i); }

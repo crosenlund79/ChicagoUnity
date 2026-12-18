@@ -22,6 +22,7 @@ namespace Chicago
             public Vector2 Was;
             public Person Voice;
             public AudioSource Radio;
+            public string Station;
         }
 
         internal Joyride joyride;
@@ -91,7 +92,8 @@ namespace Chicago
             // somebody to speak for the four of them (not drawn: they are in the car's picture)
             j.Voice = new Person(worksParent, "joyriders", "characters/patron_man", Appearances.Pick("characters/patron_man", null, 1927), 1927) { Solid = false };
             j.Voice.Place(at, 0);
-            j.Radio = sounds.Placed("zone/radio_playing_" + (1 + joyRng.Next(4)));
+            j.Station = "zone/radio_playing_" + (1 + joyRng.Next(4));
+            j.Radio = sounds.Placed(j.Station);
             j.Radio.pitch = 1.04f;
             joyride = j;
         }
@@ -120,7 +122,7 @@ namespace Chicago
             // the end of the road they had in mind: on again while anybody can see them, gone when nobody can
             if (j.Route.Next >= j.End)
             {
-                if (!inSight || j.T > 240f) { EndJoyride(); return; }
+                if (!inSight) { EndJoyride(); return; }
                 var roads = Crews.Roads;
                 int a = roads.Nearest(car.Pos);
                 var path = new List<int> { a };
@@ -138,7 +140,7 @@ namespace Chicago
             {
                 j.Radio.transform.position = Map.ToUnity(car.Pos, 0);
                 j.Radio.maxDistance = 700f * Map.Unit;
-                sounds.Keep(j.Radio, j.Radio.clip != null ? "zone/" + j.Radio.clip.name : "zone/radio_playing_1", (car.Pos - Player.Pos).magnitude < 900f ? -7f : -80f, Bus.Effects);
+                sounds.Keep(j.Radio, j.Station, (car.Pos - Player.Pos).magnitude < 900f ? -7f : -80f, Bus.Effects);
             }
             if ((j.Laugh -= dt) <= 0)
             {

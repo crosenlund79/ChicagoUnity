@@ -124,7 +124,7 @@ namespace Chicago.Simulation
         {
             public string Place = "", Name = "", District = "";
             public int Night, Taken;
-            public bool Reported, Seen, Occupied;
+            public bool Reported, Seen, Occupied, Counted;
             public List<string> Searched = new();
         }
 
@@ -140,7 +140,7 @@ namespace Chicago.Simulation
         {
             if (!Homes.TryGetValue(place, out var b) || night - b.Night >= 7) Homes[place] = b = new Break { Place = place, Name = name, District = district, Night = night };
             b.Occupied |= occupied;
-            if (b.Night == night && b.Searched.Count == 0) Done++;
+            if (!b.Counted) { b.Counted = true; Done++; }   // once a break-in, however often it is noticed
             return b;
         }
 

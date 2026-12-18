@@ -84,6 +84,8 @@ namespace Chicago.Simulation
         public List<Job> Done = new();
         public List<Crew> Crews = new();
         public int Next = 1;
+        /// <summary>Jobs let go from a full queue since the game last looked (it puts their lamp or hydrant right).</summary>
+        [NonSerialized] public List<Job> Dropped = new();
         /// <summary>When the city last made trouble of its own, and how many times tonight.</summary>
         public double Last;
         public int Tonight;
@@ -119,7 +121,7 @@ namespace Chicago.Simulation
             {
                 // the city never keeps more than it can work through: the slightest of what nobody has started goes quietly
                 var drop = Jobs.Where(o => o.Stage is Reported or Queued && o.Severity == 1 && o != j).OrderBy(o => o.Found).FirstOrDefault();
-                if (drop != null) Close(drop, now, "seen to by somebody else");
+                if (drop != null) { Close(drop, now, "seen to by somebody else"); Dropped.Add(drop); }
             }
             return j;
         }
@@ -181,7 +183,7 @@ namespace Chicago.Simulation
         Crew Free(string service)
         {
             Crew best = null;
-            foreach (var c in Crews) if (c.Service == service && c.Stage == Idle && c.Job < 0) { best ??= c; }
+            foreach (var c in Crews) if (c.Service == service && c.Stage == Idle && c.Job < 0 && !c.Here) { best ??= c; }
             return best;
         }
 
@@ -232,7 +234,7 @@ namespace Chicago.Simulation
             var closed = new List<Job>();
             foreach (var j in Jobs.ToList())
                 if (now - j.Found > 360) { closed.Add(j); Close(j, now, "cleared by the day shift"); }
-            foreach (var c in Crews) if (c.Job < 0 && c.Stage == Back && now >= c.Due) { c.Stage = Idle; c.Put(c.Home()); }
+            foreach (var c in Crews) if (c.Job < 0 && c.Stage == Back && now >= c.Due && !c.Here) { c.Stage = Idle; c.Put(c.Home()); }
             Tonight = 0;
             return closed;
         }

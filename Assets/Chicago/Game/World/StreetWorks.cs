@@ -47,6 +47,8 @@ namespace Chicago
         public event Action<Unit, string> Did;
         /// <summary>A car has been towed off the street: the game lets go of it (it is destroyed after).</summary>
         public Action<Car, Works.Job> Towed = (_, _) => { };
+        /// <summary>The car Danny is in: never hooked, and let go if he gets into it on the hook.</summary>
+        public Func<Car, bool> Taken = _ => false;
         /// <summary>A lamp or a hydrant is mended (the job, now closed).</summary>
         public Action<Works.Job> Mended = _ => { };
         public Func<Works> Works = () => null;
@@ -456,6 +458,7 @@ namespace Chicago
             // a man of theirs shot or knocked down: they get out of there and leave it for another day
             if (u.Men.Exists(m => m.Down)) { Works().Recall(u.Crew, now); j.Stage = Simulation.Works.Queued; j.Crew = -1; j.Note = "the crew was attacked"; Finished(u); return; }
             Cars.TryGetValue(j.Id, out var car);
+            if (car == null && u.Load != null) car = u.Load;   // on the hook already: no longer the street's
             switch (u.Crew.Service)
             {
                 case Simulation.Works.Tow: TowWork(u, car, dt, now); break;
@@ -468,14 +471,23 @@ namespace Chicago
         {
             var man = u.Men[0];
             if (car == null || car.Root == null || !car.Active) { Works().Close(u.Job, now, "the car was gone"); Finished(u); return; }
+            if (Taken(car))
+            {
+                // Danny got in and drove it off: the job is over, and the hook lets go
+                if (u.Load == car) { u.Load = null; Solid(car, true); }
+                Cars.Remove(u.Job.Id);
+                Works().Close(u.Job, now, "driven off");
+                Finished(u);
+                return;
+            }
             switch (u.Step)
             {
                 case 0:   // down from the cab and round to the wreck
-                    if (Walk(man, u.Posts[0])) { u.Step = 1; u.Time = 0; man.AimPoint = car.Pos; man.Act("work", 5f); sounds.PlayAt("works/chain", car.Pos, -6f, 1f, 900f); }
+                    if (Walk(man, u.Posts[0]) || u.Time > 15f) { u.Step = 1; u.Time = 0; man.AimPoint = car.Pos; man.Act("work", 5f); sounds.PlayAt("works/chain", car.Pos, -6f, 1f, 900f); }
                     break;
                 case 1:   // the chain on
                     man.AimPoint = car.Pos;
-                    if (u.Time > 5f && Walk(man, u.Posts[1])) { u.Step = 2; u.Time = 0; Hitch(u, car, 0); man.Act("work", 6f); sounds.PlayAt("works/winch", u.Truck.Pos, -4f, 1f, 1000f); }
+                    if (u.Time > 5f && (Walk(man, u.Posts[1]) || u.Time > 15f)) { u.Step = 2; u.Time = 0; Hitch(u, car, 0); man.Act("work", 6f); sounds.PlayAt("works/winch", u.Truck.Pos, -4f, 1f, 1000f); }
                     break;
                 case 2:   // the winch: the wreck comes up behind the truck
                     man.AimPoint = car.Pos;
@@ -500,7 +512,14 @@ namespace Chicago
             Cars.Remove(u.Job.Id);
             if (life.Wrecks.Remove(car)) life.Extra.Add(car);   // still drawn, and still in the traffic's way, on the hook
             life.Flow.Changed = true;
-            foreach (var col in car.Root.GetComponents<Collider2D>()) col.enabled = false;
+            Solid(car, false);
+        }
+
+        /// <summary>A car's colliders off while it hangs on the hook, on again once it is let go or home.</summary>
+        public static void Solid(Car car, bool on)
+        {
+            if (car?.Root == null) return;
+            foreach (var col in car.Root.GetComponents<Collider2D>()) col.enabled = on;
         }
 
         /// <summary>Where a towed car is: drawn up from where it stood behind the truck, then trailing it like a cart.</summary>
@@ -576,7 +595,7 @@ namespace Chicago
             var j = u.Job;
             int at = 0;
             for (int k = 0; k < u.Men.Count; k++) if (Walk(u.Men[k], u.Posts[k])) { at++; u.Men[k].AimPoint = j.At(); }
-            if (u.Step == 0 && at == u.Men.Count) { u.Step = 1; u.Time = 0; foreach (var m in u.Men) m.Act("work", 40f); }
+            if (u.Step == 0 && (at == u.Men.Count || u.Time > 20f)) { u.Step = 1; u.Time = 0; foreach (var m in u.Men) m.Act("work", 40f); }
             if (u.Step != 1) return;
             if (j.Kind == "hydrant" && Flow.TryGetValue(j.Id, out float flow))
             {

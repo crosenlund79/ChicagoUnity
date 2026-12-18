@@ -169,6 +169,12 @@ namespace Chicago.Simulation
                 if (step.StartsWith("u8_settle_"))
                 {
                     string girl = step.Substring(10);
+                    if (h.SettledNight == night && h.SettledPaid > 0 && h.Settled != "")
+                    {
+                        // paid once tonight already: the book is changed, not the money taken twice
+                        h.Settled = girl;
+                        return Tell(who, $"She turns back a page in the small black book and changes a name. \"You have paid once tonight, Mr. Mercer. {Her(girl)} is downstairs.\"");
+                    }
                     if (r.Money < Bohemia.Price) return Tell(who, "\"Fifteen dollars, Mr. Mercer. Not fourteen. I don't give credit, I told you.\"");
                     r.Money -= Bohemia.Price;
                     h.Settled = girl;

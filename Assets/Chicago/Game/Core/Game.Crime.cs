@@ -298,7 +298,7 @@ namespace Chicago
                 case 2:   // the verdict
                     man.AimPoint = c.Pos;
                     if (i.T < 2.5f) break;
-                    var damage = c.Damage.Save();
+                    var damage = c.Damage.Save() ?? new float[4];   // an unmarked car has no record of damage
                     i.Wrong = c.Type.id == "police" ? "police" : c.Owner is "danny" or "lefty" ? "known" : ChopShop.Wrong(i.Order, c.Type.id, LookOf(c), damage, c.Damage.Stage);
                     if (i.Wrong == null) Accept(i, damage);
                     else Reject(i);

@@ -105,6 +105,7 @@ namespace Chicago
             list.Add(p);
             Places.Add(p);
             byId[plan.id] = p;
+            if (record != null && !string.IsNullOrEmpty(record.id)) byId.TryAdd(record.id, p);   // U008: by its record's id as well
         }
 
         // ------------------------------------------------------------------ which of them stand
