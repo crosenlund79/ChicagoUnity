@@ -98,6 +98,7 @@ namespace Chicago
                 if (mission != "") targets.Add(new Target { Kind = TargetKind.Mission, What = "mission", At = ring ?? me, InReach = true, Score = -.5f, Prompt = mission });
                 if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active) Add(TargetKind.Lefty, Lefty, Lefty.Body.Pos, (Lefty.Body.Pos - me).magnitude, 46f, 0, "Talk to Lefty Moran");
                 Hatches(me);
+                Graveside(me);   // U008
                 foreach (var o in Police.Officers)
                     if (!o.Down && !o.Brain.Hunting && o.Body.Active) Add(TargetKind.Officer, o, o.Body.Pos, (o.Body.Pos - me).magnitude, 46f, 0, Rooms.Say("Talk to ", o.Name));
             }

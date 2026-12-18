@@ -539,6 +539,7 @@ namespace Chicago
 
         bool Crime(CrimeAct a)
         {
+            if (a.Kind is "epitaph" or "mourner") return Graves(a);   // U008: Greenlawn
             if (busy != null) return true;
             switch (a.Kind)
             {

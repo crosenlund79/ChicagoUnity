@@ -89,6 +89,9 @@ namespace Chicago
             Set("rain", "ambience/rain", Bus.Street, Db(-8, weather.RainStrength * (indoors ? .45f : driving ? .7f : 1f)), streetCut, dt);
             Set("downpour", "ambience/downpour", Bus.Street, Db(-7, weather.Downpour * (indoors ? .35f : driving ? .7f : 1f)), streetCut, dt);
             Houses(bed, dt);
+            // U008: Greenlawn: wind in its trees, a bird late or early, the city further off than it is
+            float graves = Cemetery.Grounds.width > 0 ? Distance(Cemetery.Grounds, p) : float.MaxValue;
+            Set("cemetery", "ambience/cemetery", Bus.Street, Db(-12, Mathf.Clamp01(1f - graves / 380f) * (indoors ? .25f : driving ? .5f : 1f)), streetCut, dt);
             Zones(p, room, clock, weather, streetCut, dt);
             FarOff(p, inClub, act, nearRiver, alley, dt);
         }
@@ -105,6 +108,7 @@ namespace Chicago
             Set("station", "ambience/station", Bus.Street, bed == "platform" ? -15f : bed == "mezzanine" ? -18f : Silent, Open, dt);
             Set("outfall", "ambience/river", Bus.Street, bed == "outfall" ? -11f : Silent, 1400f, dt);
             Set("landing", "ambience/zone_apartment", Bus.Street, bed == "house" ? -21f : bed == "bohemia_up" ? -27f : Silent, 2600f, dt);
+            Set("chapel", "ambience/chapel", Bus.Street, bed == "chapel" ? -15f : Silent, Open, dt);   // U008
         }
 
         /// <summary>A house with a band: full inside, through its walls from the street.</summary>

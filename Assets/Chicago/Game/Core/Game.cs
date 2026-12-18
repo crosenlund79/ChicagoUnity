@@ -130,6 +130,7 @@ namespace Chicago
             MakeCity(actors);
             MakeWorks(actors);
             MakeCrime();
+            MakeCemetery();
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
@@ -250,6 +251,8 @@ namespace Chicago
             Life.Reset(minute, Weather.Rain);
             BeginWorks();
             BeginCrime();
+            BeginCemetery();
+            BeginJoyride();
             Guide.Restore(from?.Destination);
             Controls.Clear();
             Player.LockFire();
@@ -522,6 +525,8 @@ namespace Chicago
             TickCity(dt, playing);
             TickWorks(dt, playing);
             TickCrime(dt, playing);
+            TickCemetery(dt, playing);
+            TickJoyride(dt, playing);
             Meter.City.End();
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
@@ -596,6 +601,7 @@ namespace Chicago
             DrawCity();
             DrawWorks(dt);
             DrawCrime();
+            DrawCemetery();
             Crews.Draw(city, View, light);
             DrawLaw();
             Meter.Draw.End();

@@ -260,8 +260,10 @@ namespace Chicago
             // U002.5: wider streets and pavements, worked on the original layout before anything else reads it
             Storeys.Apply(districts);   // U006: the buildings with floors in them
             Refit.Apply(districts);
+            Cemetery.Apply(districts);   // U008: Greenlawn, at the Terrace's western edge
             Widening.Prepare(districts);
             Parallel.ForEach(districts, Widening.Apply);
+            Cemetery.Placed();
             return new City(districts);
         }
 
