@@ -1,3 +1,19 @@
+# U008: the city moves on
+
+Measured 18 December on the desktop with the U008 release build (`c448986`), 1600x900, the smoke run's `u008` part, the screen
+unlocked, nothing else heavy running.
+
+| Scene (3 s each) | FPS | median ms | 99% under, ms |
+|---|---|---|---|
+| Greenlawn Cemetery by day | 1520 | 0.59 | 1.35 |
+| Marlowe Avenue at night, rain (U007's measure) | 1276 | 0.75 | 1.26 |
+
+- The city's crews, the broken lamps and hydrants and the joyriders cost nothing measurable in the street: U007 measured the
+  same Marlowe Avenue scene at 0.74 ms median (on a locked screen).
+- 540 MB reserved at the end of the run (U007: 540 MB). The build is 285 MB (U007: 281 MB).
+- The first Unity run imported U008's new pictures and sounds as part of the build: 1.0 min. Later builds took 0.6 to 1.2 min;
+  the least free memory during a build was 0.8 GB of RAM and 17.9 GB of commit.
+
 # U007: beneath the streets
 
 Measured 18 December on the desktop with the U007 release build (`8175c65`), 1600x900, the smoke run's `u007` part. **The

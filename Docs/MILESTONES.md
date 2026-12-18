@@ -5,19 +5,16 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### U008 - The City Moves On
-- Status: In progress (approved 2026-12-18), branch `claude/chicago-unity-u008-city-moves-on`. Source complete and pushed,
-  reviewed for runtime faults (fixed before any Unity run), compiled outside Unity (Roslyn, all three assemblies clean);
-  printed atlas redrawn. The Unity build, the u008/u007/u006 smoke runs and the pre-release wait for the machine to be free
-  (Marvel Rivals running; under 3 GB of 16 GB free).
-- Scope: municipal incidents with a reported-to-resolved lifecycle; tow trucks, fire engines and repair crews (visible near
-  Danny, by the clock away from him); destructible hydrants and street lamps; the city's own trouble while Danny is away; cars
-  to order for two chop shops; carjacking with a driver who gets out and runs; break-ins, a pawnbroker and a fence; a criminal
-  reputation apart from heat; the Hotel Bohemia's relationships, consent and extortion; red arrows toward known police;
-  manholes on the map; Dorsey and Kessler Streets under the railway; joyriders; Greenlawn Cemetery and its chapel; saves.
-- Out of scope: a new name for the city; new paid voice recordings; ChicagoVisualLab changes.
-- Acceptance (owner tests): see the release notes of `u008`.
-- Build required: yes (Win64), GitHub pre-release `u008`, `Chicago1932-U008-Windows.zip`.
+### U008.5 - The Visual Overhaul
+- Status: In progress (approved 2026-12-18), branch `claude/chicago-unity-u0085-visual-overhaul` from the delivered U008.
+- Scope: ChicagoVisualLab's approved look in the whole game: characters as true 0° overhead pixel art (VisualLab character
+  mode 4), pixel furniture and props, hybrid cars (vehicle mode 8: painted body, pixel details) that turn smoothly, the
+  painted buildings and ground kept; the camera's framing of VisualLab's zoom 0.9; a look-ahead on the middle mouse button;
+  keyboard and mouse controls that can be remapped and are kept; car scale configurable (130-180 % of VisualLab's
+  baseline), today's size the default; a developer-only switch back to the old look.
+- Out of scope: renaming the city; new mechanics; changes to ChicagoVisualLab; changing collision or driving.
+- Acceptance (owner tests): see the release notes of `u0085`.
+- Build required: yes (Win64), GitHub pre-release `u0085`, `Chicago1932-U0085-Windows.zip`.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>
@@ -30,6 +27,21 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 -->
 
 ## History
+
+### U008 - The City Moves On
+- Status: Delivered (2026-12-18) as GitHub pre-release `u008`, branch `claude/chicago-unity-u008-city-moves-on`, not merged;
+  build `c448986`. Build passed. The first Unity run found the fire engine stuck behind the cars stopped behind a burning one,
+  the chop shop's man shut in by a car left at the door, and joyriders that gave up a night when one start had no way to
+  Danny; all fixed. Smoke on an unlocked screen: `u008` 60/60 on `c448986`; on `97c5d0e` (the same game, checks since
+  tightened) the default run 39 passed (2 sound checks skipped: muted), `u007` 49/49, `u006` 65/65.
+- Scope: municipal incidents with a reported-to-resolved lifecycle; tow trucks, fire engines and repair crews (visible near
+  Danny, by the clock away from him); destructible hydrants and street lamps; the city's own trouble while Danny is away; cars
+  to order for two chop shops; carjacking with a driver who gets out and runs; break-ins, a pawnbroker and a fence; a criminal
+  reputation apart from heat; the Hotel Bohemia's relationships, consent and extortion; red arrows toward known police;
+  manholes and dead ends on the map; Dorsey and Kessler Streets under the railway; joyriders; Greenlawn Cemetery and its chapel; saves.
+- Out of scope: a new name for the city; new paid voice recordings; ChicagoVisualLab changes.
+- Acceptance (owner tests): see the release notes of `u008`.
+- Build required: yes (Win64), GitHub pre-release `u008`, `Chicago1932-U008-Windows.zip`.
 
 ### U007 - Beneath the Streets
 - Status: Delivered (2026-12-18) as GitHub pre-release `u007`, branch `claude/chicago-unity-u007-beneath-the-streets`, not
@@ -68,3 +80,4 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 | U005 | Streets & Usability | Delivered | - | 2026-12-17 | branch `claude/chicago-unity-u005-streets-usability`, pre-release `u005` |
 | U006 | The Vertical City | Delivered | - | 2026-12-18 | branch `claude/chicago-unity-u006-vertical-city`, pre-release `u006` |
 | U007 | Beneath the Streets | Delivered | - | 2026-12-18 | branch `claude/chicago-unity-u007-beneath-the-streets`, pre-release `u007`; timed checks not run unlocked |
+| U008 | The City Moves On | Delivered | - | 2026-12-18 | branch `claude/chicago-unity-u008-city-moves-on`, pre-release `u008` |

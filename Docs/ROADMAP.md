@@ -17,7 +17,8 @@ the law. No new district; the city keeps its name (`CityIdentity.cs`).
     the crews drive there, work and leave: the tow truck hitches the car and takes it; the firemen put the fire out (the flames
     die down) before the tow; the repair crew stops a spraying hydrant (the pavement dries) or mends a lamp (it flickers back on).
     Out of sight the same work is done by the clock. A job is never done twice, never left half done, and the city's queue
-    does not grow.
+    does not grow. A fire engine held back by the cars stopped behind a burning one works from where it stands: its men run
+    the hoses out on foot. A car left hard against a chop shop's door is looked over from where the man can get to.
   - Traffic slows, waits and goes round; people stop to watch, or keep clear of a fire or a spraying hydrant.
   - A parked car towed goes to the pound and is home in the morning; a car of the street's is taken to Doyle's Garage, where
     it stands in a bay the next day.
@@ -54,6 +55,8 @@ the law. No new district; the city keeps its name (`CityIdentity.cs`).
   (`Tools/map/atlas.py`) shows Greenlawn with the burial ground's rows of small crosses and its chapel, and the two new
   bridges; its `layout.json` was brought up to date for these from the game's own rule for widening the streets (checked
   against every street and building of Riverside and the Terrace) until the game writes it again.
+- **Dead ends on the map** (`UI/CityMap.cs`): every street end that runs into no other street, no bridge and not off the
+  sheet has a red bar across it at every distance, with a line in the key.
 - **Two more ways under the railway:** Dorsey and Kessler Streets ran into the embankment in sight of their own continuations,
   Dearing and Astor Streets. Both go under it now, on plate-girder bridges like Wharf Street's (`Core/Viaducts.cs`). The streets
   that end at the river, the canal or the city's edge are real ends and stay.
