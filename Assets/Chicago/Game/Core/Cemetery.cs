@@ -164,7 +164,7 @@ namespace Chicago
             d.landmarks = d.landmarks.Append(new LandmarkData { pos = new Vector2(Cross + 150f, Avenue - 80f), label = Name }).ToArray();
         }
 
-        static GroundData Mesh(string tex, int z, List<Rect> rects)
+        internal static GroundData Mesh(string tex, int z, List<Rect> rects)
         {
             var v = new List<float>();
             var uv = new List<float>();

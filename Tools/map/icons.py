@@ -83,6 +83,17 @@ def paper(p, c):
 def phone(p, c): p.arc(0, 4, 26, 200, 340, 11, c); p.box(-31, -8, 15, 14, c, 4); p.box(16, -8, 15, 14, c, 4); p.poly([(-12, 4), (12, 4), (20, 28), (-20, 28)], c); p.dot(0, 16, 6, LAW + (255,))
 
 
+def lid(p, c):
+    """U008: a manhole cover, the cast iron's grid in it."""
+    p.arc(0, 0, 30, 0, 360, 7, c)
+    for k in (-13, 0, 13):
+        e = math.sqrt(26 ** 2 - k ** 2)
+        p.line([(k, -e), (k, e)], 4, c); p.line([(-e, k), (e, k)], 4, c)
+def kirk(p, c):
+    """U008: a small chapel with its cross, for Greenlawn."""
+    p.poly([(0, -10), (28, 10), (22, 10), (22, 32), (-22, 32), (-22, 10), (-28, 10)], c); p.box(-3.5, -38, 7, 30, c); p.box(-11, -31, 22, 6, c); p.box(-6, 16, 12, 16, (70, 84, 70, 255), 5)
+
+
 def flag():
     """The followed case: a red pennant whose foot stands on the place."""
     p = Pen()
@@ -137,12 +148,16 @@ ICONS = {
     "stairs_up": badge("square", HOME, stairs_up), "stairs_down": badge("square", HOME, stairs_down),
     "flag": flag(), "goal": goal(), "danny": danny(), "motor": motor(), "arrow": arrow(),
     "chosen": halo(59, (255, 196, 64, 255), False),
+    "manhole": badge("round", (66, 68, 72), lid), "chapel": badge("house", (70, 84, 70), kirk),
 }
 
 if __name__ == "__main__":
     os.makedirs(ART, exist_ok=True)
     out = []
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None   # U008: just these, the rest untouched
+    if only: sys.argv = [a for a in sys.argv if a != "--only" and a not in (",".join(only),)]
     for name, p in ICONS.items():
+        if only and name not in only: continue
         im = p.im.resize((N, N), Image.LANCZOS)
         out.append(im); im.save(os.path.join(ART, f"icon_{name}.png"), optimize=True)
     if len(sys.argv) > 1:

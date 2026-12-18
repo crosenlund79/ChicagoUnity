@@ -261,6 +261,7 @@ namespace Chicago
             Storeys.Apply(districts);   // U006: the buildings with floors in them
             Refit.Apply(districts);
             Cemetery.Apply(districts);   // U008: Greenlawn, at the Terrace's western edge
+            Viaducts.Apply(districts);   // U008: Dorsey and Kessler Streets go under the railway, as Wharf Street does
             Widening.Prepare(districts);
             Parallel.ForEach(districts, Widening.Apply);
             Cemetery.Placed();

@@ -13,6 +13,8 @@ namespace Chicago
         public int Building = -1;
         /// <summary>Listed in the atlas's index (the beat posts are only on the sheet).</summary>
         public bool Listed = true;
+        /// <summary>U008: shown only close in, smaller and unnamed till pointed at (the manholes that go somewhere).</summary>
+        public bool Close;
     }
 
     /// <summary>U005: every place the big map, the little map and the way-finder know, put together once from the city's own data.</summary>
@@ -52,6 +54,11 @@ namespace Chicago
             }
             all.Add(new MapPlace { Id = "dutch", Name = "Dutch's Night Lunch", Icon = "contact", Pos = Contacts.PlaceOf("dutch") });
             all.Add(new MapPlace { Id = "feeney", Name = "Feeney, the Bijou", Icon = "contact", Pos = Contacts.PlaceOf("feeney") });
+            // U008: Greenlawn, and the manholes a man can climb down (the others are only iron in the road)
+            if (Cemetery.Grounds.width > 0) all.Add(new MapPlace { Id = "greenlawn", Name = Cemetery.Name, Icon = "chapel", Pos = Cemetery.EastGate });
+            foreach (var n in Below.Networks)
+                foreach (var h in n.hatches)
+                    all.Add(new MapPlace { Id = h.id, Name = n.kind switch { "sewer" => "Manhole: the sewers", "freight" => "Manhole: the freight tunnel", _ => "Manhole: the subway works" }, Icon = "manhole", Pos = h.pos, Listed = false, Close = true });
             foreach (var d in city.Districts)
                 if (d.police_posts != null)
                     for (int i = 0; i < d.police_posts.Length; i++)

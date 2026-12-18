@@ -70,6 +70,7 @@ namespace Chicago
             foreach (int i in parkedAway) if (i < Parked.Count) Parked[i].Active = true;
             parkedAway.Clear();
             CityWorks.Staff(Depots());
+            GarageWork();
             // the lamps and hydrants still broken, as drawn
             var dark = new bool[city.Dark.Length];
             var gone = new bool[city.Gone.Length];
@@ -530,10 +531,41 @@ namespace Chicago
         }
 
         /// <summary>A new night: what has stood since yesterday is cleared by the day shift; the parked cars taken to the pound are home.</summary>
+        FurnitureData[] garageBase;
+
+        /// <summary>
+        /// U008: the cars the tow trucks brought in stand in Doyle's Garage the next day, in the bays either side of the door,
+        /// being seen to; a day and a half later they have gone back to whoever owns them. Only the street's own cars (a parked
+        /// car goes to the pound and comes home; a squad car goes to the police garage). Laid in the garage's plan, so they are
+        /// there the next time it is put together.
+        /// </summary>
+        void GarageWork()
+        {
+            var pl = Rooms.PlaceOf("riverside/34");
+            if (pl?.Plan?.furniture == null) return;
+            garageBase ??= pl.Plan.furniture;
+            var list = garageBase.ToList();
+            Vector2 corner = pl.Plan.building_rect.position;
+            var bays = new[] { new Vector2(303f, 164f), new Vector2(118f, 160f) };
+            int n = 0;
+            foreach (var j in CityWorks.Done.OrderByDescending(j => j.Closed))
+            {
+                if (n >= bays.Length) break;
+                if (j.Service != Works.Tow || j.Note is not ("towed away" or "") || string.IsNullOrEmpty(j.Vehicle) || j.Police || !(j.Owner is null or "" or "crew" or "joyride")) continue;
+                double age = NowAbs - j.Closed;
+                if (age < 60 || age > 2000 || !vehicles.TryGetValue(j.Vehicle, out var t) || t.paints == null || t.paints.Length == 0) continue;
+                string look = t.paints[j.Paint % t.paints.Length];
+                list.Add(new FurnitureData { kind = look, pos = corner + bays[n], rot = 0, box = Art.Size(look) * Widening.Cars * .9f, scale = Widening.Cars });
+                n++;
+            }
+            pl.Plan.furniture = list.ToArray();
+        }
+
         void NewNightWorks()
         {
             foreach (var j in CityWorks.Overnight(NowAbs)) ClosedByClock(j);
             CityWorks.Tonight = 0;
+            GarageWork();
             Rect seen = Map.Grow(Life.View, 200f);
             foreach (int i in parkedAway.ToList())
             {

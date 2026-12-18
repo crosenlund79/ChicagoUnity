@@ -225,6 +225,71 @@ namespace Chicago
             wayHandImage.color = new Color(1, 1, 1, .72f * wayShown);
         }
 
+        // ------------------------------------------------------------------ U008: where the police are that he knows of
+
+        readonly List<RectTransform> threatArrows = new();
+        readonly List<Image> threatImages = new();
+        readonly List<float> threatAlpha = new(), threatAngle = new(), threatSize = new();
+        readonly List<(float angle, int n, float near)> threatGroups = new();
+
+        /// <summary>
+        /// Small red arrows round Danny, further out than the way hand, toward the police he knows are after him and cannot
+        /// see: one for each way they lie (coppers within a few degrees of each other go under one arrow, a little larger),
+        /// fainter the further off, fading in and out. Whom he knows of is the game's business; the HUD only points.
+        /// </summary>
+        public void Threats(List<Vector2> at, Vector2 from, bool inCar, CityCamera camera, float dt)
+        {
+            threatGroups.Clear();
+            foreach (var p in at)
+            {
+                Vector2 d = p - from;
+                float a = Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg, near = d.magnitude;
+                int g = threatGroups.FindIndex(x => Mathf.Abs(Mathf.DeltaAngle(x.angle, a)) < 24f);
+                if (g < 0) threatGroups.Add((a, 1, near));
+                else threatGroups[g] = (threatGroups[g].angle, threatGroups[g].n + 1, Mathf.Min(threatGroups[g].near, near));
+            }
+            if (threatGroups.Count > 5) threatGroups.RemoveRange(5, threatGroups.Count - 5);
+            while (threatArrows.Count < 5)
+            {
+                var img = UiKit.Picture(play, MapPlaces.Icon("arrow"), Vector2.one * 22f);
+                img.raycastTarget = false;
+                var r = img.rectTransform;
+                r.anchorMin = r.anchorMax = Vector2.zero;
+                r.gameObject.SetActive(false);
+                threatArrows.Add(r); threatImages.Add(img); threatAlpha.Add(0); threatAngle.Add(0); threatSize.Add(22f);
+            }
+            // each group keeps the arrow that pointed its way last time, so none of them jumps
+            var used = new bool[threatArrows.Count];
+            var wanted = new float[threatArrows.Count];
+            foreach (var (angle, n, near) in threatGroups)
+            {
+                int best = -1;
+                float bestD = 40f;
+                for (int i = 0; i < threatArrows.Count; i++)
+                    if (!used[i] && threatAlpha[i] > .01f && Mathf.Abs(Mathf.DeltaAngle(threatAngle[i], angle)) < bestD) { best = i; bestD = Mathf.Abs(Mathf.DeltaAngle(threatAngle[i], angle)); }
+                if (best < 0) for (int i = 0; i < threatArrows.Count; i++) if (!used[i] && threatAlpha[i] <= .01f) { best = i; break; }
+                if (best < 0) continue;
+                used[best] = true;
+                threatAngle[best] = Mathf.MoveTowardsAngle(threatAlpha[best] > .01f ? threatAngle[best] : angle, angle, 360f * dt);
+                threatSize[best] = 20f + 4f * Mathf.Min(n - 1, 3);
+                wanted[best] = Mathf.Lerp(1f, .55f, Mathf.InverseLerp(500f, 1600f, near));
+            }
+            Vector2 centre = camera.Camera.WorldToScreenPoint(Map.ToUnity(from, 0)) / Canvas.scaleFactor;
+            for (int i = 0; i < threatArrows.Count; i++)
+            {
+                threatAlpha[i] = Mathf.MoveTowards(threatAlpha[i], wanted[i], dt * 3f);
+                Show(threatArrows[i], threatAlpha[i] > .01f);
+                if (threatAlpha[i] <= .01f) continue;
+                float rad = threatAngle[i] * Mathf.Deg2Rad;
+                threatArrows[i].anchoredPosition = centre + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * (inCar ? 152f : 102f);
+                threatArrows[i].localRotation = Quaternion.Euler(0, 0, threatAngle[i] - 90f);
+                threatArrows[i].sizeDelta = Vector2.one * threatSize[i];
+                threatImages[i].color = new Color(.92f, .16f, .12f, .88f * threatAlpha[i]);
+            }
+        }
+
+        public void NoThreats() { for (int i = 0; i < threatArrows.Count; i++) { threatAlpha[i] = 0; Show(threatArrows[i], false); } }
+
         /// <summary>U003: how the police stand (nothing, looking, after him, armed), and the objective Danny follows.</summary>
         public void Track(Vector2? at) => minimap.Track(at);
 

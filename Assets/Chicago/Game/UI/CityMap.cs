@@ -119,7 +119,7 @@ namespace Chicago
 
         Badge Add(MapPlace p, float size, bool job)
         {
-            var pin = UiKit.Picture(pins, MapPlaces.Icon(p.Icon), Vector2.one * size).rectTransform;
+            var pin = UiKit.Picture(pins, MapPlaces.Icon(p.Icon), Vector2.one * (p.Close ? size * .66f : size)).rectTransform;
             var name = UiKit.Label(names, p.Name, 14, InkBrown, UiKit.SerifBold, TextAnchor.MiddleCenter);
             Halo(name);
             name.rectTransform.sizeDelta = new Vector2(10, 10);
@@ -208,7 +208,7 @@ namespace Chicago
             }
         }
 
-        static int Order(string icon) => icon switch { "home" => 0, "bar" => 1, "doctor" => 2, "contact" => 4, "civic" => 5, "press" => 5, "union" => 5, "freight" => 5, _ => 3 };
+        static int Order(string icon) => icon switch { "home" => 0, "bar" => 1, "doctor" => 2, "contact" => 4, "civic" => 5, "press" => 5, "union" => 5, "freight" => 5, "chapel" => 5, _ => 3 };
 
         // ------------------------------------------------------------------ open, moved and shut
 
@@ -493,9 +493,9 @@ namespace Chicago
             foreach (var b in badges)
             {
                 Vector2 at = Pin(b.Place.Pos);
-                b.Seen = Seen(at);
+                b.Seen = Seen(at) && (!b.Place.Close || scale < 4.5f || b.Place.Id == chosen);
                 if (b.Pin.gameObject.activeSelf != b.Seen) b.Pin.gameObject.SetActive(b.Seen);
-                bool named = b.Seen && scale < 7.5f && b != hover && b.Place.Id != chosen;
+                bool named = b.Seen && scale < 7.5f && b != hover && b.Place.Id != chosen && !b.Place.Close;
                 if (b.Name.gameObject.activeSelf != named) b.Name.gameObject.SetActive(named);
                 if (!b.Seen) continue;
                 b.At = Inside(at + b.Aside, PlaceSize * .5f);

@@ -639,6 +639,8 @@ namespace Chicago
             Meter.Hud.Begin();
             if (Mode is Modes.Playing or Modes.Paused)
                 hud.Refresh(whole.At(Where), Player, Rackets, Clock, room != null ? room.Data.name : city.PlaceName(Player.Pos), prompt, Controls.Mouse, View, Guide, WayOut(room), FloorsHere(room), Rooms.Level, dt);
+            if (Mode is Modes.Playing or Modes.Paused) Threats(dt);   // U008
+            else hud.NoThreats();
             RefreshLaw();
             Cursor.visible = Mode != Modes.Playing || Talk.Going || !Player.OnFoot || GamingBusy;
 
