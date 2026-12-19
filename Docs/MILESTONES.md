@@ -19,6 +19,19 @@ None. The next one waits for the owner.
 
 ## History
 
+### U011 - The City Has a Price
+- Status: Delivered (2026-12-19) as GitHub pre-release `u011`, branch `claude/chicago-unity-u011-city-has-a-price` from the
+  delivered U010.5 (`cd2f19e`), not merged; build `9b03b1b`. Build passed. All smoke parts passed on that build, 674 checks: `u011` 76,
+  `u011doors1` to `4` 57, and the 541 of U010.5; `u008` ran three times. All without a display, the screen being locked. Frame rate in
+  a window not measured. EditMode tests not run: there are none.
+- **No human playtest of this build has taken place** (`Docs/PLAYTEST_U011.md`).
+- Scope (the owner's brief of 2026-12-19): twice the places (55 before, 112 now, `Docs/POI_U011.md`), people with hours and ties,
+  eight stories with consequences, a city that goes on by itself, the winter of 1932, a map that stays legible.
+- Decided here, for the owner to confirm or change: night 1 is Friday, December 2, 1932; "Mayor Dunleavy" is a former mayor; the
+  openings for Danny's mother, Kit Dolan, Eileen Rourke, Adele Winter, Corrigan and the Morrows are provisional, not canon.
+- Out of scope: paid audio generation, changes to other repositories, Unity or package upgrades, merging to `main`.
+- Build required: yes (Win64), GitHub pre-release `u011`, `Chicago1932-U011-Windows.zip`.
+
 ### U010.5 - Streets, Stories & Developer Tools
 - Status: Delivered (2026-12-19) as GitHub pre-release `u0105`, branch `claude/chicago-unity-u0105-streets-and-tools` from the
   delivered U010 (`bc3f6ef`), not merged; build `cb0248d`. Build passed. All smoke parts passed on that build, 541 checks: `u0105`

@@ -1,3 +1,11 @@
+# U011: not measured in a window
+
+The laptop's screen was locked, so no frame rate here can be compared with the tables of the releases before U010. Without a
+display (`-batchmode`, leaves out showing the picture) the `u009` part gave medians of 0.9 to 1.0 ms on the
+release build and 1.4 to 1.6 on the one before it (U010.5: 1.2 to 1.5; other parts ran beside it every time) and 533 MB reserved, the same as U010.5. The new rooms are ordinary
+rooms of the city's own kind, and the stories move once, at the end of a night.
+To do, screen unlocked: `-smoke <folder>` and `-smoke <folder> u009`.
+
 # U010.5: not measured in a window
 
 The laptop's screen was locked again, so there is no valid frame rate to compare with U009 or U010. Without a display
