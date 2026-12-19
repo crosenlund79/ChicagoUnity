@@ -43,6 +43,10 @@ namespace Chicago
         /// <summary>U008.5: the hybrid car's pixel-art details over the painted body (null with the old look).</summary>
         readonly CarDetails details;
         bool dirty, burst;
+        readonly CarRiders riders;
+        /// <summary>U010: whoever sits beside the driver (drawn, nothing more).</summary>
+        public Person Companion;
+        public int RidersSeen => riders.Count;
         readonly Dictionary<Person, float> passing = new();
         readonly Func<Collider2D, bool> ignorePassing;
         readonly List<Person> going = new();
@@ -99,7 +103,8 @@ namespace Chicago
             }
             else bodySprite = Art.MakeSprite(view, "Body", Art.Whole(body ?? type.paints[Paint]), body == null ? type.size : Art.Size(body), Z.Order(Z.Actor, 2));
             string overlay = CarDetails.For(type, body ?? type.paints[Paint]);
-            if (overlay != null) details = new CarDetails(view, overlay, Z.Order(Z.Actor, 3));
+            if (overlay != null) details = new CarDetails(view, overlay, Z.Order(Z.Actor, 4));
+            riders = new CarRiders(view, type, Mathf.Abs((int)(pos.x * 7f + pos.y * 13f)), Z.Order(Z.Actor, 3));
             Damage.Struck += (zone, heavy) => { dirty = true; burst = true; lastZone = zone; lastHeavy = heavy; Hurt?.Invoke(this, zone, heavy); };
             ignorePassing = c => passing.Count > 0 && ActorLink.OwnerOf(c) is Person p && passing.ContainsKey(p);
             Place(pos, heading);
@@ -302,6 +307,7 @@ namespace Chicago
             layered?.Steer(Model.WheelAngle);
             shadow.localPosition = Map.ToUnity(MapMath.Rotate(CityView.ShadowDirection * 6f, -a), 0);
             wheels[0].localRotation = wheels[1].localRotation = Map.Rotation(Model.WheelAngle);
+            riders.Draw(this, k);
             details?.Draw(a, k, Damage);
             light.Keep(p, Type.size * k, a);
             if (!lit || Damage.EngineDead) return;

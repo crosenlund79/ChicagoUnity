@@ -137,8 +137,12 @@ namespace Chicago.Simulation
             if (Patience <= 0) Ban = true;
         }
 
-        public void EndNight(List<Business> town, int night)
+        /// <summary>U010: Danny works for himself: nothing is owed at the end of a night, and nobody comes to collect it.</summary>
+        public void Quits() { Arrears = 0; Patience = Mathf.Max(Patience, 3); Ban = false; BanNights = 0; Settled = true; }
+
+        public void EndNight(List<Business> town, int night, bool his = true)
         {
+            if (!his) Quits();
             if (!Settled) { Arrears = Want(); Doubt(8); Pressure(); }
             Settled = false;
             SeenRye = 0;
@@ -329,7 +333,7 @@ namespace Chicago.Simulation
         public int Collect(string id, bool leaned)
         {
             var b = Get(id);
-            if (HasPaid(id) || b.Protection <= 0) return 0;
+            if (HasPaid(id) || b.Protection <= 0 || Mercer.Standing == "own") return 0;   // it was Rourke's to collect
             int amount = b.ProtectionDue(leaned);
             b.Cash -= amount;
             Money += amount;
@@ -422,7 +426,7 @@ namespace Chicago.Simulation
             Tonight.Clear();
             foreach (var b in Town) b.CloseDay();
             NightDone = 0;
-            Boss.EndNight(Town, Night);
+            Boss.EndNight(Town, Night, Mercer.Standing != "own");
             Job.EndNight(this);
             Smuggling.EndNight(this);
             House.EndNight();

@@ -18,7 +18,7 @@ namespace Chicago.Simulation
 
         static string Car(string type) => type switch
         {
-            "coupe" => "roadster", "taxi" => "cab", "bakery_van" => "panel van", "dump_truck" => "dump truck", "cabriolet" => "touring cabriolet", _ => type
+            "coupe" => "roadster", "taxi" => "cab", "bakery_van" => "panel van", "dump_truck" => "dump truck", "freight_truck" => "freight truck", "cabriolet" => "touring cabriolet", _ => type
         };
 
         /// <summary>A buyer's new order, from what is about: Kaz wants ordinary cars that run, Leon better ones, clean.</summary>

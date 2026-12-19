@@ -34,7 +34,7 @@ namespace Chicago
             viewsOnly = args.Contains("views");
             livingOnly = args.Contains("living");
             mute = args.Contains("-mute");   // U006: a run on a machine somebody is using stays quiet
-            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby" or "underworld" or "u004" or "u005" or "u005views" or "u005map" or "u006" or "u007" or "u008" or "u0085" or "u009");
+            part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby" or "underworld" or "u004" or "u005" or "u005views" or "u005map" or "u006" or "u007" or "u008" or "u0085" or "u009" or "u010");
             Directory.CreateDirectory(folder);
             new GameObject("Smoke").AddComponent<Smoke>();
         }
@@ -55,7 +55,7 @@ namespace Chicago
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot("title");
             SaveGame.Folder = Path.Combine(folder, "saves");
-            if (part != null) { yield return part == "u009" ? TheCityIsOurs() : part == "u0085" ? VisualOverhaul() : part == "u008" ? CityMovesOn() : part == "u007" ? BeneathTheStreets() : part == "u006" ? Floors() : part == "u005views" ? UsabilityViews() : part == "u005map" ? MapAndWay() : part == "u005" ? StreetsAndUse() : part == "u004" ? LivingCity() : part == "compare" ? Compare() : part == "underworld" ? Underworld() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
+            if (part != null) { yield return part == "u010" ? Reckoning() : part == "u009" ? TheCityIsOurs() : part == "u0085" ? VisualOverhaul() : part == "u008" ? CityMovesOn() : part == "u007" ? BeneathTheStreets() : part == "u006" ? Floors() : part == "u005views" ? UsabilityViews() : part == "u005map" ? MapAndWay() : part == "u005" ? StreetsAndUse() : part == "u004" ? LivingCity() : part == "compare" ? Compare() : part == "underworld" ? Underworld() : part == "damage" ? Damage() : part == "driveby" ? DriveBy() : part == "city" ? WholeCity() : part == "rooms" ? AllRooms() : part == "traffic" ? Crossings() : part == "crowd" ? ComeAndGo(50) : Sights(); Note("DONE"); Application.Quit(); yield break; }
             if (livingOnly) { yield return Living(); Note("DONE"); Application.Quit(); yield break; }
             if (!viewsOnly) yield return Devices();
             game.Scripted = true;

@@ -231,7 +231,7 @@ namespace Chicago.Simulation
 
         public static int Value(string type) => type switch
         {
-            "coupe" => 9000, "cabriolet" => 14000, "sedan" => 7000, "taxi" => 4500, "bakery_van" => 5500, "dump_truck" => 8000, _ => 5000
+            "coupe" => 9000, "cabriolet" => 14000, "sedan" => 7000, "taxi" => 4500, "bakery_van" => 5500, "dump_truck" or "freight_truck" => 8000, _ => 5000
         };
 
         /// <summary>What a car brings, by what it is and how it has been treated: a dent costs, a wreck is worth nothing to them.</summary>

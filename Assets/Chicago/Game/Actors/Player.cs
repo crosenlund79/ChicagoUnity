@@ -277,7 +277,7 @@ namespace Chicago
         {
             var c = Car;
             Car = null;
-            if (c != null) { c.Release(); c.Driven = c.StrikesPeople = false; c.Occupant = null; }
+            if (c != null) { c.Release(); c.Driven = c.StrikesPeople = false; c.Occupant = c.Companion = null; }
             Danny.Place(at, facing);
             Danny.Active = true;
             if (c != null) Left?.Invoke(c);

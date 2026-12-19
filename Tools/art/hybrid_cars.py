@@ -44,6 +44,7 @@ PAINTS = {
     "cabriolet": "cabriolet", "cabriolet_b": "cabriolet",
     "bakery_van": "van", "van_plain": "van",
     "dump_truck": "dump_truck", "tow_truck": "tow_truck", "tow_truck_b": "tow_truck", "works_truck": "works_truck",
+    "freight_truck": "freight_truck", "freight_truck_b": "freight_truck",
     "school_bus": "school_bus", "fire_engine": "fire_engine", "ambulance": "ambulance",
 }
 
@@ -426,6 +427,20 @@ def dump_truck(p):
         p.slab(-29.5, 19.6 * s, 17, 3.6, 3, "1e1e22", r=1.2)
         p.slab(-54.5, 12.5 * s, 1.3, 2.2, 13.5, CHROME, r=.5, detail=True, metal=.8, power=1.5)
         p.spot(-52.8, 17.2 * s, 1.3, 13.5, LAMP, power=1.5, light=.8)
+
+
+@overlay(112, 44)
+def freight_truck(p):
+    """The harbor's freight trucks (cars/freight_truck, _b: another cab, another canvas): the Brennan front end where the
+    dump truck has it, the canvas' hoops, the crates at the tail, tail lamps."""
+    brennan(p, 8.8, "5a2622")
+    p.slab(-22.5, 0, 65, 34.8, 12, "8a6a44", r=.8)
+    p.slab(-16, 0, 47, 32.8, 17, "7e7e62", r=2.4, dome=3, bevel=5)
+    for s in (-1, 1):
+        p.slab(-30, 19.6 * s, 18, 3.6, 3, "1e1e22", r=1.2)
+        for x in (-53, -40, -27, -14, -1, 8):
+            p.slab(x, 17.1 * s, 1.5, 1.8, 18, "5a4028", r=.2, detail=True, power=1.3)
+        p.spot(-54.6, 15.2 * s, 1.3, 13.5, LAMP, power=1.5, light=.8)
 
 
 @overlay(140, 42)

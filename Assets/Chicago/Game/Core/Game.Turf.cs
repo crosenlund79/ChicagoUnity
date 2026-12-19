@@ -50,7 +50,7 @@ namespace Chicago
             {
                 string way = leanWay; leanWay = "";
                 var men = hands.Where(h => h.Kind == "post" && h.Berth == (facing?.Berth ?? "northdock") && !h.Body.Down).ToList();
-                if (way == "leave") foreach (var h in men) h.Leaving = true;
+                if (way == "leave") { foreach (var h in men) h.Leaving = true; postGone.Add((men.Count > 0 ? men[0].Berth : facing?.Berth) + Rackets.Night); }   // and they stay away tonight
                 else if (men.Count > 0)
                 {
                     var man = facing != null && men.Contains(facing) ? facing : men[0];
@@ -166,9 +166,10 @@ namespace Chicago
         {
             var duty = Rackets.Mercer.Duties.Find(d => d.Kind == "help" && d.Outcome == "");
             var h = Beside;
+            if (Player.Car != null) Player.Car.Companion = null;
             if (duty == null || !playing) { if (h != null && (duty == null || Mode == Modes.Title)) { Gone(h); hands.Remove(h); } return; }
             var a = Rackets.Mercer.Of(duty.Who);
-            bool riding = Player.Car != null;
+            bool riding = Player.Car != null || Subway.Riding != null;   // on a train he is further down the car
             string room = Rooms.Current?.Data.id ?? "";
             if (h == null)
             {
@@ -179,7 +180,7 @@ namespace Chicago
             var p = h.Body;
             if (p.Down) { if (duty.Outcome == "") { duty.Outcome = "hurt"; a.State = "hurt"; a.Back = Rackets.Night + 2; hud.Notice($"{a.Name} is down. Somebody will get them to a doctor."); h.Kind = "post"; h.Name = "down/" + a.Id; } return; }
             // he gets in and out with Danny, and through doors behind him
-            if (riding) { p.Active = false; h.Berth = "car"; return; }
+            if (riding) { p.Active = false; h.Berth = "car"; if (Player.Car != null) Player.Car.Companion = p; return; }
             p.Active = true;
             if (h.Berth != room) { h.Berth = room; p.Place(Player.Pos - MapMath.FromAngle(Player.Danny.Facing) * 20, Player.Danny.Facing); }
             p.Tick(dt);
@@ -303,6 +304,8 @@ namespace Chicago
 
         internal List<string> HandNames => hands.Where(h => h.Body.Active && !h.Leaving).Select(h => h.Name).ToList();
         internal Vector2? TruckAt => freight.Count > 0 ? freight[0].Truck.Pos : null;
+        internal string TruckType => freight.Count > 0 ? freight[0].Truck.Type.id : "";
+        internal YardTrain Train => yardTrain;
         internal bool TruckLoading => freight.Any(f => f.Phase == "load");
         internal Vector2? HelperAt => Beside is { Body: { Active: true } } h ? h.Body.Pos : null;
         internal List<string> CaseTitles => Cases().Select(c => c.Title).ToList();

@@ -391,12 +391,14 @@ namespace Chicago.Simulation
 
         // --- Danny's hands ------------------------------------------------------------------------------------------------
         public const int MostCrates = 24;
+        /// <summary>Those lying about the city; what is put away at a place of his is not counted.</summary>
+        int Out() => Crates.Count(c => c.State != "stored");
         public Crate Carried() => Crates.Find(c => c.State == "carried");
         public IEnumerable<Crate> In(string car) => Crates.Where(c => c.State == "car" && c.Car == car);
 
         public Crate Take(Lot l, string from, int night)
         {
-            if (Carried() != null || Crates.Count >= MostCrates) return null;
+            if (Carried() != null || Out() >= MostCrates) return null;
             if (from == "dock" && l.OnDock > 0) l.OnDock--;
             else if (from == "store" && l.InStore > 0) l.InStore--;
             else if (from == "truck" && l.Moving > 0)
@@ -418,7 +420,7 @@ namespace Chicago.Simulation
             var got = new List<Crate>();
             var l = Lots.Find(o => o.Id == p.Lot);
             if (l == null) { Trips.Remove(p); return got; }
-            while (p.Units > 0 && l.Moving > 0 && got.Count < most && Crates.Count < MostCrates)
+            while (p.Units > 0 && l.Moving > 0 && got.Count < most && Out() < MostCrates)
             {
                 p.Units--; l.Moving--; l.Taken++; Stolen++;
                 var c = new Crate { Id = NextCrate++, Lot = l.Id, Name = l.Name, Kind = l.Kind, Value = l.Value, Owner = l.Owner, Valuable = l.Valuable, Illicit = l.Illicit, Night = night, State = "car", Car = car };

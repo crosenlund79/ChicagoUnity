@@ -18,6 +18,7 @@ namespace Chicago
 
         DynamicQuads shipQuads, coasterQuads, tugQuads, lighterQuads, netQuads, stackQuads, tarpQuads, looseCrates, cageQuads;
         BoxCollider2D cageBox;
+        YardTrain yardTrain;
         readonly Dictionary<string, BoxCollider2D[]> slotBoxes = new();
         Transform harborRoot;
         float harborDue, harborTalk = 5f, harborNoise = 3f, trespass, trespassSaid = -99f, watchSeen = -99f;
@@ -60,6 +61,7 @@ namespace Chicago
             stackQuads = Q("Freight on the dock", "props/cargo_stack", Z.Order(Z.Prop, 4)); tarpQuads = Q("Freight under canvas", "props/cargo_tarp", Z.Order(Z.Prop, 4));
             looseCrates = Q("Crates set down", "props/crate", Z.Order(Z.Actor, -4)); cageQuads = Q("The cage", "interiors/cage_door", Z.Order(Z.Actor, -3));
             foreach (var (berth, list) in HarborMap.Slots) slotBoxes[berth] = list.Select(p => { var b = CityView.Box(harborRoot, p, new Vector2(54, 38)); b.enabled = false; return b; }).ToArray();
+            yardTrain = new YardTrain(harborRoot, sounds);
             cageBox = CityView.Box(harborRoot, CageAt, new Vector2(46, 8)); cageBox.enabled = false;
             gunfire.Shot += (at, _) => { if (Rackets != null && Rackets.Harbor.Started && at.x > 3700 && at.y is > 3500 and < 6900) Docks.Disturb(NowAbs, 24, "shooting"); };
             Conversations.Absent = who => Rackets?.Mercer.Of(who) is { } a && (a.State is "hurt" or "jailed" or "gone" || Rackets.Mercer.DutyOf(who) != null);
@@ -87,6 +89,7 @@ namespace Chicago
                 if (c.Car.StartsWith("parked:") && int.TryParse(c.Car[7..], out int i) && i < Parked.Count && Parked[i].Active) crateCar[c.Id] = Parked[i];
                 else { c.State = "ground"; c.Room = ""; c.Car = ""; }
             }
+            yardTrain.Settle(Clock.Hour);
             carriedShown = Docks.Carried() != null;
             if (carriedShown) Player.Danny.Carry(true);
             HarborHours();
@@ -115,6 +118,7 @@ namespace Chicago
             Docks.Advance(NowAbs);
             if (Rackets.Mercer.Advance(Rackets, NowAbs) is { } news) Tell(news);
             HarborHours();
+            yardTrain.Settle(Clock.Hour);
         }
 
         void NewNightHarbor() { if (HarborMap.On && Rackets.Orgs.Events.LastOrDefault(e => e.Night >= Rackets.Night - 1 && e.Public && !e.Told) is { } e) { e.Told = true; hud.Notice(e.Text + "."); } }
@@ -155,6 +159,7 @@ namespace Chicago
             bool near = playing && Player.Pos.x > 200 && Player.Pos.y is > 3400 and < 7100;
             Gangs(dt, near);
             TickFreight(dt, playing && outside);
+            if (playing) yardTrain.Tick(dt, Clock.Hour, View.View, Player.Pos, outside);
             Guards(dt, playing);
             TickTurf(dt, playing);
             // his arms
@@ -397,7 +402,7 @@ namespace Chicago
                 var at = roads.Nodes[best] + way * 60f + RoadGraph.Right(way) * roads.LaneOf(best, path[1]);
                 if (Life.Cars().Concat(Parked).Any(c => c.Active && (c.Pos - at).magnitude < 280)) continue;   // another stands there: in a moment
                 trip.Seen = true;
-                var truck = new Car(harborRoot, vehicles["dump_truck"], trip.Id % 3, at, MapMath.Angle(way), "freight") { Driven = true };
+                var truck = new Car(harborRoot, vehicles["freight_truck"], trip.Store == Harbor.Union ? 0 : 1, at, MapMath.Angle(way), "freight") { Driven = true };
                 truck.Model.Velocity = way * 80f;
                 Life.Flow.Made(truck); Life.Extra.Add(truck); Life.Flow.Changed = true;
                 var points = new List<Vector2>(roads.Lanes(at, path)) { kerb };
@@ -455,11 +460,12 @@ namespace Chicago
         {
             if (f.Trip.Guard != "" && !f.Trip.Guard.StartsWith("down"))
             {
+                if (hands.Find(h => h.Name == "guard/" + f.Trip.Id) is { } old) { Gone(old); hands.Remove(old); }   // the same man again, not another
                 var side = f.Truck.Pos + MapMath.FromAngle(f.Truck.Heading + Mathf.PI / 2) * 52;
                 var man = Put("post", "guard/" + f.Trip.Id, f.Trip.Guard == "solberg" ? "characters/gangster" : "characters/worker", 930 + f.Trip.Id, side, 0);
                 hud.Say(man.Body, f.Trip.Guard == "solberg" ? "Wrong truck." : "Get away from the truck!");
                 f.Phase = "load"; f.T = -30;
-                Fight(man.Body, "The guard", won => { if (!won) return; f.Trip.Guard = "down"; man.Body.Knocked = 6f; Hijack(f); });
+                Fight(man.Body, "The guard", won => { if (!won) return; f.Trip.Guard = "down"; man.Body.Knocked = 6f; man.Leaving = true; Hijack(f); });
                 return;
             }
             var car = f.Truck;
@@ -507,7 +513,7 @@ namespace Chicago
             if (worth > 4000) Docks.GuardedUntil = Mathf.Max(Docks.GuardedUntil, Rackets.Night + 2);
         }
 
-        static int Capacity(Car c) => c.Type.id switch { "dump_truck" or "tow_truck" or "truck" => 8, "coupe" or "roadster" => 2, _ => 4 };
+        static int Capacity(Car c) => c.Type.id switch { "freight_truck" or "dump_truck" or "tow_truck" => 8, "coupe" or "roadster" => 2, _ => 4 };
         int Held(Car c) => Docks.Crates.Count(k => k.State == "car" && crateCar.TryGetValue(k.Id, out var o) && o == c);
         void Stow(Harbor.Crate c, Car car) { c.State = "car"; c.Room = ""; c.Car = "car"; crateCar[c.Id] = car; sounds.PlayAt("places/crate_down", car.Pos, -6f); }
 
@@ -693,6 +699,7 @@ namespace Chicago
                     for (int i = 0; i < list.Length; i++)
                         if (slotBoxes[berth][i].enabled) (i % 2 == 0 ? stackQuads : tarpQuads).Add(list[i], Art.Drawn(i % 2 == 0 ? "props/cargo_stack" : "props/cargo_tarp", i % 2 == 0 ? new Vector2(60, 44) : new Vector2(66, 48)), i * .05f, Color.white);
             }
+            if (street) yardTrain.Draw(view, light, sky.Lamps);
             string here = Rooms.Current?.Data.id ?? "";
             foreach (var c in Docks.Crates) if (c.State is "ground" && c.Room == here) looseCrates.Add(new Vector2(c.X, c.Y), Art.Drawn("props/crate", new Vector2(24, 24)), c.Id * .4f, Color.white);
             if (cageBox.enabled) cageQuads.Add(CageAt, Art.Drawn("interiors/cage_door", new Vector2(46, 10)), 0, Color.white);

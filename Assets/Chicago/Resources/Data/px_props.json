@@ -146,6 +146,7 @@
   "props/trash_can": [18, 18],
   "props/tug": [65, 173],
   "props/works_ladder": [33, 10],
-  "props/wreath": [13, 13]
+  "props/wreath": [13, 13],
+  "props/yard_engine": [227, 43]
  }
 }

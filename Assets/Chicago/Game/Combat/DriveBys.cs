@@ -293,6 +293,7 @@ namespace Chicago
             c.Gunner.Gun.Draw();
             c.Car.Driven = true;
             c.Car.Occupant = c.Driver;
+            c.Car.Companion = c.Gunner;
             c.Car.Model.Velocity = d0 * 90f;
             Crews.Add(c);
             life.Extra.Add(c.Car);
@@ -517,7 +518,7 @@ namespace Chicago
             c.State = States.OnFoot;
             c.Car.Release();
             c.Car.Driven = false;
-            c.Car.Occupant = null;
+            c.Car.Occupant = c.Car.Companion = null;
             Vector2 side = MapMath.Rotate(new Vector2(0, c.Car.Type.size.y * .5f + 16f), c.Car.Heading);
             foreach (var (p, s) in new[] { (c.Driver, -1f), (c.Gunner, 1f) })
             {

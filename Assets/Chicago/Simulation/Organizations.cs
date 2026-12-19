@@ -49,7 +49,7 @@ namespace Chicago.Simulation
             public string Manager = "", Guard = "";
             /// <summary>Protection: who collects, how much a night, since when, and whether they refused the last time.</summary>
             public string Pays = "";
-            public int Rate, Since = -1, Refused = -99;
+            public int Rate, Since = -1, Refused = -99, Helped = -99;
             public bool Open(int night) => night > Shut;
             public bool Illicit;
         }

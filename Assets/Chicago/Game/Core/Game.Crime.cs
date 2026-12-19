@@ -62,7 +62,7 @@ namespace Chicago
         static readonly Dictionary<string, string> Looks = new()
         {
             ["cars/sedan"] = "a green sedan", ["cars/sedan_b"] = "a maroon sedan", ["cars/sedan_black"] = "a black sedan", ["cars/coupe"] = "a cream roadster", ["cars/coupe_b"] = "a green roadster",
-            ["cars/taxi"] = "a yellow cab", ["cars/bakery_van"] = "Kowalski's bakery van", ["cars/van_plain"] = "a brown panel van", ["cars/dump_truck"] = "one of Brennan's dump trucks",
+            ["cars/taxi"] = "a yellow cab", ["cars/bakery_van"] = "Kowalski's bakery van", ["cars/van_plain"] = "a brown panel van", ["cars/dump_truck"] = "one of Brennan's dump trucks", ["cars/freight_truck"] = "one of Union Transit's trucks", ["cars/freight_truck_b"] = "a blue freight truck",
             ["cars/cabriolet"] = "a cream touring cabriolet", ["cars/cabriolet_b"] = "a green touring cabriolet"
         };
 
@@ -418,7 +418,7 @@ namespace Chicago
             Vector2 sideOut = Clear(Door(left)) ? left : Clear(Door(-left)) ? -left : -f;
             Vector2 at = sideOut == -f ? car.Pos - f * (car.Type.size.x * .5f + 12f) : Door(sideOut);
             string type = car.Type.id;
-            string look = type is "bakery_van" or "dump_truck" ? "characters/worker" : (crimeRng.Next(4) == 0 ? "characters/lady" : "characters/patron_man");
+            string look = type is "bakery_van" or "dump_truck" or "freight_truck" ? "characters/worker" : (crimeRng.Next(4) == 0 ? "characters/lady" : "characters/patron_man");
             int seed = 9500 + crimeRng.Next(1000);
             var who = new Person(worksParent, "jacked", look, Appearances.Pick(look, null, seed), seed) { Active = false, OnPavement = false };
             who.Place(car.Pos, MapMath.Angle(sideOut));
@@ -426,6 +426,7 @@ namespace Chicago
             {
                 "taxi" => "Hey! That's my cab! Police!",
                 "bakery_van" => "The bread! You can't take the bread! Police!",
+                "freight_truck" => "The load! They'll dock me for the load! Police!",
                 "dump_truck" => "Brennan'll kill me! Police! Somebody!",
                 _ => crimeRng.Next(2) == 0 ? "Help! He took my car! Police!" : "Thief! Stop him, somebody!"
             };

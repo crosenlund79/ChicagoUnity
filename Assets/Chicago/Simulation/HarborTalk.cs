@@ -60,6 +60,10 @@ namespace Chicago.Simulation
                     if (back.Count == 0) return Tell(who, "\"Bringing what back?\"");
                     int value = back.Sum(c => c.Value), reward = Mathf.RoundToInt(value * .12f / 5) * 5;
                     foreach (var c in back) Docks.Return(c);
+                    // honesty is paid for once a night: nobody makes a living carrying crates out and in again
+                    bool again = Mine.Returned == r.Night && !(Mine.Job("stray") is { Step: > 0, Done: false } lost && back.Any(c => c.Name == lost.Way));
+                    if (again) return Tell(who, "The count goes back in the book. \"That's twice in one night. I'm starting to wonder who's taking them out.\"").Do("cargo");
+                    Mine.Returned = r.Night;
                     r.Money += reward; r.Name.Did("kindness", true, r.Night);
                     if (Mine.Job("stray") is { Step: > 0, Done: false } stray && back.Any(c => c.Name == stray.Way)) { stray.Count += back.Count; if (stray.Count >= 2) { stray.Outcome = "returned"; r.Money += 1200; reward += 1200; Mine.Gain(3); Orgs.Business("union_transit").Warmth += .6f; } }
                     Orgs.Tell("Somebody brought freight back to the sheds. Nobody can remember that happening", r.Night, true);
@@ -127,6 +131,8 @@ namespace Chicago.Simulation
                     if (f.Manager == "") Insert(p, C("u9_b_m_" + a.Id, $"{a.Name} will run it from now on."));
                     if (f.Guard == "" && a.Skill != "books") Insert(p, C("u9_b_g_" + a.Id, $"{a.Name} will keep an eye on the door."));
                 }
+                int kept = Put(f).Count();
+                if (kept > 0) Insert(p, C("u9_b_fetch", kept == 1 ? "I want the crate that was put away here." : $"I want the {kept} crates that were put away here."));
                 if (f.Manager != "" || f.Guard != "") Insert(p, C("u9_b_free", "I need my people elsewhere."));
                 return p;
             }
@@ -139,6 +145,9 @@ namespace Chicago.Simulation
             if (f.Price > 0) Insert(q, C("u9_b_buy", $"What would it take to buy in? (about {D(Price(f))})"));
             return q;
         }
+
+        /// <summary>Crates an associate put away at a place of Danny's (those from before U010 carry no place: any of his has them).</summary>
+        IEnumerable<Harbor.Crate> Put(Organizations.Front f) => Docks.Crates.Where(c => c.State == "stored" && (c.Car == f.Id || Orgs.Business(c.Car)?.Boss != Me));
 
         static int Mend(Organizations.Front f) => Mathf.RoundToInt((1 - f.Condition) * 2500 / 50) * 50;
         int Price(Organizations.Front f) => Mathf.RoundToInt(f.Price * Mathf.Clamp(1.1f - f.Warmth * .25f - (1 - f.Condition) * .4f - r.Name.Respect * .01f, .55f, 1.2f) / 100) * 100;
@@ -155,6 +164,12 @@ namespace Chicago.Simulation
             if (f.Boss == Me)
             {
                 if (what == "mend") { int c = Mend(f); if (r.Money < c) return Tell(who, "\"With what? You're short, and so am I.\""); r.Money -= c; Mine.Spent += c; f.Condition = 1; f.Shut = Mathf.Min(f.Shut, r.Night); f.Warmth += .1f; return Tell(who, "\"I'll have the glazier here by noon. Thanks, Dimes.\""); }
+                if (what == "fetch")
+                {
+                    int i = 0;
+                    foreach (var c in Put(f).ToList()) { c.State = "ground"; c.Room = ""; c.Car = ""; c.X = f.X - 30 + i % 4 * 28; c.Y = f.Y + i / 4 * 26; i++; }
+                    return i == 0 ? Biz(who) : Tell(who, "\"Out on the pavement by the door. I never saw them, and I'd like them gone.\"").Do("cargo");
+                }
                 if (what == "free") { foreach (var d in new[] { f.Manager, f.Guard }.Where(a => a != "").Select(a => Mine.DutyOf(a)).ToList()) Mine.Recall(d, r); return Tell(who, "\"I'll manage. I did before.\""); }
                 if (what.Length > 2 && what[1] == '_' && Mine.Of(what[2..]) is { } a)
                 {
@@ -168,12 +183,12 @@ namespace Chicago.Simulation
             switch (what)
             {
                 case "help":
-                    Orgs.Learn(Orgs.Area(f.Zone), 1, r.Night); f.Warmth = Mathf.Min(1, f.Warmth + .1f);
+                    Orgs.Learn(Orgs.Area(f.Zone), 1, r.Night); if (f.Helped != r.Night) { f.Helped = r.Night; f.Warmth = Mathf.Min(1, f.Warmth + .1f); }
                     var z = Orgs.Area(f.Zone);
                     return Tell(who, z.Rival != "" ? $"\"{Orgs.NameOf(z.Rival)}'s boys. They come in, they don't buy anything, they look at the ceiling. {(z.Holder != "" ? $"And {Orgs.NameOf(z.Holder)} says it's being seen to" : "And there's nobody to tell")}.\""
                         : "\"No more than anybody. It's decent of you to ask.\" You get the feeling it was remembered.", C("u9_biz", "About the place."));
                 case "less": f.Rate = Mathf.Max(50, f.Rate / 2 / 10 * 10); f.Resent = Mathf.Max(0, f.Resent - .4f); f.Warmth = Mathf.Min(1, f.Warmth + .2f); r.Name.Did("kindness", true, r.Night); return Tell(who, $"\"{D(f.Rate)}?\" It takes a moment. \"That's the first time anybody's ever done that.\"");
-                case "stop": Orgs.Protect(f, "", 0, r.Night); f.Warmth = Mathf.Min(1, f.Warmth + .4f); r.Name.Did("kindness", true, r.Night); return Tell(who, "\"You're a strange sort of racketeer, Mr. Mercer.\"");
+                case "stop": Orgs.Protect(f, "", 0, r.Night); f.Refused = r.Night; f.Warmth = Mathf.Min(1, f.Warmth + .4f); r.Name.Did("kindness", true, r.Night); return Tell(who, "\"You're a strange sort of racketeer, Mr. Mercer.\"");
                 case "ask": case "lean":
                 {
                     bool lean = what == "lean";
@@ -623,6 +638,7 @@ namespace Chicago.Simulation
                     foreach (var q in Mine.Reports.Where(q => q.Who == who)) q.Read = true;
                     if (Mine.Purse > 0) Insert(p, C("u9_purse", $"What have we got? ({D(Mine.Purse)})"));
                     if (duty == null) Insert(p, C("u9_work", "I've something for you to do.")); else Insert(p, C("u9_call", duty.Standing ? "Leave that. I need you." : "How's it going?"));
+                    if (who == "u_jo" && Mine.Leads.Any(l => l.Open(r.Night) && l.Kind == "truck")) Insert(p, C("u_trucks", "Anything interesting going out tonight?"));
                     if (a.Owed > 0) Insert(p, C("u9_pay", $"Here's what you're owed. ({D(a.Owed)})"));
                     Insert(p, C("u_about", "Sit down a minute. How are things?"));
                     Insert(p, C("u9_letgo", "We're done, you and me."));
@@ -648,7 +664,8 @@ namespace Chicago.Simulation
                     }
                 case "u9_purse": { int c = Mine.Collect(r); return Tell(who, $"{D(c)}, with a list of where it came from. The list goes into the stove.", C("hello", "Good.")); }
                 case "u9_pay": { int c = Mine.PayUp(a, r); return Tell(who, c == 0 ? "\"That's an empty hand, boss.\"" : $"\"{D(c)}. {(a.Owed > 0 ? $"And {D(a.Owed)} to come" : "We're square")}.\"", C("hello", "Good.")); }
-                case "u9_letgo": Mine.LetGo(a, r.Night); foreach (var f in Orgs.Fronts) { if (f.Manager == who) f.Manager = ""; if (f.Guard == who) f.Guard = ""; } return Tell(who, "\"Just like that.\" The hat goes back on. \"You know where I am.\"");
+                case "u9_letgo": return Tell(who, "\"You mean that?\"", C("hello", "No. Forget I said it."), C("u9_letgo_sure", "I mean it. Find something else."));
+                case "u9_letgo_sure": Mine.LetGo(a, r); return Tell(who, "\"Just like that.\" The hat goes back on. \"You know where I am.\"");
                 case "u9_call":
                     if (duty == null) return Hand(who, "hello", x);
                     if (!duty.Standing) return Tell(who, $"\"{DutyWords(duty)}\"");

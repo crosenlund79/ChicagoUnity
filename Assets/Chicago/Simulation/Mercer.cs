@@ -66,6 +66,8 @@ namespace Chicago.Simulation
         public int NextDuty = 1, NextLead = 1, Turned, Earned, Spent;
         /// <summary>Money the associates have brought back, until Danny sees one of them.</summary>
         public int Purse;
+        /// <summary>U010: the last night somebody was thanked for bringing freight back.</summary>
+        public int Returned = -99;
 
         public bool Started => People.Count > 0;
         public string Stage() => Influence < 18 ? "early" : Influence < 50 ? "middle" : "late";
@@ -101,7 +103,7 @@ namespace Chicago.Simulation
         {
             if (a.With) return "with you";
             if (a.State is "hurt" or "jailed") return a.State;
-            if (a.State == "gone" && r.Night < a.Back) return "gone";
+            if (r.Night < a.Back) return "gone";   // let go or walked out: not the same week
             if (Crew().Count() >= Room()) return "room";
             float need = a.Id switch { "u_teddy" => 2, "u_pinky" => 3, "u_nils" => 8, "u_jo" => 12, _ => 16 };
             if (Influence + a.Bond * 10 < need) return "weight";
@@ -114,20 +116,21 @@ namespace Chicago.Simulation
         {
             if (WontJoin(a, r) != "") return false;
             r.Money -= a.Advance; Spent += a.Advance;
+            if (a.Hired < 0) Gain(2);   // people talk about it the first time
             a.State = "with"; a.Hired = r.Night; a.Bond = Mathf.Min(1, a.Bond + .15f); a.Loyalty = Mathf.Max(a.Loyalty, .45f); a.Owed = 0;
-            Gain(2);
             return true;
         }
 
-        public void LetGo(Associate a, int night)
+        public void LetGo(Associate a, Rackets r)
         {
-            Drop(a.Id, "let go");
-            a.State = "known"; a.Back = night + 2; a.Owed = 0; a.Loyalty = Mathf.Max(.2f, a.Loyalty - .15f);
+            Drop(a.Id, "let go", r);
+            a.State = "known"; a.Back = r.Night + 2; a.Owed = 0; a.Loyalty = Mathf.Max(.2f, a.Loyalty - .15f);
         }
 
-        void Drop(string who, string why)
+        /// <summary>Whoever it is stops what they were doing: places are without them, and what they were moving is back where it was.</summary>
+        void Drop(string who, string why, Rackets r)
         {
-            foreach (var d in Duties.Where(d => d.Who == who && d.Outcome == "")) { d.Outcome = why; }
+            foreach (var d in Duties.Where(d => d.Who == who && d.Outcome == "").ToList()) { Recall(d, r); d.Outcome = why; }
         }
 
         public int PayUp(Associate a, Rackets r)
@@ -205,8 +208,8 @@ namespace Chicago.Simulation
                         text = $"{d.Crates.Count} {(d.Crates.Count == 1 ? "crate" : "crates")} to {d.Name}, and {Rackets.Dollars(cents)} for them. No trouble.";
                         break;
                     case "transport":
-                        foreach (var c in r.Harbor.Crates.Where(c => c.State == "with" && d.Crates.Contains(c.Id))) c.State = "stored";
-                        text = $"It's under cover at {d.Name}. Nobody followed.";
+                        foreach (var c in r.Harbor.Crates.Where(c => c.State == "with" && d.Crates.Contains(c.Id))) { c.State = "stored"; c.Car = d.Target; }
+                        text = $"It's under cover at {d.Name}. Nobody followed. Ask there when you want it.";
                         break;
                     default:
                         text = Seen(d, r, night);
@@ -289,11 +292,12 @@ namespace Chicago.Simulation
                 // a break with Rourke ends the arrangement and the goodwill, never the story: he still talks business, coldly
                 case "own":
                     Standing = "own"; Share = 0; Tribute = 0; Gain(8);
+                    r.Boss.Quits(); r.Held = 0; r.PromiseDue = -1;
                     r.Orgs.Deals.RemoveAll(d => d.A == Organizations.Danny && d.B == "rourke");
                     r.Orgs.Warm(Organizations.Danny, "rourke", -.8f); r.Orgs.Warm(Organizations.Danny, "wrobel", .15f);
                     r.Boss.Trust = Mathf.Max(25, r.Boss.Trust - 25);
                     break;
-                case "man": Standing = "man"; Tribute = 0; Share = 0; r.Orgs.Warm(Organizations.Danny, "rourke", .4f); r.Boss.Trust = Mathf.Min(100, r.Boss.Trust + 5); Gain(-4); break;
+                case "man": r.Boss.Settled = true; Standing = "man"; Tribute = 0; Share = 0; r.Orgs.Warm(Organizations.Danny, "rourke", .4f); r.Boss.Trust = Mathf.Min(100, r.Boss.Trust + 5); Gain(-4); break;
             }
             r.Orgs.Tell(what switch { "lieutenant" => "Rourke has put Danny Mercer next to him", "arranged" => "Mercer has things of his own now, and Rourke allows it", "own" => "Mercer doesn't work for Rourke any more",
                 "man" => "Mercer went back to Rourke", _ => "Mercer gets a bigger cut" }, r.Night, true, "", "rourke");
@@ -306,7 +310,7 @@ namespace Chicago.Simulation
         {
             var a = new Account();
             foreach (var f in r.Orgs.Mine().Where(f => f.Open(r.Night))) a.Takings += Mathf.Max(0, Mathf.RoundToInt(f.Income * f.Condition * (f.Manager != "" ? 1.15f : .8f)) - f.Cost);
-            foreach (var f in r.Orgs.Fronts.Where(f => f.Pays == Organizations.Danny)) a.Protection += f.Rate;
+            foreach (var f in r.Orgs.Fronts.Where(f => f.Pays == Organizations.Danny && f.Open(r.Night))) a.Protection += f.Rate;
             foreach (var p in People.Where(p => p.With)) a.Wages += p.Pay;
             a.Tribute = (a.Takings + a.Protection) * Tribute / 100;
             a.Net = a.Takings + a.Protection - a.Wages - a.Tribute;
@@ -349,7 +353,7 @@ namespace Chicago.Simulation
                 if (z != null) r.Orgs.Press(z, Organizations.Danny, .05f, night, $"{f.Name} is Mercer's, and the street goes with it");
                 Gain(.5f);
             }
-            foreach (var f in r.Orgs.Fronts.Where(f => f.Pays == Organizations.Danny)) gross += f.Rate;
+            foreach (var f in r.Orgs.Fronts.Where(f => f.Pays == Organizations.Danny && f.Open(night))) gross += f.Rate;   // a shut place pays nobody
             if (Tribute > 0 && gross > 0)
             {
                 int due = gross * Tribute / 100, from = Mathf.Min(due, Purse); Purse -= from;
@@ -368,8 +372,7 @@ namespace Chicago.Simulation
                 if (a.Owed >= a.Pay * 3) a.Loyalty -= .1f; else if (a.Owed == 0) a.Loyalty = Mathf.Min(1, a.Loyalty + .015f);
                 if (a.Loyalty < .15f)
                 {
-                    Drop(a.Id, "left"); a.State = "gone"; a.Back = night + 5; a.Owed = 0;
-                    foreach (var f in r.Orgs.Fronts) { if (f.Manager == a.Id) f.Manager = ""; if (f.Guard == a.Id) f.Guard = ""; }
+                    Drop(a.Id, "left", r); a.State = "gone"; a.Back = night + 5; a.Owed = 0;
                     Reports.Add(new Report { Night = night, Who = a.Id, Text = $"{a.Name} has gone. The pay was always tomorrow." });
                 }
             }

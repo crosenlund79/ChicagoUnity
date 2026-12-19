@@ -211,7 +211,7 @@ namespace Chicago.Simulation
                 case "hello":
                     var o = new List<Choice>();
                     if (r.Bottles > 0) o.Add(C("sell", $"I've got {r.Bottles} {(r.Bottles == 1 ? "bottle" : "bottles")} of rye for you."));
-                    if (paidHow == null) o.Add(C("protection", "Time to pay your insurance, Augie."));
+                    if (paidHow == null && r.Mercer.Standing != "own") o.Add(C("protection", "Time to pay your insurance, Augie."));
                     o.Add(C("news", "How's business?"));
                     string hello = "Evening. Keep it down, the swells are dancing.";
                     if (r.Memory.Recent("augie", "threat", r.Night, 3) > 0 && paidHow == null) hello = "Dimes. Last time you leaned on me in my own club. I ain't forgot.";
@@ -294,6 +294,7 @@ namespace Chicago.Simulation
             switch (step)
             {
                 case "hello":
+                    if (r.Mercer.Standing == "own") { var own = P("rourke", "", newsOption); own.Text = "\"Mercer.\" Not Dimes. \"You don't owe me an envelope any more. So what is it?\""; own.Told = true; return own; }
                     if (b.Settled && b.Arrears == 0) return P("rourke", "We're square for tonight, Dimes. Go earn.", newsOption);
                     string line = b.Mood() switch
                     {
@@ -381,7 +382,7 @@ namespace Chicago.Simulation
                     if (r.Memory.Attitude("novak", r.Night).x >= 4f) hello = "Please. Not again. Not the shelves again.";
                     else if (grateful) hello = "Mr. Mercer! Come in, come in. I don't forget what you did.";
                     if (g.MissedDelivery > 0) hello = "Look at these shelves. The truck came half empty; I could not pay the driver.";
-                    var o = new List<Choice> { C("protection", "It's Friday somewhere, Mr. Novak. Protection.") };
+                    var o = new List<Choice>(); if (r.Mercer.Standing != "own") o.Add(C("protection", "It's Friday somewhere, Mr. Novak. Protection."));
                     int need = r.LoanNeeded(g);
                     if (r.Loans.ContainsKey("novak")) o.Add(C("repay", "About that loan, Mr. Novak."));
                     else if (need > 0 && r.Money >= need) o.Add(C("lend", $"I could lend you {D(need)} for the truck."));
