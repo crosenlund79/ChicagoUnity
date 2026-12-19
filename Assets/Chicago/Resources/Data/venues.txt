@@ -61,7 +61,7 @@ c The boarding house, the kitchen on Canal Street, the parish.
 i None, and she'd like to keep it so.
 t ffd9a0 .9
 f stove 24,18; cabinet 60,16; flat_table 90,80; rug 90,80; sideboard 134,14; portrait 190,8; portrait 224,8; armchair 226,70 w; radio 250,40; bed 236,150; wardrobe 190,16; potbelly 20,130; side_table 200,96; sewing_machine 44,180 s
-p margaret lady 90,42 s 72
+p margaret lady 90,42 s 72 | 15-24
 s mother_wall 222,34 24 Look at the pictures
 
 & boarding | Mrs. Dunphy's Boarding House | riverside 63 | 440x200 210 | carpet | house | hotel | 0-24 | map | lodging
@@ -106,7 +106,7 @@ f judge_bench 220,60; flag_stand 140,40; flag_stand 300,40; bench 60,226 s; benc
 v 360,0 360,120 80
 p riley police 220,36 s 66
 p hollis police 60,38 s 60 | 18-28
-p corrigan@precinct gangster 60,134 s 60 | 0-4 | !f.corrigan_out
+p corrigan@precinct gangster 60,134 s 60 | 16-19 | !f.corrigan_out
 p drunk patron_man 410,90 s 52 | 20-30
 s wanted_board 150,210 26 Read the board
 
@@ -630,7 +630,7 @@ i Respectable money, some of it from places that aren't.
 t ffe8d0 .9
 f desk 54,66; chair 54,40; desk 156,66; chair 156,40; portrait 60,8; portrait 100,8; filing_cabinet 194,16; palm 18,20; palm 190,184; couch 36,180 s; rug 110,130; flowers 184,130; typewriter 156,64
 p cora lady 54,40 s 60 | 11-19
-p eileen patron_woman 156,40 s 60 | 11-19.5 | !f.eileen_gone
+p eileen patron_woman 156,40 s 60 | 17-19.5 | !f.eileen_gone
 s fund_book 105,62 22 Look at the subscription list
 
 & number8 | Number Eight | terrace 13 new 634 | 210x200 100 | carpet | chapel | heart | 19-29 | word | crook

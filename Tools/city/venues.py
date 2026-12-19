@@ -113,6 +113,14 @@ def check(all_, specs):
         if bad: print(v["id"] + ": " + "; ".join(bad))
     n = {}
     for v in all_: n[v["q"]] = n.get(v["q"], 0) + 1
+    # nobody is in two rooms at once
+    hours = {}
+    for v in all_:
+        for p in v["p"]:
+            a, b = map(float, (p[1] if len(p) > 1 and p[1] else v["hours"]).split("-")); mine = {k / 4 % 24 for k in range(int(a * 4), int(b * 4))}
+            for where, other in hours.setdefault(p[0][0].split("@")[0], []):
+                if mine & other: print(f"{p[0][0]}: in {v['id']} and {where} at once")
+            hours[p[0][0].split("@")[0]].append((v["id"], mine))
     print(len(all_), "places", n)
 
 
