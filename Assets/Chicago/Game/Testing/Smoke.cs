@@ -18,7 +18,7 @@ namespace Chicago
     public partial class Smoke : MonoBehaviour
     {
         static string folder;
-        static bool viewsOnly, livingOnly, mute;
+        static bool viewsOnly, livingOnly, mute, pictures;
         static string part;
         Game game;
         readonly List<string> report = new();
@@ -33,6 +33,7 @@ namespace Chicago
             folder = args[i + 1];
             viewsOnly = args.Contains("views");
             livingOnly = args.Contains("living");
+            pictures = !args.Contains("-nopictures");   // U010.5: drawing and writing one makes a long frame, which a timing check sees
             mute = args.Contains("-mute");   // U006: a run on a machine somebody is using stays quiet
             part = args.FirstOrDefault(a => a is "city" or "rooms" or "sights" or "traffic" or "crowd" or "compare" or "damage" or "driveby" or "underworld" or "u004" or "u005" or "u005views" or "u005map" or "u006" or "u007" or "u008" or "u0085" or "u009" or "u010" or "u0105" or "u0105streets" or "u0105engine1" or "u0105engine2" or "u0105engine3" or "u0105doyle" or "u0105night");
             Directory.CreateDirectory(folder);
@@ -70,7 +71,7 @@ namespace Chicago
 
         IEnumerator Shot(string name)
         {
-            if (Application.isBatchMode) { yield return Picture(name); yield break; }   // a frame never "ends" there
+            if (Application.isBatchMode) { if (pictures) yield return Picture(name); yield break; }   // a frame never "ends" there
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
             yield return null;

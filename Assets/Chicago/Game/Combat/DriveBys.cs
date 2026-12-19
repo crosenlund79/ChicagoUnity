@@ -164,15 +164,16 @@ namespace Chicago
             if (path.Count > 0)
             {
                 Vector2 nearest = start;
-                float off = float.MaxValue;
+                float off = float.MaxValue, street = float.MaxValue;
                 foreach (var (m, _) in links[path[0]])
                 {
+                    street = Mathf.Min(street, (MapMath.ClosestOnSegment(start, Nodes[m], Nodes[path[0]]) - start).magnitude);
                     Vector2 dir = (Nodes[path[0]] - Nodes[m]).normalized, side = Right(dir) * LaneOf(m, path[0]);
                     Vector2 c = MapMath.ClosestOnSegment(start, Nodes[m] + side, Nodes[path[0]] + side - dir * 60f);
                     float d = (c - start).magnitude;
                     if (d < off) { off = d; nearest = c + dir * Mathf.Min(d, 60f); }
                 }
-                if (off > 75f && off < 900f) points.Add(nearest);
+                if (street > 130f && off < 900f) points.Add(nearest);
             }
             for (int k = 0; k < path.Count; k++)
             {

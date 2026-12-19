@@ -102,7 +102,9 @@ namespace Chicago
                     var row = w.Desk.Rows(section).FirstOrDefault(r => r.Title == title && r.Acts.Any(a => a.Label == label));
                     if (row == null) continue;
                     var act = row.Acts.First(a => a.Label == label);
+                    bool look = Visuals.OldNextTime;
                     string words = w.Desk.Do(row, act);
+                    if (Visuals.OldNextTime != look) Visuals.OldNextTime = look;   // remembered between starts: not the test's to change
                     if (game.Mode != Game.Modes.Paused) game.DevOpen(true);
                     if (words.StartsWith("!That went wrong") || words.Length < 4) wrong.Add($"{title}/{label}: {words}");
                     else if (words[0] == '!') { refused++; no.Add($"{title}/{label}: {words}"); }
@@ -298,12 +300,12 @@ namespace Chicago
                         stood++; if (all.Count > 1) several++;
                         bool person = all.Any(t => t.Kind == Game.TargetKind.Tenant || t.Kind == Game.TargetKind.Spot && room.People.ContainsKey(((SpotData)t.What).id));
                         var on = game.Active;
-                        if (person && on is { } a && a.Prompt.StartsWith("Sit")) { wrong++; if (first == "") first = $"{id} ({x:0}, {y:0}): {a.Prompt} before {string.Join(", ", all.Select(t => t.Prompt))}"; }
+                        if (person && on is { } a && a.Kind == Game.TargetKind.Furniture) { wrong++; if (first == "") first = $"{id} ({x:0}, {y:0}): {a.Prompt} before {string.Join(", ", all.Select(t => t.Prompt))}"; }
                         if (all.Count > most) { most = all.Count; crowded = new Vector2(x, y); crowdedIn = id; }
                         if (id == "copper_owl" && on is { } b && b.Prompt.StartsWith("Sit")) stool = new Vector2(x, y);
                     }
             }
-            Check("I: somebody to talk to goes before a chair, wherever he stands", wrong == 0 && several > 20, $"{stood} places, {several} with more than one thing, {wrong} wrong {first}");
+            Check("I: somebody to talk to goes before a chair or a counter, wherever he stands", wrong == 0 && several > 20, $"{stood} places, {several} with more than one thing, {wrong} wrong {first}");
             game.Stage(Corner, 22 * 60, "clear"); game.DevGo(default, crowdedIn, crowdedIn); yield return Wait(1f); Danny.Danny.Place(crowded, 0); yield return Wait(.4f);
             float zoom = game.View.Bias; var was = game.Active?.What; yield return Shot("u0105_choice");
             Keys.Pick = 1; yield return Wait(.3f); var now = game.Active?.What; yield return Wait(1.2f);

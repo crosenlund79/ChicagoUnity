@@ -110,6 +110,8 @@ namespace Chicago
             asking = null;
             if (search.text != "") search.SetTextWithoutNotify("");
             Fill(true);
+            int at = Array.IndexOf(DevDesk.Sections, to);
+            if (at >= 0 && at < tabs.Count) EventSystem.current?.SetSelectedGameObject(tabs[at].gameObject);   // not the one he came from
         }
 
         public void Find(string words) => search.text = words;

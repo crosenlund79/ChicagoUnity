@@ -189,6 +189,9 @@ namespace Chicago
                 Time.timeScale = 1f;
                 if (!shot && last?.Truck != null)
                     Note($"INFO {name}: {last.Crew.Name} {last.Phase}/{last.Step}, {(last.Truck.Pos - car.Pos).magnitude:0} px from the car, {(last.Truck.Pos - last.Goal).magnitude:0} from its place, speed {last.Truck.Speed:0}, stuck {last.Stuck:0.0} s, route {(last.Route == null ? "none" : $"{last.Route.Next}/{last.End}")}");
+                if (Closed(job) && !Off(car))
+                    foreach (var x in game.StreetCrews.Units)
+                        Note($"INFO {name}, still on the hook: {x.Crew.Name} {x.Phase}/{x.Step}, {(x.Truck.Pos - Danny.Pos).magnitude:0} px from Danny, speed {x.Truck.Speed:0}, stuck {x.Stuck:0.0} s, route {(x.Route == null ? "none" : $"{x.Route.Next}/{x.End}")}; {game.StreetCrews.Held(x)}; wreck {(car.Pos - x.Truck.Pos).magnitude:0} px from it");
                 Check(name == "fire" ? "A: in sight: the fire engine comes and puts the fire out" : "A: in sight: the tow truck comes and hitches the car", seen && shot && (name != "fire" || doused), $"seen {seen}, at work {shot}, doused {doused}");
                 Check(name == "fire" ? "A: then the tow, and the street is clear" : "A: the car taken away, the street clear again", Closed(job) && Off(car) && !game.Life.Wrecks.Contains(car) && !game.Life.Extra.Contains(car), $"{job.Stage}");
             }

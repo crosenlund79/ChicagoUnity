@@ -137,12 +137,13 @@ namespace Chicago
                 TargetKind.Mission => -.5f,
                 TargetKind.Train => 0,
                 TargetKind.Contact or TargetKind.Scene or TargetKind.Lefty or TargetKind.Officer or TargetKind.Tenant or TargetKind.Mechanic => 0,
-                TargetKind.Spot => t.What is SpotData s && Rooms.Current is { } r && r.People.ContainsKey(s.id) ? 0 : ((SpotData)t.What).id.StartsWith("lights/") ? .5f : .2f,
+                TargetKind.Spot => t.What is SpotData s && Rooms.Current is { } r && r.People.ContainsKey(s.id) ? 0 : ((SpotData)t.What).id.StartsWith("lights/") ? Rooms.Current is { Dark: false } ? .9f : .5f : .2f,
                 TargetKind.Crime => t.Prompt.StartsWith("Talk") ? 0 : .15f,
                 TargetKind.Stand or TargetKind.Hatch or TargetKind.Link or TargetKind.Phone => .2f,
                 TargetKind.Door or TargetKind.Car or TargetKind.Knock => .2f,
                 TargetKind.Guest => .6f,
-                TargetKind.Furniture => t.What is FurnitureData f && SitOn.Contains(KindOf(f)) ? .9f : .35f,
+                // a counter is always at his elbow, so it waits for anybody in reach; from his seat a drink is what he sat down for
+                TargetKind.Furniture => Equals(t.What, waiter) ? .35f : t.What is FurnitureData f && SitOn.Contains(KindOf(f)) ? 1.2f : .95f,
                 _ => .2f
             };
             Vector2 to = t.At - me;
