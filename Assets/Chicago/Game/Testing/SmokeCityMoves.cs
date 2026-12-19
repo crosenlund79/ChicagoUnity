@@ -166,8 +166,12 @@ namespace Chicago
                 Time.timeScale = 3f;
                 bool shot = false, doused = false, seen = false;
                 StreetWorks.Unit last = null;
+                var way = new List<string>();
+                void Heard(StreetWorks.Unit x, string what) => way.Add($"{x.Crew.Service} {what}");
+                game.StreetCrews.Did += Heard;
                 for (float t = 0; t < 90f && !Closed(job); t += .25f)
                 {
+                    if (t % 6 == 0) foreach (var x in game.StreetCrews.Units) way.Add($"{t * 3:0} s {x.Crew.Service} {game.StreetCrews.Held(x)}");
                     // the crew this part is about: the fire engine for the fire, the tow truck for the breakdown
                     string service = name == "fire" ? Works.Fire : Works.Tow;
                     var u = game.StreetCrews.Units.FirstOrDefault(x => x.Job != null && x.Crew.Service == service && (x.Job.Id == job.Id || x.Job.Id == fireId));
@@ -185,7 +189,13 @@ namespace Chicago
                     yield return Wait(.25f);
                 }
                 // the car hangs on the hook until the truck is out of sight; then it is gone
-                for (float t = 0; t < 40f && Closed(job) && !Off(car); t += .25f) yield return Wait(.25f);
+                for (float t = 0; t < 40f && Closed(job) && !Off(car); t += .25f)
+                {
+                    if (t % 6 == 0) foreach (var x in game.StreetCrews.Units) way.Add($"closed + {t * 3:0} s {x.Crew.Service} {game.StreetCrews.Held(x)}");
+                    yield return Wait(.25f);
+                }
+                game.StreetCrews.Did -= Heard;
+                if (!Closed(job) || !Off(car)) foreach (var line in way) Note("     " + line);
                 Time.timeScale = 1f;
                 if (!shot && last?.Truck != null)
                     Note($"INFO {name}: {last.Crew.Name} {last.Phase}/{last.Step}, {(last.Truck.Pos - car.Pos).magnitude:0} px from the car, {(last.Truck.Pos - last.Goal).magnitude:0} from its place, speed {last.Truck.Speed:0}, stuck {last.Stuck:0.0} s, route {(last.Route == null ? "none" : $"{last.Route.Next}/{last.End}")}");
