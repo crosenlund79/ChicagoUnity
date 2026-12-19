@@ -41,7 +41,7 @@ def union():
     for y in (60, 300, 420): u.window(W, y).window(E, y + 30)
     u.spot("crates/union", "Look through the crates", 64, 290, 18)
     h.stairs((A, B), Y, L, S, ("union_floor", "union_loft"))
-    return h, dict(name="Union Transit", sign="signs/freight", doors=[(W, 210, 40, True), (W, 420, 60, False), (E, 250, 60, True), (E, 460, 60, False)])
+    return h, dict(name="Union Transit", sign="", doors=[(W, 210, 40, True), (W, 420, 60, False), (E, 250, 60, True), (E, 460, 60, False)])
 
 
 def customs():

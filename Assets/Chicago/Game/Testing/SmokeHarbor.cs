@@ -179,6 +179,7 @@ namespace Chicago
             Check("C: the tunnel to Keeler's cellar", Here == "keeler_cellar", Here);
             foreach (var c in Docks.Crates.Where(c => c.Room == "solberg_cellar").ToList())
             {
+                yield return Stand("keeler_cellar", game.Rooms.PlaceOf("keeler_cellar").Plan.room.center + new Vector2(40, 60));
                 c.State = "carried"; c.Room = ""; yield return Wait(.3f);
                 var t = game.Targets.FirstOrDefault(x => x.InReach && x.Prompt == "Set the crate down");
                 Check("C: the case can be set down", t.Prompt != null); yield return Press(); yield return Wait(.3f);

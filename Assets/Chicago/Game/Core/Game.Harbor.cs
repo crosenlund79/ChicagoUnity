@@ -383,7 +383,6 @@ namespace Chicago
                 if (!playing || trip.Seen || freight.Count >= 2) break;
                 var kerb = StoreKerb(trip.Store);
                 if ((kerb - Player.Pos).magnitude > 1500 || NowAbs > trip.Start + 30) continue;
-                trip.Seen = true;
                 var roads = Crews.Roads;
                 int best = -1; float bestD = float.MaxValue;
                 for (int i = 0; i < roads.Nodes.Length; i++)
@@ -396,7 +395,10 @@ namespace Chicago
                 if (path == null || path.Count < 2) continue;
                 Vector2 way = (roads.Nodes[path[1]] - roads.Nodes[best]).normalized;
                 var at = roads.Nodes[best] + way * 60f + RoadGraph.Right(way) * roads.LaneOf(best, path[1]);
+                if (Life.Cars().Concat(Parked).Any(c => c.Active && (c.Pos - at).magnitude < 280)) continue;   // another stands there: in a moment
+                trip.Seen = true;
                 var truck = new Car(harborRoot, vehicles["dump_truck"], trip.Id % 3, at, MapMath.Angle(way), "freight") { Driven = true };
+                truck.Model.Velocity = way * 80f;
                 Life.Flow.Made(truck); Life.Extra.Add(truck); Life.Flow.Changed = true;
                 var points = new List<Vector2>(roads.Lanes(at, path)) { kerb };
                 freight.Add(new Freighter { Truck = truck, Trip = trip, Route = new TrafficDriver(points.ToArray(), 0), End = points.Count - 1, Last = at });

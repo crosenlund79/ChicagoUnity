@@ -165,16 +165,16 @@ namespace Chicago
             foreach (var b in badges.Where(b => b.Place.Listed).OrderBy(b => Order(b.Place.Icon)).ThenBy(b => b.Place.Name))
             {
                 var place = b.Place;
-                var row = UiKit.Node(key, place.Id).At(new Vector2(0, 1), new Vector2(left - 4, y), new Vector2(wide + 8, 21)).gameObject.AddComponent<Image>();
+                var row = UiKit.Node(key, place.Id).At(new Vector2(0, 1), new Vector2(left - 4, y), new Vector2(wide + 8, 18.5f)).gameObject.AddComponent<Image>();
                 var button = row.gameObject.AddComponent<Button>();
                 button.targetGraphic = row;
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
                 button.colors = Wash(0, .16f, .3f);
                 button.onClick.AddListener(() => { Pick(b); if (guide.Chosen != null) { centre = place.Pos; Refresh(); } });
-                UiKit.Picture(row.transform, MapPlaces.Icon(place.Icon), Vector2.one * 22f).At(new Vector2(0, .5f), new Vector2(3, 0));
+                UiKit.Picture(row.transform, MapPlaces.Icon(place.Icon), Vector2.one * 19f).At(new Vector2(0, .5f), new Vector2(4, 0));
                 index[place.Id] = UiKit.Label(row.transform, place.Name, 15, InkBrown, UiKit.Serif).At(new Vector2(0, .5f), new Vector2(32, 0), new Vector2(wide - 70, 20));
                 UiKit.Label(row.transform, Square(place.Pos), 14, Faded, UiKit.SerifBold, TextAnchor.MiddleRight).At(new Vector2(1, .5f), new Vector2(-5, 0), new Vector2(30, 20));
-                y += 21f;
+                y += 18.5f;
             }
             y += 5f;
             UiKit.Box(key, UiKit.Fade(InkBrown, .6f)).At(new Vector2(0, 1), new Vector2(left, y), new Vector2(wide, 1.5f));
