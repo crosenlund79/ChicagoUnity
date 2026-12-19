@@ -1,0 +1,1670 @@
+# U011: who is in the new places, what they say, and what is going on between them (Affairs.Script reads it; the rules of it are there).
+# = id | name | to a gun     * step ?when | words ( // : another night's)     + step ?when | Danny's answer (+! always offered)     ! what it does
+# ~ a story's sheet in the casebook     % a night: when | what     ^ the paper: key | weight | headline | story | as people tell it
+#
+# PROVISIONAL, and so marked in Docs/POI_U011.md: Margaret Mercer, Kit Dolan, Eileen Rourke, Adele Winter, Corrigan and the Morrows have
+# beginnings here, not histories. What lies behind them is hinted at and left open for the stories somebody may yet write.
+
+# ################################################################ the stories, as the casebook has them
+
+~ hand | Nobody's Handwriting | Ezra Morrow
+~ hand=1 | morgue | See whose name is on the certificates in the morgue's register. | Ezra Morrow has buried three healthy men this month. All of them died of "heart", and all in the same handwriting.
+~ hand=2 | lipski | Ask a druggist what turns a man's lips blue. Lipska's, on the Market side. | The certificates are signed J. Abbott, M.D. Dr. Abbott has been dead since 1929.
+~ hand=3 | fell | Find the man who writes like Dr. Abbott. | It was wood alcohol. The same hand wrote forty whiskey slips at Lipska's, and the slips come from a Dr. Fell on Kessler Street.
+~ hand=4 | precinct | Somebody should know. The question is who. | Fell signs what Detective Sergeant Corrigan brings him, at ten dollars a man. The bad liquor is still out there.
+
+~ ward | The Price of a Ward | June Halloway
+~ ward=1 | merchants | Find out who "A Friend" is. The envelopes come by way of the Merchants' Association. | Paul Strand's clean campaign gets $500 a month from a donor who wants no receipt.
+~ ward=2 | league | Decide who hears about it: Strand, the Clarion, or Alderman Quilty. | It's Kaz Wrobel's money. He wants Doran out, and he doesn't care how honest the next man is, so long as he owes him.
+
+~ fight | The Fifth Round | Packy Keogh
+~ fight=1 | gym | Ask Joey Maslanka what's eating him. | Keogh says Joey has stopped hitting back.
+~ fight=2 | smiling | See Smiling Lou about the fifth round. | Joey has been told to lie down in the fifth. Lou Santangelo told him, and Lou belongs to Wrobel.
+~ fight=3 | gym | The fight is tomorrow night. What's done is done. | Joey has made up his mind, with some help.
+
+~ neg | Negatives | Adele Winter
+~ neg=1 | fane | Get a look at Otis Fane's second file. | Adele reads aloud to Judge Penhallow on Tuesdays. Somebody photographed them at it and is making the judge pay.
+~ neg=2 | nightcourt | The plates are yours. Decide whose they ought to be. | The judge comes to be read to because he can no longer read. He's going blind, and sitting every night.
+
+~ strike | Four Cuts | Rose Kowalczyk
+~ strike=1 | tobin | Tobin's trucks bring the new men in two nights. Talk to Tobin, or to Harmon. | Harmon's has cut the wage for the fourth time. A hundred and sixty are out.
+~ strike=2 | harmon | Put it to Harmon, or take it to Rose. | Harmon isn't losing money. He's dressing the works up for sale, and Van Doren's bank is buying.
+
+~ queer | Queer Money | Avery Pike
+~ queer=1 | abel | Find the hand that cut the plate. Whoever it is learned it in Europe. | There are tens going round that are better than the real thing.
+~ queer=2 | acme | See the press for yourself: Acme Novelty Storage, in the Yards. | Mendel Abel cut the plates. Rudy Stahl has his sister's papers, and means to keep them.
+
+~ soup | Somebody Pays for the Coal | Sister Benedicta
+~ soup=1 | samovar | Ask who brings the envelope. The drivers at the Blue Samovar notice other people's errands. | The money for the Kitchen's coal comes in cash, every month, with no name. It's late.
+~ soup=2 | belka | Ask Belka about a man with iron on his heels. | The envelope comes by a big man with iron heel plates who takes off his hat in the soup line.
+~ soup=3 | krantz | Have it out with Krantz. | Moose Dugan brings it. Dugan works for Leopold Krantz, who never gave away a cent in his life, so far as anybody knows.
+
+~ widow | The Widow's Note | Nell Dunphy
+~ widow=1 | krantz | See the note Krantz is holding. | Krantz wants $140 on a note the late Mr. Dunphy signed, or he wants the house.
+~ widow=2 | library | Find out the day Dunphy died. The library keeps the newspapers, and the Morrows keep their books. | The note is dated March 12.
+~ widow=3 | krantz | Put it to Krantz. Or ask Silas Crane, who drew it up. | Michael Dunphy was buried on March 9. He signed the note on the 12th.
+
+# ################################################################ what happens, whoever is looking
+
+% n=4 | news repeal
+% n=5 | news hunger
+% n=8 | news relief_cut; f.relief_cut
+% n=9 | news orpheus_dark; f.orpheus_short
+% n=11 | news birds_gone
+% n=12 | news technocracy
+% n=14 | news debts
+% n=15 | news bank_line; f.bank_line
+% n=17 | news bank_stands; -f.bank_line
+% n=18 | news nitti
+% n=19 | news nitti_lives
+% n=26 | news insull
+% n=27 | news thwaite
+
+% hand>0&hand<4&hand+5&!f.hand_alone | f.hand_alone; news hand_fourth; hand=4
+% hand=4&hand+6 | hand:alone; hand=9 Nobody told anybody. Ezra Morrow went to the precinct himself, and had his window put in for it.; news hand_window; cross ezra
+% hand:sold&hand+2&!f.hand_fifth | f.hand_fifth; news hand_fourth
+% hand:law&hand+1&!f.hand_paper | f.hand_paper; news hand_law
+% hand:print&hand+1&!f.hand_paper | f.hand_paper; news hand_print; f.corrigan_out; watch fell bodies signed for at ten dollars apiece
+
+% ward>0&ward<3&ward+6 | ward:alone; ward=9 Nobody told Strand. The Clarion found it without you.; news ward_print; f.strand_out
+% ward:print&ward+1&!f.ward_paper | f.ward_paper; news ward_print; f.strand_out; warm hegarty wrobel -0.1
+% ward:clean&ward+1&!f.ward_paper | f.ward_paper; news ward_clean
+
+% fight=3&fight:win&fight+1 | fight=9 Joey knocked Red Dolan cold in the fifth. They found him after, in the alley.; news fight_win; f.joey_hurt; liking 0.3
+% fight=3&fight:dive&fight+1 | fight=9 He lay down in the fifth, as you told him to.; news fight_dive
+% fight=3&fight:run&fight+1 | fight=9 Joey is baking bread in Milwaukee. You stood him the fare.; news fight_run; f.joey_gone
+% fight>0&fight<3&fight+4 | fight:dive; fight=9 Nobody got to him in time. Joey went down in the fifth, and Keogh hasn't said a word to him since.; news fight_dive
+
+% neg=1&neg+6 | neg:alone; neg=9 The judge stopped paying, and took off his own robe.; f.judge_gone; news judge_resigns
+% neg:sold&neg+2&!f.judge_gone | f.judge_gone; news judge_sold
+% neg:returned&neg+4&!f.judge_honour | f.judge_honour; news judge_honour
+
+% strike>0&strike<3&strike+3&!f.no_trucks | strike:broken; strike=9 The trucks came at dawn. Eleven in hospital, and Harmon's is running with strangers.; news strike_broken; warm hegarty rourke -0.1
+% strike>0&strike<3&strike+5&f.no_trucks | strike:settled; strike=9 With no trucks there were no new men. Harmon gave back half the cut.; news strike_settled
+% strike:settled&strike+1&!f.strike_paper | f.strike_paper; news strike_settled
+% strike:broken&strike+1&!f.strike_paper | f.strike_paper; news strike_broken
+
+% queer>0&queer<3&queer+7 | queer:alone; queer=9 The Treasury found Acme without you, and took the old man with the rest.; f.plates_gone; f.abel_gone; f.harker_gone; news queer_raid
+% queer:law&queer+1&!f.queer_paper | f.queer_paper; f.plates_gone; news queer_raid
+% queer:abel&queer+1&!f.queer_paper | f.queer_paper; f.abel_gone; f.plates_gone; news queer_canal
+% queer:in&queer+3&!f.queer_paper | f.queer_paper; heat 1; described 0.15; news queer_spread
+
+% soup>0&soup<4&soup+8 | soup:kept; soup=9 The envelope came in the end, and nobody found out who sent it.; news soup_coal
+% soup:squeezed&soup+1&!f.soup_paper | f.soup_paper; f.kitchen_cold; news soup_cold; cross margaret
+% soup:kept&soup+1&!f.soup_paper | f.soup_paper; news soup_coal
+
+% widow>0&widow<4&widow+6 | widow:lost; widow=9 Mrs. Dunphy signed. She runs the house for Krantz now, and pays him for the privilege.; news widow_lost
+% widow:crane&widow+1&!f.widow_paper | f.widow_paper; news widow_crane; f.crane_shamed
+
+# ---------------------------------------------------------------- the paper (what is true of the real 1932: Docs/POI_U011.md)
+
+^ repeal | 34 | HOUSE FAILS BY SIX TO END DRY LAW | Repeal gets 272 votes against 144, six short of two-thirds. Speaker Garner brings it on the session's first day. | They were six votes short in Washington. Six! I know six congressmen by the bar stool.
+^ hunger | 14 | HUNGER MARCHERS AT THE CAPITOL | Three thousand from all over the country parade under the eyes of police; many of them are from Chicago. | There's fellows from Canal Street walked to Washington to say they're hungry. It isn't news to anybody but Washington.
+^ relief_cut | 18 | RELIEF BASKETS CUT BY A THIRD | The station in Halloran Square blames the city, the city blames the tax strike. | They've cut the relief baskets. A third off. Off what, I'd like to know.
+^ orpheus_dark | 9 | ORPHEUS CAN'T PAY ITS BAND | The house that had Eddie Foy on its boards will go on with a piano. | The Orpheus let its band go. There's a piano, and Dolly Fontaine, who's loud enough.
+^ birds_gone | 6 | CANARIES GO UNDERGROUND | Bird seller reports brisk trade with gentlemen who won't say what they want them for. | Somebody bought forty canaries off Cantor, for cellars. If the bird falls off its perch, you leave.
+^ technocracy | 8 | WILL MACHINES DO IT ALL? | 'Technocracy' is the talk of the lecture halls. The unemployed wish to be told what's new about it. | There's a word going round, Technocracy. It means the engineers will run it. They can start with my sink.
+^ debts | 12 | FRANCE WON'T PAY; BRITAIN DOES | Paris ministry falls over the war debt on the eve of the day. London ships the gold. | The French aren't paying what they owe from the war. Krantz ought to send Dugan.
+^ bank_line | 42 | LINE AT THE MERCHANTS & DROVERS | Depositors round the block by noon; Mr. Boyle says there is no cause, and says it from a chair. | There's a line outside the Merchants & Drovers. Nobody knows why. That's what a line is.
+^ bank_stands | 22 | DROVERS BANK PAYS ALL COMERS | Cash piled in the window overnight; by closing time they were putting it back in. | The Drovers paid everybody who asked. So now everybody's putting it back. People.
+^ nitti | 88 | FRANK NITTI SHOT IN LA SALLE STREET RAID; MAY DIE | The man they say keeps Capone's chair warm is shot by detectives of Mayor Cermak's own detail. One policeman is hit. Police say Nitti fired first. | They shot Frank Nitti in an office in the Loop. The Mayor's own cops. They say he drew first. They always draw first, don't they?
+^ nitti_lives | 46 | NITTI LIVES; QUESTIONS ASKED | Doctors now think he will recover. No gun has been shown that anybody saw him hold. | Nitti isn't dead. He's lying in a hospital remembering who was in the room.
+^ insull | 24 | GREEKS KEEP INSULL | An Athens court won't send him back. Thousands who hold his paper read it over breakfast. | The Greeks won't give Insull back. My sister has his shares. She papered the privy.
+^ thwaite | 5 | LIBRARY TO KEEP LIGHTS ON | Trustees give way; reading room heated till one all winter. | They're keeping the library open nights. You can read in there, too, somebody told me.
+
+^ hand_fourth | 55 | FOURTH MAN DEAD OF 'HEART' IN A MONTH | Found in a doorway on Kessler Street with blue lips; certificate issued within the hour. | Another fellow dead of his heart. There's a lot of weak hearts on Kessler Street, and they all drank at the same place.
+^ hand_window | 30 | UNDERTAKER'S WINDOW SMASHED | Mr. Morrow swept it up himself, and asked the reporter how to spell 'intimidate'. | Somebody put a brick through Morrow's. Through an undertaker's! Where do you think you'll end up?
+^ hand_law | 64 | DETECTIVE SUSPENDED IN DEATH CERTIFICATE RING | Sgt. D. Corrigan relieved of his badge; a struck-off doctor is talking. Poisoned liquor seized in Riverside. | They took Corrigan's badge. Riley did it, at the desk, in front of everybody. You could have heard a pin.
+^ hand_print | 66 | CLARION NAMES MEN WHO SIGNED FOR THE DEAD | Undertaker's ledger printed line by line; precinct 'surprised'. | Ida Bergstrom printed all of it, every name. They ran out of copies by noon. I've never seen that paper run out.
+^ ward_print | 58 | REFORMER'S WAR CHEST FILLED BY RACKETS | Paul Strand quits race he says he never knew was bought. Alderman Doran is 'saddened'. | The honest one's out. It was Wrobel's money, all of it. He didn't know. That's the worst thing you can say about a politician.
+^ ward_clean | 20 | STRAND RETURNS $1,500; CAMPAIGN BROKE | Candidate carries bills back himself, in a hatbox. 'I'd sooner lose,' he says, and may. | That Strand walked into the Lantern with a hatbox and gave the money back. To Kaz! He's either going to be mayor or dead.
+^ fight_win | 32 | MASLANKA STOPS RED DOLAN IN FIFTH | Canal Street boy, given no chance, finds one. Many sad faces at ringside. | Joey Maslanka knocked him cold in the fifth. The fifth! Somebody's bookkeeper is crying.
+^ fight_dive | 16 | MASLANKA DOWN IN FIFTH | Local boy tires; some in the crowd thought it a long time coming, and a soft punch when it came. | Joey Maslanka went down in the fifth. A baby couldn't have been hurt by that punch.
+^ fight_run | 12 | MASLANKA FAILS TO APPEAR | Keogh's ring dark; purse returned. | The Maslanka boy never showed. They say he's in Milwaukee. They say it quietly.
+^ judge_resigns | 40 | JUDGE PENHALLOW STEPS DOWN | 'I have been paying a man not to say I am blind. I find it's cheaper to say it.' | Old Penhallow quit the bench. He's blind as a mole. He stood up in court and said it himself.
+^ judge_sold | 44 | JUDGE PENHALLOW OUT; NO REASON GIVEN | A new man, a friend of Mr. Crane's, will sit nights from Monday. | Penhallow's gone. No reason. The new one used to carry Silas Crane's bag.
+^ judge_honour | 26 | JUDGE TO RETIRE IN SPRING; SIGHT FAILING | Ninety former defendants sent flowers, one of them from Joliet. | Penhallow's eyes are going. He's told everybody, and they're letting him sit till spring, with a girl to read to him.
+^ strike_broken | 52 | ELEVEN HURT AT HARMON WORKS GATE | Trucks go through the line at dawn. The whistle blew on time. | They drove the trucks straight through them at Harmon's. Tobin's trucks. He's been drunk since.
+^ strike_settled | 38 | HARMON WORKS SETTLES; HALF OF CUT RESTORED | Hands go back Monday. 'It's half,' says Miss Kowalczyk. 'It was none.' | They won, at Harmon's. Well, half. When did you last win half of anything?
+^ queer_raid | 50 | TREASURY MEN SEIZE BOGUS TENS IN YARDS | Plates 'the finest seen in this district'; three held. | They found a money press in the Yards, behind a lot of carnival heads. I've been looking at my change all morning.
+^ queer_canal | 28 | BOGUS TENS STOP AS SUDDENLY AS THEY CAME | Treasury puzzled; a clock shop on Canal Street is to let. | No more of those funny tens. Pity. They were nicer than the real ones.
+^ queer_spread | 26 | BOGUS TENS NOW IN EVERY DISTRICT | Grocers refuse the note altogether. 'Even the good ones,' says one. | You can't spend a ten in this town any more. Nobody'll take it. Who carries a ten, anyway?
+^ soup_coal | 12 | COAL FOR THE KITCHEN, AND NO NAME | Eleven hundred bowls yesterday. Sister Benedicta thanks 'whoever it is, and He knows'. | The Kitchen's got its coal again. Still nobody says who from.
+^ soup_cold | 34 | KITCHEN ON CANAL STREET SHUTS MORNINGS | No coal before noon. The line forms anyway. | The Kitchen's cold till noon now. They stand there just the same, as if it might change its mind.
+^ widow_lost | 15 | BOARDING HOUSE CHANGES HANDS | An old debt settled, Mr. Krantz's office says. | Krantz got the Dunphy house. She still cooks in it. She asks him for the egg money.
+^ widow_crane | 36 | ATTORNEY'S NOTARY 'SIGNED FOR DEAD MEN' | Bar association to ask Mr. Silas Crane about nine promissory notes. | Crane's been writing notes for dead people to sign. They don't complain, and they don't haggle.
+
+# ################################################################ Riverside Ward
+
+= flood | Ignatius Flood | "Put it away. I've no drawers left."
+* hello ?new | "Sign in, please. If you're dead, somebody else has to." He doesn't take his feet off the desk. There's a magazine on it with a lady and a knife.
++ book ?hand=1 | I want to see the last three hearts.
++ job | Quiet in here.
++ corrigan | Who else comes by at night?
+* hello | "Evening. We've two that came in by streetcar." Flood turns down the radio, out of respect. // "You again. People will say we're courting."
++ book ?hand=1 | I want to see the last three hearts.
++ job | How do you stand it?
++ corrigan | Who else comes by at night?
++ capone | What are you reading?
+* book | "Ezra's been talking to you. He writes to me as well. With a ribbon on." He swings the register round. "Same doctor for all three. Look at the date on him, if you want to see something funny."
++ bye | I'll read it.
+* job | "Nobody complains. Nobody's late. And you learn things. A man with eleven cents on him and a manicure, now, that's a story."
+* corrigan | "Sergeant Corrigan. Nine till half past eleven, most nights. He says he's making inquiries." Flood looks at the cabinet marked FORMALDEHYDE. "The inquiries are about level with the label."
+* capone | "True cases. There's one about Capone, how they got him on his income tax. He's in Atlanta now, mending shoes. I'd have liked to have him in here. Professionally, I mean."
+
+= morgue_book | The register
+* hello ?hand=1 | Three names, three weeks, one word: HEART. Signed each time J. ABBOTT, M.D., in a slanting hand that never lifts the pen. Under the glass on the desk is an old notice with a black border: the funeral of Dr. James Abbott, April 1929.
+! hand=2; know lipski; like ezra read the register
++ bye | Busy, for a dead man.
+* hello | Names, hours, and where they were found. UNKNOWN MALE comes up more than any other name in Chicago.
+
+= ezra | Ezra Morrow | "There's no need for that. I'll have you in the end whatever you do."
+* hello ?new | A tall man is moving a lily one inch to the left. "Don't sit on the end of that pew, he's not finished with it. Morrow. You're a Mercer. You have your father's collarbones."
++ men ?hand=0 | You knew my father?
++ trade | Business good?
++ flowers | Who's in the box?
+* hello ?hand:law | "They've gone to Joliet, the two that mixed it. I wrote to the families. People like to know it wasn't their heart." He puts out a hand, and it's warm, which is a surprise.
++ trade | How's business?
++ flowers | Who's this?
+* hello ?hand:sold | "You knew, Mr. Mercer. I've another one here that you knew about." He doesn't turn round.
++ bye | (There's nothing to say to that.)
+* hello ?hand:print | "I've had two bricks and eleven letters of thanks. I'm keeping the bricks."
++ trade | How's business?
+* hello ?hand>1 | "You've been reading. It shows on a man. Well?"
++ where | What do you think killed them?
++ flowers | Who's in the box tonight?
+* hello | "Good evening. Mind the trestle." He's talking to you, or to the trestle.
++ men ?hand=0 | You said something about three men.
++ where ?hand=1 | Tell me again about those certificates.
++ trade | How's business?
++ flowers | Who's in the box?
+* men | "I washed him. I wash everybody. You get to know people." He lowers his voice, though only one of you could be overheard. "I've buried three men this month who died of heart. Strong lads, blue lips. And the same handwriting on all of them. I collect handwriting. I don't like this one."
++ take | What do you want done?
++ bye | That's a matter for the police.
+* take | "I went to the police. A Sergeant Corrigan told me to stick to my own end of it. Flood at the morgue keeps the register. Go and read it, and tell me I'm a foolish old man."
+! hand=1; know morgue; deal ezra
+* where | "A dead man's lips tell the truth. Blue isn't heart. Ask a druggist, not a doctor, doctors are sensitive. Lipska on the Market side won't tell you stories."
+! know lipski
+* trade | "Steady. It was good in twenty-six. Mr. O'Banion's was the year before, of course, not ours, ten thousand dollars for the coffin alone. We had a Genna cousin. Everybody came, and nobody would sit by the window."
+* flowers | "Mr. Pulaski, tram conductor. Nobody's come. So I've told him what the weather is doing, and Lenore will play him something at ten."
+
+= lenore | Lenore Morrow | "Father will want to measure you, if you go on holding that."
+* hello ?hand>3&!hand:law | "Mr. Mercer. There's a man in the street who wasn't there yesterday. He's been admiring our window." She goes on writing. "Is that because of you, or because of Father?"
++ careful | Keep the blind down for a few nights.
++ father | Does he ever sleep?
+* hello | She's entering something in a ledger in violet ink. "If it's a burial, Father. If it's the bill, me. If it's neither, how nice."
++ dates ?widow=2 | You buried a Michael Dunphy, in March.
++ father | Is your father always like that?
++ her | What do you do when the place is shut?
++ history | You must see all sorts.
+* dates | She turns back nine months without hunting for it. "Dunphy, Michael. Died on the seventh, buried on the ninth, Greenlawn. Oak, with brass. She paid in three parts. Why?"
+! widow=3
++ bye | Because he signed something on the twelfth.
+* careful | "We've tried that. It's a funeral parlour, people think it's always down." But she gets up and does it.
+* father | "He's the kindest man in Chicago. He just talks to the wrong half of it."
+* her | "I play the organ at St. Brendan's, badly, and I go to the pictures, where they get up again afterwards. Mr. Feeney lets me in for nothing. I'm told I have a good laugh for a house that's half empty."
+* history | "Nobody's the same size as their name. There was a man in here in twenty-nine, after that business in the garage on Clark Street. They'd filled the papers with him. He was five foot four, and he'd a letter from his mother."
+
+= funeral_card | The card
+* hello | IN LOVING MEMORY, and a name, and underneath in violet ink: he always gave the children the bell to ring.
+
+= corrigan | Sgt. Corrigan | "Now that's a felony. I'd do something about it if I could find the other one of you."
+* hello ?hand=4&hand+1 | Corrigan's hand is flat on the wall, holding it up. "Mercer. I hear you've been to see my doctor. That's a private matter, between a man and his doctor and three or four stiffs."
++ sell | What's it worth to you if I forget it?
++ ask | Why, Corrigan? Ten dollars a man?
++ mercy | Tell Riley yourself. Tonight, before I do.
+* hello ?hand=4 | "Mercer." He's looking at the place just beside you. "You've been asking things. You want to stop that. It gives you lines."
++ sell | What's it worth to you if I forget it?
++ ask | Why, Corrigan?
++ mercy | Tell Riley yourself. Before I do.
+* hello ?hand:sold | "My friend! My partner." He has you by the lapel. He's crying a little, or it's the whiskey. "You're as bad as I am. You don't know what a comfort that is."
++ bye | (Take his hand off your coat.)
+* hello ?late | "Who's that? Mercer. Siddown. Nobody sits down." There's a bottle in the wastebasket, and another wastebasket.
++ wife | Go home, Sergeant.
++ job | You on duty?
++ capone | You were there in the big days.
+* hello | Detective Sergeant Corrigan smells of cloves, and of what the cloves are for. "Danny Mercer. I knew your old man. He owed me a dollar."
++ job | You on duty?
++ capone | You must have seen it all, in the twenties.
++ wife | Somebody waiting up for you?
+* sell | He's sober in a second, and it's worse. "Fifty." He counts it out in fives, from a roll with a rubber band. "And if anybody picks you up this month, you say my name. That's all it's good for, my name. Use it while it lasts."
+! hand:sold; hand=9 You took Corrigan's fifty dollars. Nobody has been told, and the liquor is still out there.; get 50; heat -2; deal corrigan; cross ezra; liking -0.6
++ bye | (Pocket it.)
+* ask | "Because they were dead already! Who's it hurt? A fellow says sign this, or the boys will wonder how you paid for the house. There's no house any more. She took the house." He looks for his hat. It's on his head.
++ sell | What's it worth to you if I forget it?
++ mercy | Then tell Riley. Tonight.
+* mercy | For a long time he says nothing. Then he unpins the badge, and it takes him three tries. "I was good, you know. I was a good one, in twenty-one." He walks to the sergeant's desk as though it were across the lake.
+! hand:law; hand=9 Corrigan gave himself up. Riley wrote it down, and Fell is talking.; f.corrigan_out; f.corrigan_mercy; heat -1.5; like corrigan; like ezra; respect 0.6; warm rourke hegarty 0.05
++ bye | (Walk behind him, in case he falls.)
+* job | "I'm always on duty. That's what's the matter with me."
+* capone | "I shook his hand in twenty-seven, at the Hawthorne. Like shaking hands with a ham. Then this fellow Ness turns up from the government, won't take a cigar. I thought, well, that's the end of something." He drinks to it.
+* wife | "There's a dog." He thinks. "There was a dog."
+
+= keogh | Packy Keogh | "Drop it. You hit with this, or this." He shows you the two of them.
+* hello ?fight:win&fight>3 | "Seen the roof? I'm having it mended. First time in my life I bet on my own fighter." He punches your arm, and you'll have the mark till Tuesday.
++ joey ?f.joey_hurt | How's the kid?
++ news | Anybody else coming up?
+* hello ?fight:dive&fight>3 | Keogh goes on taping a pair of hands. "He went down like a girl fainting in church. I had eleven years in that boy."
++ news | Anybody else coming up?
+* hello | "Keep off the canvas in them shoes." Keogh has an ear like a dropped pie. "You here to train or to talk? They cost the same, and talk's worse for you."
++ kid ?fight=0 | Who's the kid on the bag?
++ lou ?fight=2 | It's the fifth round, Keogh. Somebody's bought it.
++ train | Show me something.
++ news | Who's any good?
+* kid | "Joey Maslanka. Best left hand on Canal Street, and for two weeks he's been hitting like he's knocking at a door. He's got Red Dolan on Saturday. He won't tell me. He might tell somebody who isn't me."
+! fight=1
++ bye | I'll ask him.
+* lou | He stops taping. "Lou. I threw that smiling son of a gun out of here in March." He looks over at the boy. "Don't tell me what Joey says. Just tell him I'd sooner have him lose honest, or run, than that."
+! like keogh
+* joey | "Two ribs and a wrist. Four men, in the alley. He says he got one of them with the left." Keogh blows his nose. "He says he'd do it again. I'd put my shirt on it."
+* train | He moves your foot with his. "There. Now you're standing on the ground. Most fellows never get that far." You go a round with the bag. The bag takes it on points.
+! pass 30; had.train
+* news | "Barney Ross, from Maxwell Street. Remember I said it. That boy's going to be champion of the world, and he learned it carrying groceries."
+
+= joey | Joey Maslanka | "That what it's come to? Go ahead. It'd save me a trip."
+* hello ?fight:win&fight>3 | Two fingers in a splint and one eye shut, and he's grinning. "You see it? The left? Nobody saw it. He didn't see it."
++ bye | I heard it from here, kid.
+* hello ?fight:dive&fight>3 | He's sweeping the floor. He doesn't look up. "I got my sixty. You get yours?"
++ bye | (Leave him to it.)
+* hello ?fight=3 | "I know what I'm doing," he tells the bag.
++ bye | Sure you do.
+* hello ?fight=1 | "Keogh send you? Tell him I'm tired." The bag hardly moves when he hits it.
++ tell | Nobody sent me. Who's been to see you?
++ bye | Get some sleep.
+* hello ?fight=2 | "You seen Lou?" He looks past you, at the door.
++ fight | Fight him, Joey. Straight.
++ dive | Take the money. It's one night.
++ run | Get on a train. I'll stand you the fare ($20).
++ bye | Not yet.
+* hello | "Can't stop, I've got two more rounds." He hits the bag, and the dust jumps out of the rafters.
++ sister | Is that your sister over there?
++ bye | Don't let me hold you up.
+* sister | "Stella. She paints eyes on dolls. Six hundred a day, and she can tell when I'm lying from behind."
+* tell | It takes him a whole round. "Fella with a smile on him. I go to sleep in the fifth, there's sixty dollars, and Stella keeps her job at the doll works. I don't, she don't." He hits the bag once, and the chain rings. "He has a place behind an umbrella shop, on Canal."
+! fight=2; know smiling
++ fight | Fight him straight.
++ dive | Take the money, Joey.
++ run | Get out of town. I'll stand you the fare ($20).
+* fight | He looks at his left hand as though you'd just given it to him. "He'll send somebody after." "Probably." "All right," says Joey. "All right."
+! fight:win; fight=3; respect 0.4; like joey
+* dive | "Everybody says that." He unwraps one hand, slowly. "You know what Keogh calls it? Going to the dentist." You don't feel as clever as you did.
+! fight:dive; fight=3; liking -0.4
+* run ?$20 | He counts it twice. "Milwaukee. I've a cousin has a bakery. Tell Stella after the train goes, not before. She'd come and carry my bag."
+! pay 20; fight:run; fight=3; like joey; like stella
+* run | "With what?" He's looked at your hat, and your shoes, and added it up.
+
+= stella | Stella Maslanka | "Not in here. I've got eyes drying."
+* hello ?f.joey_hurt | "He can't hold a spoon and he's never been so happy. You did that." She doesn't decide whether she's thanking you. "They let me go on Monday. I'm at the Kitchen now, mornings. It's steadier than dolls."
++ bye | I'm sorry about the job.
+* hello ?fight=2 | "You're the one he talked to. What has he got himself into? No. Don't tell me. Tell me he's going to be alive on Sunday."
++ lou | That depends on Lou Santangelo.
++ bye | He'll be alive on Sunday.
+* hello | She's painting an eye the size of a bean, and her hand doesn't move when she speaks. "If you're buying, Mrs. Stroh. If you're looking, look fast, we're on piece work."
++ dolls | What's it like, all those faces?
++ joey | You're Joey's sister.
+* lou | "Him. He came to the gate here with a bag of oranges. I threw one at him." She paints a lash. "I'd throw the rest."
+* dolls | "You start to think they're talking about you." She turns one round. "This lot's for Toronto. They weigh more. I don't ask. Five cents a head if you don't ask."
+! f.heavy_dolls
+* joey | "I raised him. I was eleven. He'll tell you he raised himself, off the ground, with one hand."
+
+= whisper | Whisper | "I seen nothing. I'm very good at it."
+* hello ?had.whisper | "That's all there is tonight, mister. I can't hear faster than people talk."
++ bye | Tomorrow, then.
+* hello | He talks as if somebody were asleep. "I hear things. It's the walls, they're only wire." He looks at your pocket. "A quarter's a loud noise to me."
++ hear ?$0.25 | Here's a quarter. What do you hear?
++ letter ?!f.letter | You all right?
++ bye | Keep your ears open.
+* hear | "There's men that change which corner they stand on, and nobody puts it in the paper." He tells you whose corner it is now. The quarter's gone, and you never saw it go.
+! pay 0.25; had.whisper; lead 1
+* letter | "Can't write, see. I've a girl in Duluth, thirty now. I'd only want to say I'm not dead." He laughs, without any sound in it. "Well, not to worry her."
+! f.letter; know nightschool
++ bye | There's a teacher on Canal Street who writes letters.
+
+= fight_bill | The bill
+* hello ?fight>3 | Saturday's has been torn down. NEXT SATURDAY, it says, and there's a photograph of somebody who hasn't learned to duck.
+* hello | SATURDAY. TEN ROUNDS. "RED" DOLAN OF CICERO V. JOEY MASLANKA OF CANAL STREET. LADIES HALF PRICE. NO BETTING. Somebody has written the odds in under it.
+
+= weil | Tobias Weil | "That'll ruin the hang of the coat."
+* hello | Weil looks at your shoulders before he looks at you. "That suit was made by somebody who'd only heard of people. Sit down. Stand up, I mean."
++ suit ?$18&!f.suit | Make me a new one ($18).
++ suit2 ?$18&f.suit | Another suit, different again ($18).
++ debt | You look worried.
++ trade | Who comes in here?
+* suit | Chalk, pins, forty minutes of breathing in. What you see in the glass has a narrower shoulder and a kinder face. "Grey," Weil says. "Nobody ever told a policeman 'he was a man in grey'."
+! pay 18; f.suit; described -0.45; pass 40; deal weil; checks suit
+* suit2 | "Brown, this time. A man who sells something." He takes the old one in exchange, and you don't see where he puts it.
+! pay 18; described -0.45; pass 40; deal weil; checks suit
+* debt ?widow:torn | "Krantz sent back my paper. Torn in half, with compliments. I think he's dying." He threads a needle at the first try.
+* debt | "I borrowed sixty for the machine. I've paid ninety. I owe forty." He says it the way you'd say a nursery rhyme. "Mr. Krantz explained it to me, with Mr. Dugan sitting on the machine."
+! know krantz
+* trade | "A senator's nephew. Two bridegrooms. And a fellow of Mr. Capone's, once, for three suits with the left side cut full. I didn't ask what for. I cut it very nicely."
+
+= margaret | Margaret Mercer | "Daniel. On the sideboard. And wash your hands."
+* hello ?new | Your mother looks at you for a while, and then at the clock. "So you do know the way." There's a second cup on the table. There's always a second cup.
++ sit | I should have come before.
++ eat | Something smells good.
++ rourke | Don't start about Rourke, Ma.
+* hello ?f.kitchen_cold | "They've no coal at the Kitchen till noon. I stood with them an hour. You'd not know anything about it." It isn't a question.
++ bye | No, Ma.
+* hello ?f.gave_ma&!f.gave_ma2 | "He sings at six in the morning. Six! I've named him Alphonse, he's that full of himself." The canary says something about that.
+! f.gave_ma2
++ eat | Is there any of that stew?
++ kit | Kit Dolan's back in town.
+* hello | "You're thin." She says it every time. "Take the good chair. Not that one, that one's for company."
++ bird ?f.bird | I've brought you something. (Give her the canary.)
++ eat ?!had.stew | Is there any of that stew?
++ rourke | You want to say something about Rourke?
++ kit | Kit Dolan's back in town.
++ father | Tell me about Pa.
+* sit | "You should. Sit down, then. It's only a chair, it doesn't bite, and it doesn't forgive you either."
+! like margaret came to see her
+* eat | She fills the bowl twice without asking. For a quarter of an hour nobody wants anything from you.
+! had.stew; dress; pass 20; like margaret ate what he was given
+* rourke | "I say nothing. He sends a ham at Christmas. I give it to the Dunphys." She wipes a clean table. "It's a very good ham."
+* kit | "I know she is. She's been to see me, which is more than some people." She won't say any more, and she's a bad hand at hiding that there is more.
+! know kits
+* father | "He was a great one for next week, your father." She looks at the pictures. "There's things I'll tell you, Daniel. Not with your coat on."
+* bird | She doesn't say a word. She puts the cage in the window, moves the geranium six inches for it, and goes into the other room for a minute.
+! -f.bird; f.gave_ma; like margaret a canary; liking 0.2
+
+= mother_wall | The pictures
+* hello | You at six, with a hoop. Your father outside the car barns, in the uniform, squinting. And a space where the paper's a different colour, with a nail still in it.
+
+= dunphy | Nell Dunphy | "Not in the front hall, dear, I've just done the floor."
+* hello ?widow:torn | "Torn in four! I've had it framed." She has, too; it's by the mailboxes. "There's a bed here for you any night of your life, and no dollar."
++ bedfree | I'll take you up on that.
++ house | Who's in the house?
+* hello ?widow:lost | "It's Mr. Krantz's house, dear. I only live in it." She pushes the register over. "The bed's a dollar and a half now."
++ bye | I'm sorry, Mrs. Dunphy.
+* hello ?widow>0&widow<4 | "He was here again, that Dugan. He sits on the stairs. He doesn't do anything. He's so polite about it."
++ pay ?widow>0&$140 | Let me pay the note. ($140)
++ bed ?$1 | A bed for the night ($1).
++ house | Who's in the house?
+* hello | "Nine lodgers and one bath, so if you want it hot, be a Lutheran, they go first. What'll it be, dear?"
++ trouble ?widow=0 | Something wrong?
++ bed ?$1 | A bed for the night ($1).
++ house | Who's in the house?
+* trouble | "It's nothing. It's a hundred and forty dollars." She sits down on the stairs. "Michael signed a note, they say. He never told me. He told me when he bought a hat! And now a Mr. Krantz wants it, or he wants the house."
+! widow=1; know krantz; deal dunphy
++ bye | I'll go and look at that note.
+* pay | She holds on to the newel post. "I can't take that." She takes it. You've never been looked at like that by anybody you weren't related to.
+! pay 140; widow:paid; widow=9 You paid the widow's note yourself. Krantz wrote out a receipt, and wondered about you.; like dunphy paid the note; liking 1.2; respect 0.2; news widow_paid
+* bed | The sheets are darned and very clean. Somebody on the floor above walks up and down till two.
+! pay 1; sleep evening
+* bedfree | She gives you the front room, and you can hear her telling the stairs to be quiet.
+! sleep evening
+* house | "Two Lutherans, a trombone, a girl from the telephone exchange, and the Colonel, who's a guest, until he pays, and then I suppose he'll be a lodger."
+
+^ widow_paid | 10 | BOARDING HOUSE SAVED BY STRANGER | Mrs. Dunphy will say only that he has kind ears. | Somebody paid the Dunphy widow's note. A hundred and forty dollars! Kind ears, she says.
+
+= colonel | The Colonel | "My dear boy! At my age one should be allowed to finish the sentence."
+* hello ?f.brick | "Ah. The investor!" He moves his chair a little nearer the door.
++ back | It's brass, Colonel.
++ bye | How's Arizona?
+* hello | He rises an inch, for manners. "Colonel Beauregard Tate. Cattle, sir, and latterly minerals. You have the look of a man who'd recognise an opportunity if it were introduced."
++ brick ?$5 | What kind of opportunity? ($5)
++ war | Colonel of what?
++ bye | I have the look. It's just the look.
+* brick | It comes wrapped in a sock: a gold brick, two inches by one. "Five dollars, as between gentlemen. I was offered a thousand in Tucson." It's a lovely weight.
+! pay 5; f.brick
+* back | "Is it! Then we've both been deceived." He thinks about it, sighs, and gives you back three dollars and a tip. "Never buy anything in a sock. That's worth the two."
+! -f.brick; get 3; f.sock; respect 0.1
+* war | "Of a hotel, originally. Then the hotel burned down, and it seemed a pity to waste the word."
+
+= dugan | Moose Dugan | Dugan looks at the gun, and at you, and at the chair, as if deciding which to put away first.
+* hello ?soup=3 | Dugan stands between you and the desk. There's iron on his heels; you heard him coming before you saw him. "He's busy."
++ soup | You've been carrying envelopes to Canal Street, Moose.
++ bye | Some other time.
+* hello ?widow=1 | "I only sit," says Dugan. He has an orange. He's peeling it in one piece, very carefully. "It's what I do. He says sit, I sit."
++ soft | You like it, frightening widows?
++ bye | Don't let me stop you.
+* hello | Dugan fills the place where the door would be. "He's in, if you've come to pay. If you've come not to pay, he's also in."
++ soft | Long day?
+* soup | He goes pink to the ears. "That's private! That's the only nice job I've got." He takes his hat off, remembers, and puts it on again. "Don't say I said. He'd be ashamed."
+* soft | "She gives me tea," he says. "Nobody ever gives you tea. I feel terrible." He offers you a piece of the orange.
+
+= fell | Dr. Fell | "You won't. You'll need me on Thursday."
+* hello ?hand=3 | There's a slip on his desk, half written. The hand slants. It never lifts the pen. He sees you see it. "Are you ill?" says Dr. Fell. "Say yes."
++ truth | You've been dead since 1929, Dr. Abbott.
++ bye | Not yet.
+* hello ?hand:law | "I'm on bail, and I'm sober. It's a horrible combination. Show me where it hurts."
++ fix ?$4 | Patch me up ($4).
++ bye | Nowhere you can reach.
+* hello ?hand>3 | "You've had what I have. Go and spend it." His hands are in his pockets, to keep them still.
++ fix ?$4 | Patch me up first ($4).
++ bye | I'm thinking about it.
+* hello | He opens the door as far as the chain. "No names. Four dollars, and you bring your own whiskey. I'll need some of it."
++ fix ?$4 | Patch me up ($4).
++ past | What did they strike you off for?
+* fix | It hurts, and it's quick, and it's beautifully done. "I was going to be a great man," he says through the thread. "I've the letters somewhere."
+! pay 4; heal; described 0.04; deal fell
+* past | "For being drunk. They were wrong. I was tired. I got drunk afterwards, to be fair to them."
+* truth | He sits down as if somebody had cut a string. "It's Corrigan. He brings me the name, ten dollars, and I find them a heart. They drank from a batch of paint thinner out of a garage on Kessler, and the garage belongs to friends of his. I only write. I've such a good hand."
+! hand=4; watch fell a doctor who isn't one; deal fell
++ bye | Keep it steady. You'll be writing it again.
+
+= kit | Kit Dolan | "Still bringing the wrong thing to a party, Danny."
+* hello ?new | She goes on sweeping up somebody else's hair. "I heard you were alive. I thought, I'll wait till he comes in, and I'll have something clever ready." She stops sweeping. "It was very clever. I've forgotten it."
++ why | Why'd you come back, Kit?
++ look | You cut it short.
++ bye | I'll come back when you remember.
+* hello ?f.gave_kit | "Your bird's learnt to swear, off Mrs. Novak." She's put it by the mirror, where it can see itself. "What do you want, Danny?"
++ detroit | Tell me about Detroit.
++ ma | You've been to see my mother.
++ cut ?$0.50&!had.cut | A haircut (50 cents).
+* hello | "Chair's free. Mouth's shut, if that's what you're after. Both the same price."
++ bird ?f.bird | This is for you. (Give her the canary.)
++ cut ?$0.50&!had.cut | A haircut (50 cents).
++ why | Why'd you come back?
++ ma | You've been to see my mother.
++ corrigan ?!f.corrigan_out | What does Corrigan want in here?
+* why | "Because I missed the smell." The stockyards wind is against the window. "That's a joke. You used to be quicker." She's looking at the door when she says it, and not at you.
+* look | "It was in somebody's way." She puts her hand to it. She hasn't decided whether to be angry that you noticed.
+* detroit | "There was a job, and a man, and then there was neither, in the wrong order." She tears the top sheet off the calendar. "That's all you get for a canary."
+! f.kit_detroit
+* ma | "She makes good tea, and she doesn't ask." A pause. "She asked once. I told her. You can ask her what I said, and she won't tell you, and that's why I told her."
+* corrigan | "He gets a shave, and he cries, and he pays. There's worse customers." She rinses the brush. "He was the one who met my train. I don't know how he knew what train."
+* cut | She does it fast, and doesn't talk, and it's the first time in five years anybody's had their hand on your head. "There. You look like somebody who'd write."
+! pay 0.5; had.cut; described -0.1; pass 20
+* bird | She looks at it for so long that the bird gets embarrassed. "You can't give a person a thing in a cage, Danny." She's already looking for somewhere to hang it.
+! -f.bird; f.gave_kit; like kit a canary
+
+= riley | Sgt. Riley | "Son, look around you. Count us. Then put that on the desk, slowly."
+* hello ?f.corrigan_mercy | "Corrigan walked up to this desk on his own two feet. Eleven years I've waited for that." Riley looks at his hands. "I hear you were behind him. I'll remember you were behind him."
++ heat | How do I stand with the precinct?
++ bye | Evening, Sergeant.
+* hello ?hand=4 | Riley's desk is a foot higher than it needs to be. "Well, Mercer. You've the look of a man with something in his mouth."
++ tell | Corrigan's been buying certificates for poisoned men.
++ heat | How do I stand with the precinct?
++ bye | It's nothing.
+* hello | "Name? I know your name. I was being polite." Sergeant Riley writes with a steel pen, and everybody waits for it.
++ heat | How do I stand here?
++ fine ?heat>1&$20 | I'd like to pay what I owe the city ($20).
++ ness | You ever meet this fellow Ness?
+* tell | The pen stops. He comes down from behind the desk, and he's a short man. "Say it again, with dates." Afterwards he blots the page. "He was best man at my wedding," says Riley. "Hollis! Get your coat."
+! hand:law; hand=9 You told Sergeant Riley. Corrigan's badge is in a drawer, and the garage on Kessler Street is boarded up.; f.corrigan_out; heat -2; like ezra; like riley; trust -6; boss Dimes was seen talking to the desk sergeant a good long time; respect -0.3; liking 0.8
++ bye | I was never here.
+* heat ?heat>4 | "There's a picture of you in the back room with a dart in it."
+* heat ?heat>1.5 | "You're mentioned. I'd not call it popularity."
+* heat | "You're not on my list tonight. It's a long list. Enjoy it."
+* fine | He writes it out, and stamps it, and for twenty dollars the City of Chicago thinks a little better of you. "It even goes to the city. You can tell your grandchildren."
+! pay 20; heat -1.5; deal riley
+* ness | "Came in here once to use the telephone. Put a nickel on the desk for it. The boys kept the nickel." He nods at it, on a nail. "As a curiosity."
+
+= hollis | Officer Hollis | "Ruth Hollis, police matron. I'm the one who'll search your mother. Put it down."
+* hello ?hand=4 | "You've been to see Fell," she says, without looking up. "There's mud on Kessler Street you don't get anywhere else."
++ tell | What would happen if somebody wrote it all down?
++ bye | I like the mud.
+* hello | "Women's side's full, the men's side's singing. If you want the sergeant, speak up. If you want the truth, I'm off at four."
++ job | How'd you come to be a copper?
++ straight | Anybody straight in this house?
+* tell | "Then I'd put it on Riley's desk myself, at a quarter to six, when there's no one to lose it." She holds out her hand for it. She's been waiting for somebody to write it down.
+! hand:law; hand=9 Ruth Hollis carried it to Riley's desk, and stood there till he'd read it.; f.corrigan_out; heat -1; like ezra; like hollis; liking 0.6
+* job | "They wanted somebody to hold the babies. I can shoot, too. They found that out at the picnic."
+* straight | "Riley. Me. The cat's been seen with fish." She counts on her fingers again and gets the same number.
+
+= drunk | A man in the cell
+* hello | "I know you," says the man behind the bars. "No, I don't. Have you a cigarette? Have you a brother?" He slides down the wall until it suits him.
+
+= wanted_board | The board
+* hello ?described>0.4 | WANTED FOR QUESTIONING. Medium height, dark hat, walks with his hands in his pockets. It isn't a bad likeness. You take your hands out of your pockets.
+* hello | WANTED: a Gus Winkler, for conversation. A poster with Mr. Capone's face on it has been turned round, and is used for the softball scores.
+
+= greer | Silas Greer | "Brother, the only thing anybody shoots in here is his mouth off."
+* hello | He's playing something with one hand and drinking coffee with the other. "Come on in. No cover, no requests, no waltzes. That's the whole constitution."
++ play | Play that again.
++ who | Who comes down here?
++ paid | Why play for nothing?
+* play | He does, and it isn't the same; it goes out the window and round the block. When you look at your watch it's half an hour later, and your shoulders have come down.
+! pass 30; had.woodshed
+* who | "Fellas from the Back Number, the Hothouse, the Paradise once the dancers drop. Louis sat in, in '28, before he went east. He blew the dust off that beam there. I haven't let anyone put it back."
+* paid | "Upstairs they pay me to play what they know. Down here I find out what I know." He finds a wrong note, likes it, and keeps it.
+
+= babylou | Baby Lou Teague | "Mister, I'm nineteen. Put it away, I've got a whole record to make."
+* hello ?f.radio_lou | "Station WLKC! Thursday! I told my mother, and she's told the county." She can't stand still.
++ bye | I'll be listening.
+* hello | She sings the way some people tell you a secret. In the middle of a line she says, "You're standing in the trumpet's spot," and finishes the line.
++ radio ?met.halliday | Dex Halliday at WLKC ought to hear you.
++ song | Whose song is that?
+* radio | "Him? With the dinner jacket?" She thinks. "Would you say it to him? If I say it, I'm a girl from a cellar."
+! f.lou_asked
+* song | "Mine. It's about a fellow. They're all about a fellow, except the one about the rent, and that's the best one."
+
+= woodbar | Eph, behind the plank | "There's a lady singing."
+* hello | "It's ten cents, it's gin, and it's honest about it." Eph wipes the plank with a newspaper. // "Corrigan's been in. He's under the table. You can have his."
++ gin ?$0.10 | A dime's worth.
++ hear | What do you hear?
+* gin | It's honest about it all the way down.
+! pay 0.1; drink
+* hear | "That the Bohemia's got the law in its pocket and a hole in the pocket. And that there's rye going about that'll put you blind. You smell it first. If it smells of nothing, leave it."
+
+= tierney | Roz Tierney | "I've one of those. Mine's under the desk, and it's pointing at you. Sit down."
+* hello ?new | "Tierney. Five dollars, and I tell you something true. You won't always like it. That's the other five." She has one eye on the street the whole time.
++ turf ?$5 | Who's holding what, out there ($5)?
++ self | Why aren't you a Pinkerton any more?
++ bye | I'll think of something.
+* hello | "Mercer. Close the door, it's the only thing in here that's private."
++ ward ?ward=1&$5 | Who's "A Friend" who pays for Paul Strand ($5)?
++ turf ?$5&!had.tierney | Who's holding what, out there ($5)?
++ police ?$5&!had.tierney2 | What have the police got on me ($5)?
++ self | Why'd you leave the Pinkertons?
+* turf | She has it on cards. Some of the names are in pencil, because they change. "That's three corners you were wrong about. Don't feel bad. Two of them are wrong about themselves."
+! pay 5; had.tierney; lead 3; deal tierney
+* police ?described>0.3 | "Your hat, your height and your hands in your pockets. Change the hat. There's a woman on the Market side, Roth, deals in other people's coats."
+! pay 5; had.tierney2; know exchange
+* police | "Less than you deserve. A name with nothing after it. I'd leave it that way."
+! pay 5; had.tierney2
+* ward | "I did that one for my own amusement." She hands you back three of the five. "The envelope goes through Clement Goodwin at the Merchants' Association. He doesn't sleep. He'll be so glad you asked."
+! pay 2; ward=2; like tierney
++ who | And who gives it to Goodwin?
+* who | "Kaz Wrobel. It's the cheapest alderman he's ever bought, and the only one who doesn't know."
+* self | "They sent me to photograph the wives. So as to have something on the strike committee." She lights a cigarette. "I gave the wives the photographs. They were nice ones."
+
+= belka | Anton Belka | "In Galicia both sides did that. I mended both sides' boots."
+* hello ?soup=2 | Belka is looking at your shoes. He's always looking at your shoes. "You have come about somebody else's feet."
++ heels | A big man, with iron on his heels. Who is he?
++ key | Is that flat still empty?
+* hello | "You lean on the left," says Belka. "You didn't, last year. Somebody has been standing on your right." He has three nails in his mouth.
++ soles ?$1&!f.soles | New soles ($1).
++ key | Do you know of anywhere a man can lie down?
++ news | Whose shoes are those?
+* heels | "Iron, size fourteen. I put them on myself. He walks on the outside of the foot, like somebody who's afraid of breaking the floor." He takes the nails out. "Moose Dugan. He is Krantz's. You didn't hear it. You saw it on a shoe."
+! soup=3; know krantz
+* key ?!knows.safeflat&f.soles | He looks at his own work on your feet. Then he unhooks a key from behind the lasts. "Marlowe side, up from the river. No name on the bell. You were never there, and neither was the last one."
+! know safeflat; f.safeflat; like belka
+* key ?knows.safeflat | "It is empty until somebody is in it. Sweep, when you go."
+* key | "I know everybody's shoes. I don't know yours," says Belka. "Come back when I've mended them."
+* soles | It takes him twenty minutes, and you sit in your socks with a retired policeman. They don't squeak. He's seen to that. "Now," says Belka, "I know you."
+! pay 1; f.soles; pass 20; deal belka
+* news | "Those? A dancer. Those, a man who tells his wife that he has a job; there's no wear on them at all, only grass. Those are Mr. Harmon's. He walks up and down."
+
+= safe_bed | The bed
+* hello | A clean blanket, a door with two bolts, and a window on the alley. Nobody knows you're here.
++ rest | Lie low till evening.
++ bye | Not now.
+* rest | You sleep in your trousers. Out there they go on looking for somebody who was seen yesterday.
+! described -0.25; heat -1; sleep evening
+
+= safe_wall | On the table
+* hello | Cut into the wood, very small, with different knives: T.M. 1919. NOBODY. ROSA K., 3 NIGHTS. GOD BLESS THE SHOEMAKER. There's room at the bottom.
+
+= fitz | Fitz | "I've had that done to me by professionals."
+* hello | One sleeve's pinned up with a medal. "Eleven machines, nine of 'em work, like the Senate. You want change?"
++ bonus | What's the medal for?
++ washington | You were in Washington this summer?
++ rourke | Anybody lean on you here?
+* bonus | "Belleau Wood. I held up my hand to ask a question." He gives you a look to see if you'll laugh. You get a free go on the Star.
+* washington | "Anacostia. Eleven weeks, me and twenty thousand, asking for what they'd promised. Then General MacArthur came down the avenue with tanks. I've been gassed by Germans, and I've been gassed by Americans. I'd give it to the Germans, they apologised."
+* rourke | "A dollar a week. I put it down under reparations." He makes change for a kid, one-handed, faster than you'd do it with two. "I'm not proud. I've got a place in the men's hotel for eight fellas who haven't a dollar."
+! know palace
+
+= strength | Try Your Strength
+* hello ?$0.01&!had.strength | A leather pad, a dial, and a painted sailor. One cent. WEAKLING. CLERK. MAN. DEMPSEY.
++ hit | Hit it.
++ bye | Keep the penny.
+* hello | The dial's still quivering from the last one. The painted sailor looks at you without much hope.
+* hit | CLERK, says the dial. // MAN, says the dial, and the bell gives half a ring. // You hit it the way Keogh showed you, off the ground, and the needle goes round to DEMPSEY and stays there. Three boys look at you as if you'd hung the moon.
+! pay 0.01; had.strength
+
+= zora | Madame Zora | "The glass didn't mention that." It's the voice of Peoria, Illinois. "Put it up, hon."
+* hello ?new | "You have crossed water," says Madame Zora. "You have lost something. You are thinking of a woman with a K." She's good. The K is only Kit's washing-line of a sign across the way, but she's good.
++ fortune ?$1 | Go on, then ($1).
++ real | Where are you from, really?
+* hello | The beads rattle. "I knew you'd come back. It's a dollar to know why."
++ fortune ?$1&!had.zora | My fortune ($1).
++ real | Where are you from, really?
++ wives | What do they ask you, the others?
+* fortune | She covers the glass. "Forget that. The judge, who sees everybody, he don't see so good. There's a man with a camera knows it. And there's a house on the Terrace, with an eight on it, where he goes to be read to. That's not the spirits, hon, that's the cook's sister."
+! pay 1; had.zora; know number8
+* real | "Peoria. My mother had a millinery. I told a lady once that the hat would change her life, and she left her husband. So I thought, well, why sell hats?"
+* wives | "Will he come back. Will he stay away. And does he know. It's the same three questions, they just take turns at who asks them."
+
+# ################################################################ Halloran Square
+
+= strand | Paul Strand | "If that's a contribution, we can't accept it."
+* hello ?ward:clean | He's doing his own mimeographing now, with ink to the elbows. "Broke, Mr. Mercer! Gloriously. You've no idea how well one sleeps."
++ chance | Can you win without money?
+* hello ?ward:quilty | "Alderman Quilty has been so helpful lately," Strand says, and frowns, like a man who's smelled gas and can't find the tap.
++ bye | Good luck in the spring.
+* hello ?ward=2 | "You look as if you'd like to tell me something, and would rather not." He's put down his pen.
++ tell | Your friend is Kaz Wrobel.
++ bye | It'll keep.
+* hello | He has a good handshake, and he has practised not practising it. "Paul Strand. I'm running for alderman, in the spring, against a man who's buried here and still votes."
++ why | What'll you do if you get in?
++ clean | Can't be bought, the poster says.
++ cermak | What does the Mayor think of you?
+* tell | He goes white, then red, then he starts laughing. "Fifteen hundred dollars. I bought the bunting with it." He takes down a hatbox. "Would you know where a person goes to give a gangster his money back?"
+! ward:clean; ward=9 You told Paul Strand. He took the money back himself, in a hatbox.; like strand; like june; warm wrobel rourke -0.05; liking 0.4
++ bye | The Golden Lantern. Order the soup.
+* chance | "No," he says. "But it's a much better speech."
+* why | "Garbage," he says, with real love. "Twice a week, on the day it says. You laugh. Nobody's ever tried it."
+* clean | "I've had two offers. I'm told that's low." June, behind him, isn't smiling.
+* cermak | "Mayor Cermak thinks in wards, and this one's Doran's. He beat Big Bill Thompson, I'll always take my hat off to him for that. But he didn't beat him with a feather."
+
+= june | June Halloway | "We have a rule about those. It's written on the door. I wrote it."
+* hello ?ward:clean | "He gave it all back. I've got a candidate with no money, and eleven new volunteers, because of it." She's eating a sandwich as if it had been a while.
++ bye | Save me a button.
+* hello ?ward=0 | "Are you a volunteer? No. You've got a pencil, though, and that's more than we have." She looks at Strand, who can't hear. "Do you ever find things out, for people?"
++ ask | Sometimes. What about?
++ work | What is it you do here?
+* hello ?ward=1 | "Anything? He keeps asking me who to thank."
++ where | Where does the envelope come from?
++ bye | Not yet.
+* hello ?ward=2 | "You know, don't you. You've got the face of somebody who's read the last page."
++ what | What do you want me to do with it?
++ bye | I'm thinking about it.
+* hello | "Stamps, votes, and somebody to fold. Which are you?"
++ work | What's the work like?
+* ask | "Five hundred a month, in cash, 'from a friend'. I've kept books for a church. Nobody's that fond of clean government. I want to know who it is before somebody else does."
+! ward=1; know merchants; deal june
+* where | "Mr. Goodwin carries it over from the Merchants' Association. He puts it down on the desk, and wipes his hand on his coat. I don't think he knows that he does it."
+! know merchants
+* what | "Tell Paul. It'll break his heart, and he'll do the right thing, and we'll lose." She looks round at the bunting. "Tell the Clarion, and it's over by Friday. I'd sooner he heard it from a person."
+* work | "I've rung nine hundred doorbells. People don't hate Doran. They just want to know if the new one will also get their brother-in-law a job."
+
+= league_list | The donors
+* hello | Dimes and quarters, in forty hands. A dollar from a chess club. And on the first of each month, typed: A FRIEND, $500. There's a ring of soy sauce on the last one.
+
+= fane | Otis Fane | He takes a step back, behind the camera. "Hold that! No. Don't hold that."
+* hello ?neg:returned | "You've taken the bread out of my mouth," says Fane. He has a black eye, and he's holding a baby on a bearskin. "Smile, precious."
++ bye | It suits you, honest work.
+* hello ?neg=1 | "A sitting? Cabinet size, three dollars, and I make you look like somebody." His eyes go to the second file, and come back. He'd be no good at cards.
++ buy ?$40 | I'll buy the Tuesday plates ($40).
++ lean | Open the second file, Otis.
++ sit ?$3&!f.portrait | Take my picture ($3).
+* hello | "Chin up. No, the other one. Charming! People never know which is their good side. I do."
++ sit ?$3&!f.portrait | Take my picture ($3).
++ who | You get all the best people, I see.
+* sit | Three minutes without breathing. He gives you a print: you look like a man about to inherit something. He keeps the plate. He always keeps the plate.
+! pay 3; f.portrait; pass 15; described 0.05
+* who | "The Van Dorens, the bench, the Opera committee." He straightens a frame. "I never forget a face. I have a system."
+* buy | "Forty?" He'd been getting thirty a month. He does the sum, and you can watch him do it. "They're only an old man being read to. You'd be amazed what people will pay for a thing that isn't even wicked."
+! pay 40; neg:have; neg=2; deal fane
+* lean | You don't raise your voice. He opens it. There are eleven envelopes, and you take the lot, and burn ten of them in his own sink while he stands there. The eleventh says PENHALLOW.
+! neg:have; neg=2; fears fane; feared 0.3; f.fane_burned; like adele
+
+= fane_files | The second file
+* hello ?neg=1 | It's locked with the kind of lock you put on a diary. Fane's under his black cloth, with a customer.
++ take | Open it.
++ bye | Leave it.
+* hello ?neg>1 | Empty. Somebody has put the aspidistra in it.
+* hello | Locked. It's labelled BABIES, M to P, and it isn't dusty, and the others are.
+* take | A hairpin and a held breath. Eleven envelopes. PENHALLOW is the fat one: an old man in a lamp-lit room with his eyes shut, and Adele Winter reading to him out of Dickens. You have them in your coat before Fane says "Cheese."
+! neg:have; neg=2; f.fane_robbed; respect 0.3; watch fane a burglary he's oddly quiet about
+
+= crane | Silas Crane | "That would be two counts. Sit down, and let's see whether we can make it none."
+* hello ?f.crane_shamed | There are lighter squares on the wall where the diplomas hung. "A clerical error. Nine clerical errors. I expect to be exonerated; I know the man."
++ bye | I'm sure you do.
+* hello ?widow=3 | "Mr. Mercer. My clock has started. What's the trouble?"
++ dead | Michael Dunphy signed your note three days after his funeral.
++ bye | It's stopped again.
+* hello ?neg=2 | "I understand you've come into possession of some photographs." He hasn't been told. He just says it, as he'd remark on the rain. "I know a person who'd give a hundred and fifty dollars for them."
++ plates | Who wants a blind judge?
++ sellp | A hundred and fifty. Done.
++ retain ?$15&!f.retainer | I want a lawyer ($15).
+* hello | "Do come in. The first five minutes are free, and you've had two."
++ retain ?$15&!f.retainer | I want a lawyer ($15).
++ doing ?f.retainer | Still my lawyer?
++ trade | Whose side are you on, generally?
+* retain | He puts the money in a drawer that has other people's money in it. "If they take you in, you say one word, and the word's Crane. It'll be half the fine, and you'll keep your bottles."
+! pay 15; f.retainer; deal crane
+* doing | "Until the retainer's used. After that I'm somebody else's lawyer, and I might be very good."
+* trade | "The side with a telephone." He smiles; it's a good one, it's been in front of juries.
+* plates | "Nobody wants a blind judge. Several people want his chair. A sighted man could be sitting in it by the end of the week, one who reads what he's given."
++ sellp | A hundred and fifty. Done.
++ bye | No.
+* sellp | He doesn't look at them. He puts them in the safe, the way you'd put away the fish knives. "You've no idea what you've done," he says pleasantly. "That's rather the beauty of you."
+! get 150; neg:sold; neg=9 Crane has the plates. The judge will have a visitor.; cross adele; cross penhallow; deal crane; f.crane_owes; liking -0.8
+* dead | For once Crane has nothing ready. "The notary," he says. "My notary's an old man, he..." He listens to how that sounds. "What would it take, Mr. Mercer, for this to be a misunderstanding?"
++ squeeze | Sixty dollars. And the note.
++ expose | It'd take the Clarion not finding out. And it's going to.
+* squeeze | He pays like a man having a tooth out. The note's on top of the bills. You hand it to Mrs. Dunphy yourself, and you don't mention the sixty.
+! get 60; widow:torn; widow=9 Crane bought your silence, and threw in the note. There are eight others like it, in other people's files.; like dunphy tore up the note; fears crane; respect 0.3
+* expose | "There are nine of them," he says, very low, to nobody. By Friday there are nine in the paper.
+! widow:crane; widow=9 Crane had a drawer of notes signed by dead men. The bar association has them now, and Mrs. Dunphy has her house.; like dunphy tore up the note; like ida; cross crane; liking 0.8; respect 0.3; -f.retainer
+
+= penhallow | Judge Penhallow | "I can hear what that is. Ten days. Put it on the rail, for the clerk."
+* hello ?neg:returned | "I know your step," says the judge. "Wilma reads me the charge sheets now, in open court. Do you know, nobody minded? Three years I paid that man."
++ favour ?!f.judge_favour | There's the matter of my record, Judge.
++ dickens | What's she reading you?
+* hello ?neg=2 | He turns his head a little too late, and a little too far. "Who is that, please?"
++ give | Somebody who has some plates of yours. (Give them to him.)
++ bye | Nobody. I'm in the wrong court.
+* hello | "Speak up, the light's poor in here." The light's fine. He has his hand flat on a paper, as if it might tell him something that way.
++ court | What have you had tonight?
++ read ?neg=0 | You dropped this. It's upside down, sir.
+* court | "Forty-one drunks, a wife who threw a ham, and a man charged with sleeping. I asked him how he managed it."
+* read | He's quite still. "So it is," says Judge Penhallow. "Thank you. If you should ever want something to do on a Tuesday, don't." But you've seen it now.
+! know number8; f.judge_blind
+* give | He takes them by the edges, and holds them to the lamp, and can't see them. "Is it a good likeness?" he says. You tell him it is. "She does all the voices," says the judge. "I'd have gone on paying for ever."
+! neg:returned; neg=9 You gave the judge his plates. He'll tell them himself, when he's ready.; like penhallow; like adele; like wilma; f.judge_friend; heat -1; liking 0.6
+* favour | "There's nothing the matter with your record, so long as nobody reads it to me." He tears something across, quite accurately.
+! f.judge_favour; heat -3; described -0.1
+* dickens | "Bleak House. It's about a lawsuit. I laughed so much at the ending that they fetched me a glass of water."
+
+= wilma | Wilma Stitt | "Article three on the notice. Behind you."
+* hello ?neg:sold | "He went home in a cab," Wilma says. "Nineteen years, and he forgot his coat." The new man's nameplate is on the bench already. It's brass.
++ bye | (Look at the floor.)
+* hello | She slides the next sheet under the judge's hand and taps it twice. Twice for drunk. You wonder what three is. "Yes?"
++ tap | What's the tapping for?
++ work | Busy night?
+* tap | "Habit." She's a terrible liar and a very good clerk. "He's the fairest man who ever sat here, and I'll thank you to leave it there."
+* work | "Every night's busy. It's hunger and gin, in that order. He gives them ninety seconds. You'd be surprised what a person can say in ninety seconds if somebody's listening."
+
+= drunk2 | The next case
+* hello | "What'd he give the last one?" the man in the line wants to know. "Ham? What's the going rate for ham?"
+
+= pike | Avery Pike | "It's marked," she says, very fast. "All of it. And there's a button, under my foot."
+* hello ?queer:law | "They gave me a certificate," says Miss Pike. "And Mr. Boyle gave me a rise of fifty cents. I held it up to the light."
++ bye | Was it real?
+* hello ?queer:abel | "They've stopped coming. I miss them, in a way. Nobody else's engraving gives you anything to look at."
++ bye | Keep your eyes open.
+* hello ?queer=1 | "I had another this morning. A nun brought it in."
++ what | How do you tell?
++ bye | I'm looking for him.
+* hello ?f.bank_line | There's a line to the corner. Miss Pike's counting very slowly, as she's been told to, with sweat on her lip. "Next, please. We've all day. Please say you're paying in."
++ payin ?$20 | Twenty dollars. In. ($20)
++ bye | Not today.
+* hello | "Good evening. Paying in?" She's hopeful about it. "Nobody's paying in."
++ ten ?queer=0 | Can you change a ten?
++ safe | Is the bank sound?
+* payin | You say it loudly. The man behind you looks at his own forty dollars, and puts it back in his pocket. Miss Pike looks at you as if you'd held a door in a fire. "You can have it on Thursday, with interest," she says under her breath.
+! pay 20; f.paid_in; like pike; liking 0.5; respect 0.2
+* ten | She holds it up, and smiles, and stops smiling. "Where did you get this? It's beautiful. It's better than ours. Look at Mr. Hamilton's eye. Somebody loved doing that eye." She looks round. "There's a man from the Treasury by the door. I'm supposed to tell him."
+! queer=1; deal pike
++ who | Who could cut a plate like that?
++ bye | Then tell him.
+* who | "Not an American. They'd have to have been taught it, over there, the old way, with a loupe. A jeweller. A clockmaker."
+! know abel
+* what | "The real ones look as if somebody was paid to make them. These look as if somebody was afraid to make a mistake. I'd look for a jeweller. Or a man who does clocks."
+! know abel
+* safe ?f.paid_in | "It is this week. Thank you." She has your twenty in a separate envelope, with your name on.
++ back ?f.paid_in&!f.bank_line | I'll have it back now.
+* safe | "It's as sound as anybody will let it be."
+* back | "Twenty, and twenty cents." She's done the interest by hand.
+! -f.paid_in; get 20.2
+
+= boyle | Cornelius Boyle | "There's a line for that, like everything else."
+* hello | "Boyle. President. Never sounder, never sounder," he says, before you've asked him anything. The desk's empty except for a pair of opera glasses, which are trained on the door.
++ van | Who owns the bank?
++ june | You had a bad time in June.
+* van | "Our shareholders are private people." He thinks. "Person."
+* june | "That week of the convention? There were lines from here to the river. You couldn't hear Mr. Roosevelt on the radio for people asking for their money. Forty banks went. We stood. I stood on that chair there."
+
+= harker | Mr. Harker | "Harker, Treasury. I'd think about the paperwork, sir."
+* hello ?queer=2 | He's reading the same page of the same newspaper. "Mr. Mercer. I believe you've been buying a clock."
++ tell | It's behind Acme Novelty, in the Yards. And the old man was forced.
++ tellall | Acme Novelty, in the Yards. That's all I know.
++ bye | It's slow.
+* hello | A grey man in a grey coat, reading a newspaper that's two days old. "Secret Service. We do the President, and we do ten-dollar bills. I'm on the bills."
++ tens | What's so special about these tens?
++ ness | You work with Eliot Ness?
+* tens | "I've been at it nineteen years. I put one of these in my wallet by mistake." He folds the paper. "Whoever cut it signed it. They always do. It's in the feathers."
+* ness | "Mr. Ness chases barrels. They make a noise when you hit them. He gets the photographers." He isn't bitter. He's just grey.
+* tell | He writes down three words. "Forced," says Harker. "I've a drawer of forced. But I saw that eye." He closes the notebook. "I can be slow about a clock shop. I can't be slow twice."
+! queer:law; queer=9 You gave Harker the press and spoke up for the old man. Stahl's crew are in the federal building, and Abel has his sister's papers.; heat -1; like abel; respect -0.2; f.abel_free; liking 0.4; cross stahl
+* tellall | "That'll do," he says. You see it go down on the page, and under it a second line, which you can read upside down: CLOCKS?
+! queer:law; queer=9 You gave Harker the press, and nothing else. They took Stahl, and then they took Abel.; heat -1.5; respect -0.4; f.abel_gone; cross stahl
+
+= amsel | Professor Amsel | "A gambit! But a vulgar one."
+* hello ?new | "White or black?" asks the Professor, before good evening. "It's a dollar if you lose. If you win, it's a dollar also, but I'll have learnt something."
++ play ?$1 | White ($1).
++ town | What's a philosopher doing here?
+* hello | "You're thinking of moving the bishop. Everybody is always thinking of moving the bishop." He hasn't looked round.
++ play ?$1&!had.chess | A game ($1).
++ judge ?f.judge_blind | The judge plays with his hands.
++ who | Who plays here?
++ town | Why here, Professor?
+* play | Nineteen moves. He lets you think you had him at the twelfth. "You defend what you've got instead of what you need. It's a common thing, in this city." // Forty moves, and at the end he lays his own king down, very gently, and gives you two dollars. "Now you'll be unbearable."
+! pay 1; had.chess; pass 35; deal amsel
+* judge | "So you noticed. He touches the piece a second before he moves it. I've never mentioned it. He beats me two games in three, and I have eyes like an eagle."
+* who | "A bricklayer, two thieves, Miss Winter, who sees nine moves ahead and has nowhere to go with it, and a judge. Here they're only chess players. It's the last country in the world with no police."
+* town | "In Vienna they told me my lectures were corrupting the young. Here the young have no time. I've tried. They're all at work, or looking for it."
+
+= adele | Adele Winter | "You wouldn't. You couldn't even tell the waiter he'd brought the wrong soup."
+* hello ?neg:sold | She sees you, and finishes her page before she shuts the book. "He had one hour a week when somebody told him a story. How much was it? No. I'd only divide it up."
++ bye | (Go.)
+* hello ?neg:returned&!f.adele_thanks | "You gave them back." She's got hold of your sleeve, and seems surprised to find it there. "People don't. I read a great deal, and even in books they don't."
+! f.adele_thanks
++ life | What'll you do now?
++ bye | He said you do all the voices.
+* hello ?neg=1 | "Have you got them?"
++ bye | Not yet.
+* hello ?neg=2 | "You've seen them. Then you know it's the silliest secret in Chicago." She isn't laughing. "Give them to him. Please. Don't give them to me, I'd only want to keep one."
++ bye | I'll see he gets them.
+* hello ?knows.number8&neg=0 | "You've heard of the house, then. I can always tell. People stop looking at my hands." She's a chess book open on her knee. "Do you know how to make a man stop taking photographs?"
++ photo | What sort of photographs?
++ chess | What's the book?
+* hello ?new | A young woman playing both sides of a board. "You're Danny Mercer. You helped a woman with a pram on Marlowe Avenue, in October, in the rain. You didn't see me." She goes back to the game, rather red.
++ chess | Who's winning?
++ where | Where do I know you from?
+* hello | "Mr. Mercer! I mean, good evening." She's moved a knight sideways, which they don't do.
++ bird ?f.bird | Would you like a canary?
++ chess | Who's winning?
++ life | What do you want out of it all, Adele?
++ walk ?f.adele_life&!had.adele | Walk with me as far as the corner.
+* photo | "I read to an old gentleman. On Tuesdays. That's all he comes for. Fane drilled a hole in the linen closet." She closes the book on her finger. "If it gets out he's going blind, they'll have him off the bench in a week. He pays thirty dollars a month for nobody to know that he likes Dickens."
+! neg=1; know fane; know number8; deal adele
+* chess | "I am. I'm always ahead by a pawn and behind by an afternoon." She sets the king straight.
+* where | "You don't. That's all right. I'm quite used to knowing people who don't know me."
+* life | "A school. A small one, for people who were told they were too old." She says it fast, so that it'll be over. "I'm at Miss Hale's, nights, for the certificate. At Number Eight they think it's a man."
+! f.adele_life; know nightschool
+* walk | You walk to the corner, and round it, and to the next one. She talks about a book. She doesn't take your arm, and tells you she's not doing it. It's the first time you've seen her forget to be careful.
+! had.adele; pass 20; like adele walked with her; f.adele_walk
+* bird | "You can't have known," says Adele, "that nobody's ever..." and then she asks what it eats, and writes it down.
+! -f.bird; f.gave_adele; like adele a canary
+
+= krantz | Leopold Krantz | "Interest accrues in either case, Mr. Mercer."
+* hello ?soup:kept&f.soup_friend | "Mr. Mercer." He gets up. Dugan looks at him in alarm; nobody has seen him get up. "You'll have coffee. It's bad. I don't keep a good one for anybody."
++ loan ?!f.loan | I could use a hundred dollars.
++ repay ?f.loan&$110 | Here's your hundred, and ten for the wait ($110).
++ widow3 ?widow=3 | Michael Dunphy signed his note in his coffin.
+* hello ?soup=3 | He writes the figure first, and then looks up to see who it belongs to. "You have the face of a man who's not here about money. It's an unpleasant face. Well?"
++ soup | You pay for the Kitchen's coal.
++ widow ?widow=1 | Let me see the Dunphy note.
++ widow3 ?widow=3 | Michael Dunphy signed his note in his coffin.
+* hello ?widow=3 | "The Dunphy matter. You've come to pay it."
++ widow3 | He signed it three days after his own funeral.
++ bye | Not exactly.
+* hello ?widow=1 | "The Dunphy house. Yes. A hundred and forty, or the keys. I don't make people sign things. I only buy what they've signed."
++ widow | Let me see the note.
++ loan ?!f.loan | Do you lend, as well?
+* hello | Somebody has to be the last to turn out the light, and it's Krantz, and he doesn't. "Sit. It's free, the chair. You want money, or have you got some?"
++ loan ?!f.loan | I want some.
++ repay ?f.loan&$125 | I've got some. Here's your loan ($125).
++ trade | What do you really pay for people's debts?
+* widow | It's in order. A stamp, a witness, a signature with a tail on it: M. Dunphy, March 12, 1932. "I bought it from Crane the lawyer, in a bundle," says Krantz. "Eleven cents on the dollar. He vouched for all of them."
+! widow=2; know library; know crane
+* widow3 ?soup:kept | Krantz holds the note up to the light, and then, for some reason, his own hand. "I was sold this," he says. "By a lawyer." He tears it across, and across again. "I collect what's owed, Mr. Mercer. Nobody owes this."
+! widow:torn; widow=9 Krantz tore up the note himself. He'll be having a word with Silas Crane.; like dunphy tore up the note; like weil; deal krantz; liking 0.6
+* widow3 | He looks at the date for a long time. "Then I've been robbed," says Krantz, "and so has she. Forty dollars, and you didn't notice the date. Or I tear it up, and then I've paid eleven cents on the dollar for nothing. I'm an old man. Choose for me."
++ take40 | Forty dollars. I can't read dates.
++ tear | Tear it up.
+* take40 | He counts it into your hand in ones, so that you'll feel each of them. On Monday Mrs. Dunphy gives up her keys.
+! get 40; widow:lost; widow=9 You took forty dollars not to notice the date. Krantz has the house.; news widow_lost; cross dunphy; cross margaret; liking -1
+* tear | It makes very little noise. "Eleven cents on the dollar," says Krantz. "Take her the pieces. Say it came from you, I've a position to keep up."
+! widow:torn; widow=9 Krantz tore up the note. Mrs. Dunphy has had the pieces framed.; like dunphy tore up the note; liking 0.6; respect 0.2
+* soup | Dugan studies the ceiling. Krantz puts the cap on his pen. "I was nine," he says. "On that corner. It was a different soup. A woman said, take two." He's furious. "If it gets about, every widow in the ward will be up here crying. I'd be finished."
++ keep | Nobody'll hear it from me.
++ squeeze | What's it worth to you?
++ tellher | Benedicta ought to know.
+* keep | He nods, once. The envelope goes out that night, and it's fatter. Nothing's said. But after that there's a chair for you, and Dugan gets you coffee.
+! soup:kept; soup=9 Krantz pays for the coal. Nobody will hear it from you.; f.soup_friend; like krantz; like dugan; respect 0.2; liking 0.2
+* squeeze | "Fifty," says Krantz. "Of course. I'd nearly thought..." He takes it out of an envelope, one with no name on it. It was already sealed.
+! get 50; soup:squeezed; soup=9 You took the envelope. It was the Kitchen's.; cross krantz; liking -0.8; respect -0.2
+* tellher | "She'd have to thank me," says Krantz, with real horror. But he doesn't say no. On Sunday somebody sees him on Canal Street with his hat in his hands, being given a bowl, and told to take two.
+! soup:told; soup=9 You told Sister Benedicta. Krantz eats there on Sundays now, and nobody owes him anything while he does.; like benedicta; like krantz; liking 0.7; news soup_coal; f.soup_friend; f.krantz_soup
+* loan | "A hundred. A hundred and twenty-five back." He says it like grace before meat. "I don't say when. I'll be thinking of you."
+! get 100; f.loan; deal krantz
+* repay | He counts it, snaps a band round it, and draws a line through something. "You see? Nobody believes how much I enjoy that part."
+! pay 110; -f.loan; deal krantz; respect 0.2
+* trade | "Ten cents on the dollar, for a grocer. Four for an actor. For Mr. Insull's paper I'd want to be paid to take it away."
+
+= krantz_cards | The card index
+* hello ?widow=1 | DUNPHY, N. (Mrs.), boarding house. $140. Note of March 12. Bought of S. CRANE, in a lot of nine. In the same lot: WEIL, T., tailor. The other seven have crosses by them.
+* hello | Six drawers of people. WEIL, $40. ORPHEUS THEATRE, curtain, piano, $210. A card with only an address, CANAL ST., and no sum at all: it says COAL.
+
+= ida | Ida Bergstrom | "I've been sued, burned, and married. You're not even in the first three."
+* hello ?ward=2 | "You're standing like a man with a story in his shoe. Out with it, I go to press at midnight."
++ print | Strand's money comes from Kaz Wrobel.
++ handp ?hand=4 | It's not about Strand. It's Corrigan, and dead men.
++ bye | It's only a stone.
+* hello ?hand=4 | "Ezra Morrow sent me a letter, with a ribbon on. I can't print a ribbon. Have you got the rest of it?"
++ handp | I've got all of it.
++ bye | Not yet.
+* hello | "If it's a letter to the editor, I'm the editor. If it's a brick, the window's already done." There's type on her fingers, backwards.
++ trade | Does anybody read it?
++ sued | Who's suing you this week?
++ cermak | What's your view of the Mayor?
+* print | She writes it down without a word, and reads it back. She's got tears in her eyes. "I was going to vote for him," says Ida Bergstrom, and reaches for the big type.
+! ward:print; ward=9 You gave it to the Clarion. Strand is out, and Doran will have the ward for life.; like ida; cross june; cross strand; get 10; warm wrobel rourke -0.05
+* handp | It takes till three in the morning, and Tibor sets it as fast as you can say it. "You understand," says Ida, "they'll know it was you, or they'll think it was Ezra." She prints both names she's sure of, and neither of yours.
+! hand:print; hand=9 The Clarion printed all of it. They're running out of copies, and Ezra is running out of windows.; like ida; pass 120; like ezra; liking 0.6; heat -0.5; boss somebody's been feeding the Clarion
+* trade | "Twelve hundred people, and eleven hundred of them are lawyers. The Ledger has ninety thousand, and not one of them has ever written in to say it was true."
+* sued | "Alderman Doran, for 'corpulent'. I offered to print a correction with his measurements."
+* cermak | "Mr. Cermak came here in a coal cart and runs the city like one. He's got two detectives of his own with a key to everybody's door. I'd watch those two. Lang, and Miller. I'd watch them very hard."
+
+= tibor | Tibor | "You will frighten the e's. I've only just got them straight."
+* hello | "Please, not to lean on page four." Tibor sets type in a language he can't speak. "I know every word how it feels. What it means, I ask Mrs. Bergstrom, Fridays."
++ school | You could learn it.
+* school | "I go to Miss Hale, Canal Street. I was, you were. We had been." He drops in a comma like a man planting a bean. "It's a sad language. Everything in it has already happened."
+! know nightschool
+
+= clarion_proofs | The proofs
+* hello ?hand:print | THEY SIGNED FOR THE DEAD, right across the page. In the corner, in pencil: is there another word for coward? T. says no.
+* hello | WHO HEATS CITY HALL? A column on garbage, by a P. Strand. And an advertisement for a fortune teller, marked PAID IN ADVANCE, SHE SAID SHE KNEW WE'D ASK.
+
+= applegate | Percy Applegate | "Form eleven," he says faintly. "For that. Form eleven."
+* hello ?f.relief_cut | "It's a third less. I didn't cut it. I only cut it up." Applegate's stamp has worn a hole in his blotter.
++ list | Who gets the first baskets?
++ bye | Keep stamping.
+* hello | "Number?" He looks up. "You haven't got a number. You've got a coat! What are you doing in here with a coat like that?"
++ list | Who gets the first baskets?
++ how | How bad is it?
+* list | "The ones with a tick." He turns the sheet so that you can see it. The ticks are in Alderman Doran's green pencil. "I stamp what's ticked. I've a wife. She'd be unticked."
+! know league
+* how | "Seven hundred thousand out of work in the city. I had to type it. I put in one nought too few, because I thought it was a mistake."
+
+= bernice | Bernice Cole | "Oh, honey. Who've you been waiting behind?"
+* hello | "Hat size, shoe size, how many children, and don't tell me you're a family of nine, I had the same nine in this morning." She's already given you a ticket for soup.
++ how | You give it to everybody?
++ kitchen | Where's it good for?
+* how | "Percy stamps, and I see. There's a difference, and it's about four hundred tickets a week. You going to tell on me?"
+* kitchen | "Canal Street. Sister Benedicta. Somebody pays her coal, and she'd give a year off Purgatory to know who."
+! know kitchen
+
+= hungry | A man with number 88
+* hello | "Is it eighty yet?" It was sixty-one an hour ago. He's got a sharp pencil behind his ear, from some job where it mattered.
+
+= dolly | Dolly Fontaine | "Sweetheart, I've died on this stage four hundred times."
+* hello ?f.orpheus_short | "They've let the band go. I do it to a piano now, and if the piano goes, I'll do it to a man with a comb." She hitches a strap.
++ show ?$0.25&!had.show | Give me the show (25 cents).
++ life | How long have you been at it?
+* hello | "House opens at eight, hon, and I close at nine, and what's left of me signs photographs." There's sixty years of greasepaint on her, over about fifty of Dolly.
++ show ?$0.25&!had.show | I'd like to see the show (25 cents).
++ life | How long have you been at it?
++ krantz | Is it true Krantz owns the curtain?
+* show | A juggler, a dog, a man who's sawn in half by somebody out of practice. Then Dolly, who comes down to the lights and sings one your mother used to sing, and there isn't a sound from eleven people. You go out feeling you've been somewhere.
+! pay 0.25; had.show; pass 70; like dolly
+* life | "I was on before Eddie Foy, in the Iroquois days. I was on after Houdini. I've followed seals." She thinks. "The pictures have it now. But you can't throw a rose at a picture."
+* krantz | "The curtain, the piano, and a half interest in the dog. He comes on Thursdays, sits at the back, and cries at the ventriloquist. Tell anyone, and I'll deny it in two languages."
+
+= bellini | The Great Bellini | "Don't!" says a small voice from the trunk. "He's got a wife in Scranton!"
+* hello | "The Great Bellini," he says, and bows. "He means me," says somebody in the trunk.
++ dummy | Who's in the trunk?
++ trick | How do you do it?
+* dummy | "Mr. Chips. He's not speaking to me." "You sold my legs!" says the trunk. "I pawned them, with Mr. Feld. I'll have them back by Friday." "You said that LAST Friday."
+* trick | "You must have the other fellow quite clear in your mind. What he wants. What he'd never say." He looks at the trunk. "After thirty years it's only fair to ask which of us is doing it."
+
+= dummy | The trunk
+* hello | A wooden face with a monocle, and no legs. It's looking at you. You close the lid. Just as it shuts, something says, "Charming."
+
+= pearl | Pearl, in the box | "We take quarters, hon. Just quarters."
+* hello | "Stalls a quarter, gallery a dime, and you can sit on the stage if you can do something." She tears you a ticket out of pure habit and then puts it back.
++ house | Good house tonight?
+* house | "Eleven. It was nine, but they brought their feet in out of the rain. We had nine hundred, the night Lindbergh got to Paris. They stopped the show, and the dog took the bow."
+
+= moss | Gideon Moss | "You'll find that in the third aisle, under Regrettable."
+* hello | "Don't move that one. It's holding up the shop." Moss reads while he speaks to you, and turns the page at the end of your sentence, not his.
++ book ?$0.50&!had.moss | Sell me something to read (50 cents).
++ engraver ?queer=1 | Who could engrave a banknote, in this town?
++ customs | What's in the plain wrappers?
+* book | It's a detective story, and somebody has written the murderer's name on page nine. "I do that," says Moss. "It gets you through it so much faster." // It's poems. You read one on the step, and then you read it again. It's about a man walking home.
+! pay 0.5; had.moss
+* engraver | The page stops halfway. "I sold a man a book on banknote work, in the spring, in German. I wrapped it. I asked him nothing. He had a loupe on a ribbon, and he smelled of clock oil." The page goes over. "He isn't a bad man. He was crying."
+! know abel
+* customs | "A Mr. Joyce, of Dublin. The United States says you mustn't have him. There's a judge in New York thinking it over. I'd tell you it was filthy, but it's mostly breakfast."
+
+= goodwin | Clement Goodwin | "Not again," says Goodwin. "We're paid up till the first."
+* hello ?ward=1 | "The campaign? We're non-partisan. I merely pass things on." He's wiping his hand on his coat.
++ press | Whose envelope is it, Clement?
++ bye | Of course you do.
+* hello ?f.goodwin_free | "We voted," he says. "Seventeen to fourteen. Not to pay." He's grey with fright, and he's bought himself a new hat.
++ bye | Good hat.
+* hello | "Goodwin, hats and gloves. And president, for my sins." He counts the chairs again. Thirty-one. "Is it about the first of the month?"
++ pay | Who do you pay?
++ stop ?respect>2 | What if you didn't?
+* press | It comes out like a cork. "It's Wrobel's. Five hundred, on the first. He has me carry it because I've an honest face. I sell HATS, Mr. Mercer. I've to sit and listen to that young man talk about clean hands."
+! ward=2; deal goodwin
+* pay | "Four and a half per cent, to a man called Stash, for the Market side. Less, if we're punctual. I've a chart." He has. It's beautifully drawn.
+* stop | He looks at you. He looks at the chairs. "If somebody said that at the meeting," says Goodwin, "somebody they'd heard of..." You say it at the meeting. It takes four minutes, and nobody breathes.
+! f.goodwin_free; respect 0.5; weight 2; warm wrobel rourke -0.1; like goodwin; pass 60; news merchants
+
+^ merchants | 30 | SHOPKEEPERS VOTE TO STOP 'INSURANCE' | Seventeen to fourteen in Halloran Square. The fourteen asked not to be named. The seventeen asked twice. | The shopkeepers on the Square voted not to pay. Out loud! Kaz had to have it read to him.
+
+= merchant_book | The ledger
+* hello ?ward=1 | INSURANCE, 4 1/2 PER CENT. SUNDRIES. And on the first of every month: PASSED ON, C.S., $500. RECEIVED OF K.W. It's underlined so hard that the nib went through.
+! ward=2
+* hello | INSURANCE, 4 1/2 PER CENT. There's a column headed WHAT WE GET FOR IT. It's blank, month after month, in very neat blank boxes.
+
+# ################################################################ Riverfront Yards
+
+= harmon | Augustus Harmon | "So it's come to this. I gave every one of them a turkey, you know. In twenty-eight."
+* hello ?strike:broken | The lathes are running. There's a broken pane behind him with a board over it. "It's very quiet, isn't it?" he says, over the noise.
++ bye | Not from out there.
+* hello ?strike:settled | "Half," says Harmon. "I can manage half. I expect I could always have managed half." He looks ten years younger, and poor.
++ bye | Buy them a turkey.
+* hello ?strike=2 | "You've been talking to Thorson. He's been with me since the war." He sits down behind his desk as if it were sandbags. "What do you want?"
++ deal | The strike settles, or the papers hear you're selling.
++ bribe | Fifty dollars, and I've heard nothing.
+* hello ?strike=1 | "You're not one of them? Good. I can use a man at the gate on the day. Fifty dollars. I only want it to be orderly."
++ guard | Fifty dollars. I'll be at the gate.
++ why | Why four cuts, Mr. Harmon?
++ bye | I'll let you know.
+* hello | He walks up and down beside the machines that are running. There aren't many. "We made the gears for the Twelfth Street bridge. You can't see them. That's what's good about them."
++ why | Times are hard?
++ men | What do your men say?
+* why | "There are no orders. I've seen the letters, there are none." He believes it while he's saying it. Thorson, at the lathe, has stopped the belt to listen.
+* men | "They say good morning. They used to say it first."
+* guard | It's a long night and a short morning. Somebody throws a bolt. You recognise two of them. You earn your fifty, and it's the heaviest you've ever carried.
+! get 50; strike:broken; strike=9 You held the gate for Harmon, and the trucks went through.; cross rose; cross bela; liking -1.2; feared 0.5; like harmon; warm hegarty rourke -0.15
+* deal | "It was going to be after Christmas," says Harmon. He's looking at the photograph of the bridge. "Van Doren said it would look better with the payroll down." It takes him a minute to find his pen. "Half. Tell Miss Kowalczyk half. I'll tell them the rest myself."
+! strike:settled; strike=9 You put it to Harmon, and Harmon gave back half.; like rose; like thorson; respect 0.4; liking 0.6; weight 1; cross vandoren; warm hegarty rourke 0.1
+* bribe | He pays it like a man who's used to it being more. You go out by the side door. On the other side of the wall they're singing, in Hungarian, quite well.
+! get 50; strike:broken; strike=9 You took Harmon's fifty and kept his secret. The trucks came on Thursday.; cross thorson; liking -0.8
+
+= thorson | Big Nels Thorson | "You will hit the lathe. It is Swedish. Please."
+* hello ?strike=1 | "I'm foreman. I'm not in, and I'm not out." He wipes the same piece of steel again. "I've seen the order book. It's full, you know. It's full to April."
++ book | Then why's he cutting wages?
++ bye | That's a hard place to stand.
+* hello | "Good steel," says Thorson, and lets you hold it. It's the only conversation he trusts.
++ job | How long have you been here?
+* book | "A man came from Mr. Van Doren's bank with a tape measure. You don't measure what you aren't buying." He puts the steel down very gently. "He'd sell us with the wage low, like a horse with ginger. Tell Rose, or tell him that you know. I can't. I've my coat on the hook here nineteen years."
+! strike=2; like thorson
+* job | "Nineteen years. I taught half of them who are out there. They nod to me. It's worse than stones."
+
+= time_clock | The notice
+* hello | OWING TO CONDITIONS, THE RATE WILL BE 34 CENTS. The one under it says 40. The one under that says 48. Somebody has pinned a doll's hat to the top of the pile.
+
+= bruno | Concetta Bruno | "You want to rob cabbages? Take. Help yourself. They're heavy."
+* hello | "Four cents the pound, and I weigh it myself, with the thumb OFF." Mrs. Bruno holds the thumb up for you to see. There's a dent in it, from a crate in 1911.
++ toll | What does Wrobel take?
++ soup ?soup=1 | Somebody pays for the Kitchen's coal. Is it you?
++ work | When do you sleep?
+* toll | "A cent a crate. It's nothing. It's a cent." She throws an onion in a box, hard. "Nine thousand crates a week. You do it. I've done it. I do it every night, lying down."
+* soup | "Me, I send cabbages. With my name on! What's the good of it, if the saints don't know who?" She crosses herself. "Coal's a man. A man that's ashamed. Ask the drivers, at that Russian's place, they see who walks where."
+! know samovar
+* work | "Sundays, in church. The priest knows. He preaches quieter."
+
+= tally | The tally man
+* hello | "Forty-one, forty-two. If you talk, it's forty-one again." He makes a mark. "There's always one crate too many, off the two o'clock truck. Mrs. Bruno says count cabbages, so I count cabbages."
+
+= stroh | Hedwig Stroh | "Not in front of the dolls."
+* hello | "Visitors by the door, please, and no cigar, they're celluloid." Every doll on the shelf behind her is looking the same way. It's the way you came in.
++ heavy ?f.heavy_dolls&!f.doll_told | Why do the Toronto ones weigh more?
++ girls | How are the wages?
+* heavy | She sends the nearest girl for more lashes. "I've never opened one," says Mrs. Stroh. "Mr. Pruss's daughter does the papers. If you're a policeman, I've a very bad memory. If you aren't, take one, for your little girl, and go."
+! f.doll_told; f.doll; know pruss
+* girls | "Eleven dollars, if they're quick. Stella Maslanka does six hundred eyes a day, and never two that squint. I'd give her twelve. I'm not asked."
+
+= doll_crate | The crate for Toronto
+* hello ?f.doll_told&!f.doll_open | You turn her over. There's a seam under the curls, glued twice.
++ open | See what's in her head.
++ bye | Leave the lady alone.
+* hello ?f.doll_open | TORONTO, says the stencil. Somebody's painted the last one's eyes shut.
+* hello | A rosebud mouth and one curl. She says "Mama" when you tip her. Then she ticks, a little, as though there were something loose inside.
+* open | Cotton wool; and in the cotton wool four small rings and a brooch that some lady on the Terrace told the insurance company was gone for good. You take a ring. Who's she going to tell?
+! f.doll_open; get 35; respect 0.2; watch dolls jewellery in a doll's head
+
+= quill | Elmer Quill | "There's two hundred and ten men in here. Sixty-one of them snore. Please don't start them all off."
+* hello | "Twenty-five cents. Blanket's extra, the wire's free." He used to write it all in copperplate, and he still does.
++ cage ?$0.25 | Give me a cage (25 cents).
++ men | Who stays here?
+* cage | You lie and look at the sky through chicken wire, only it isn't the sky. Somebody's talking to his wife. After a while you realise that he's alone, and that nobody minds.
+! pay 0.25; sleep evening
+* men | "That one drove a locomotive. That one played the cello. The one with the broom owned the First Prairie Trust. He's very good with the broom."
+
+= banker | The man with the broom
+* hello | "Lift your feet, please." He sweeps under you, with attention. "I had four hundred depositors. I sweep for an hour for each of them. I've got as far as the M's."
+
+= hattie | Hattie Marquis | "In here? With that? Look what you're standing in, you daft boy."
+* hello | "Put that cigarette out, or put it in your eye." The stove behind her is red hot, and nobody has ever been able to explain that to her. "What'll it be?"
++ road ?$1&!had.hattie | A dollar's worth of road news ($1).
++ trade | Who buys here?
++ move | Aren't you worried about the stove?
+* road | "There's coppers about in pairs, and they buy from me, the cheap sort do." She tells you who's stopping what tonight, and where the one with the bad knee stands. "You never bought anything. Harry never does either."
+! pay 1; had.hattie; checks road
+* trade | "Tobin. Doyle's lot. Three beer trucks that say LAUNDRY. And a hearse that gets eleven miles to the gallon, which is a lot of funerals."
+* move | "It's been there since Mr. Marquis. He's not with us." She looks up at a patch on the ceiling. "He was a smoker."
+
+= stahl | Rudy Stahl | "Easy! That's the carnival stuff, it's only paper. All of it's only paper."
+* hello ?queer:in | "Partner! How'd they go down?" He has green thumbs.
++ bye | They went down.
+* hello ?queer=2 | He's got a wrench in one hand, and behind him tens are hanging on a line like somebody's shirts. "We're shut. It's heads, mister. Novelty heads."
++ in ?$30 | They're good. Thirty dollars' worth ($30).
++ papers | Give the old man his sister's papers.
++ bye | Nice heads.
+* hello | "We're shut," he says. "It's novelties." A papier-mâché Mr. Hoover looks over his shoulder.
++ bye | I'll come back for Halloween.
+* in | A hundred in tens, still a little damp. You're rid of them by Sunday, at four different racetracks, and your heart's in your mouth each time. "Anytime," says Stahl. "The old man's good for years."
+! pay 30; get 100; queer:in; queer=9 You bought in. They're spending your tens from here to Cicero.; heat 0.5; cross abel; respect 0.3; liking -0.3
+* papers ?respect>3 | He looks at you, and places you. The wrench goes down. "I only work here," says Stahl, and gives you an envelope with a Polish stamp on it. Tomorrow there'll be nobody here, and the plates will be in the canal.
+! queer:abel; queer=9 You got Abel his sister's papers. The plates are in the canal, and the old man's on a train to meet a boat.; like abel; respect 0.4; liking 0.6; feared 0.2
+* papers ?$60 | "For sixty," says Stahl, "I could have lost them." He's thinking of Cicero, and of how long a man can think of Cicero. You pay.
+! pay 60; queer:abel; queer=9 Sixty dollars bought Abel his sister's papers. The old man went that night, and the plates went in the canal.; like abel; liking 0.8
+* papers | "What's it worth? I've people to answer to. Sixty." He can see that you haven't got it.
+
+= acme_press | What's drying
+* hello ?queer:abel | A line, with the pegs still on it. A clean square on the floor, where something heavy stood.
+* hello ?f.plates_gone | Chalk marks, a Treasury seal, and Mr. Hoover on his side in the corner.
+* hello | Alexander Hamilton, forty times over, on a washing line. In the corner of each, among the feathers, smaller than you'd think a hand could make it: M.A.
+
+= prantl | Otto Prantl | "Careful! The yeast, it is nervous!"
+* hello ?n>4 | "Six votes!" says Prantl. He's said it to everybody since Monday. "Twelve years, and six votes. But in the new Congress..." He pats the vat as you'd pat a horse that's nearly home.
++ taste ?!had.beer | What's in number three?
++ after | What'll you do when it's legal?
++ who | Who buys it now?
+* hello | "One half of one per cent!" says Prantl. "I make beer, and then I take it out again. It's like being paid to kill swans."
++ taste ?!had.beer | What's in number three?
++ after | You think they'll ever repeal it?
++ who | Who buys it?
+* taste | He looks at the door, and draws you a glass. It's cold, and brown, and it tastes of 1915. Neither of you says anything till it's gone.
+! had.beer; drink; like prantl
+* after | "On that day I'll open the doors, and it's free till it's gone. And on the next day," he says, with much less joy, "Anheuser-Busch."
+* who | "Everybody. Mr. Wrobel, for the Lantern. The Terrace, in boxes marked HYMNALS. Before, it was Mr. Torrio, such a gentleman, he'd ask after the hops. He's in New York now. He had the sense to stop. They shot him first, but still."
+
+= vat3 | Vat number three
+* hello | You lift the lid an inch. It's the smell of every Saturday before you were grown.
+
+= tobin | Mick Tobin | "Go on, then. I've a truck outside that'd bury you for nothing."
+* hello ?strike:broken | Tobin's in his chair with his coat on. He's been there since the morning. "I told them drive slow," he says. "I told them."
++ bye | (Leave him.)
+* hello ?strike=1&!f.no_trucks | "I've six trucks going to Harmon's at dawn, Thursday. It's only driving," says Tobin. You hadn't asked him.
++ talk ?met.rose | You know who's on that gate, Mick?
++ money ?$30 | What would it cost for six trucks not to start ($30)?
++ lean ?fear>2 | Those trucks would be a shame to lose.
++ bye | Just driving.
+* hello | "Tobin Haulage. Anything, anywhere, and I don't look in the back." There's a union card in a frame on the wall. It's his father's.
++ card | Whose card is that?
++ work | What's the work like?
+* talk | "I know who's on it. I know every damn one of them. Bela Szabo stood for my youngest." He looks at the frame. A long minute goes by, and then he picks up the telephone. "Tell Harmon I've got magneto trouble," says Mick Tobin. "All six."
+! f.no_trucks; like tobin; like rose; liking 0.6; respect 0.2
+* money | He takes it, and gives you back ten. "I'd have done it for twenty," he says, "and I'd have done it for nothing by about Wednesday."
+! pay 20; f.no_trucks; like tobin; liking 0.4
+* lean | He looks at you with great weariness. "You're all the same bloody fella," he says. But the trucks don't go.
+! f.no_trucks; fears tobin; feared 0.4
+* card | "Da's. Teamsters, 1905. He got it broken over his head, and they sewed it together. The card, I mean. And the head."
+* work | "Pickles, pianos, a bear. Last week it was voters." He shrugs. "They were heavier than the bear."
+
+= mooney | Mooney
+* hello | "He's in a mood," says Mooney, from under a truck. "He's always in a mood. He wants to be a decent man and own nine trucks."
+
+= stokes | Barnaby Stokes | "Sold! Sold, whatever it is!"
+* hello ?had.box | "One to a customer, one to a customer! The railways are losing things as fast as they can."
++ what | What's the best thing you ever sold?
+* hello | "Two dollars the box! It may be silver, it may be spats! The railway doesn't know, and nor do I, and that, sir, is commerce!"
++ box ?$2&!f.box1 | I'll take one ($2).
++ box2 ?$2&f.box1&!f.box2 | Another box ($2).
++ box3 ?$2&f.box2&!f.box3 | One more ($2).
++ box4 ?$2&f.box3 | I can't help myself ($2).
++ what | What's the best thing you ever sold?
+* box | Eleven left shoes, and a tin of excellent cigars. A fellow outside gives you three dollars for the cigars. He wants to know about the shoes.
+! pay 2; had.box; f.box1; get 3
+* box2 | A picture, wrapped in a tablecloth. Brown cows, a brown river. There's a label on the back, in French. It wants somebody to look at it who knows about cows.
+! pay 2; had.box; f.box2; f.picture; know ravenel
+* box3 | Letters, tied in ribbon. The ink's gone brown. You mean to read one, and you read the name on them, and take them back to the desk instead. The railway finds her, in Moline. She sends you five dollars and a pressed flower.
+! pay 2; had.box; f.box3; get 5; liking 0.3
+* box4 | It's spats. // It's a stuffed pike, and somebody buys it off you before you're at the door. // Hymnals. They clink. Two bottles of something from Ontario.
+! pay 2; had.box; get 1.5
+* what | "A crate of live eels, in August. Or it may have been the worst. It's a question of when you opened it."
+
+= bidder | A lady with a list
+* hello | "I'm looking for a blue trunk," she says. "I come on Tuesdays. And Wednesdays." She's got the claim ticket. It's from 1926.
+
+= rose | Rose Kowalczyk | "We've had those from the other side already. Either sit down, or go and stand with them."
+* hello ?strike:settled | "Half!" says Rose. She's lost her voice, and it comes out as a creak. "You can't eat a principle, but you can eat half." She makes you take a nickel button. It says SOLIDARITY, and it's crooked.
++ bye | I'll wear it under the lapel.
+* hello ?strike:broken | She has a bandage, and a list of who's in which hospital. She looks at you, and reads you the list. All of it.
++ bye | (Hear her out.)
+* hello ?strike=0 | "You're from the paper. No, you're not, you've no notebook." She's twenty-six, and a hundred and sixty people are watching her to see if she's tired. "Then who are you?"
++ what | What's it about, the strike?
++ bye | Nobody. Good luck.
+* hello ?strike=2 | "Well? You've got a look."
++ sale | Harmon's order book is full. He's selling you with the wages down.
++ bye | Not yet.
+* hello | "They'll bring in new men on trucks. It's what they do. We've got soup, and we've got singing, and Bela's got a wrench he thinks I don't know about."
++ help | What would help?
++ local | Is Local 9 behind you?
+* what | "Fifty-five cents, then forty-eight, then forty. Now thirty-four. He calls them 'conditions'." She puts the pencil down. "He's hired Tobin's trucks for Thursday. If they get through the gate, it's over, and somebody will be under a wheel. If you know Tobin, talk to him. If you don't, don't stand there being sorry."
+! strike=1; know tobin; know harmon; deal rose
+* help | "No trucks. Or the truth about the order book. Thorson won't look at me. When a Swede won't look at you, there's something written down."
+* local | "In spirit," says Rose. "Local 9 sent us a ham."
+* sale | She reads it twice. Then she climbs on a chair, and reads it to all of them, in three languages. You've never heard a silence like it, or what came after. By night there's a man from Harmon's at the door, with his hat in his hand.
+! strike:settled; strike=9 Rose read Harmon's order book out loud. He gave back half by nightfall.; like rose; like bela; liking 1; respect 0.3; cross vandoren; warm hegarty rourke 0.1; weight 1
+
+= bela | Uncle Bela | "This," says Bela, and shows you a ladle, "is bigger."
+* hello | "You eat first, you talk after. It's the only rule. Rose has others."
++ eat ?!had.goulash | What is it?
++ wrench | I hear you've got a wrench.
+* eat | "Goulash. It had meat in it on Monday. It remembers." You'd be glad of it anywhere.
+! had.goulash; pass 10; dress
+* wrench | "What wrench?" He moves his foot, and something clanks. "It's for the pipes. If somebody's pipe should come at Rose."
+
+= strike_list | The list by the door
+* hello ?strike:broken | The names are still up. Eleven have a small cross beside them, with the ward number of the hospital.
+* hello | A hundred and sixty names, and what each one can spare, and what each one needs. KOWALCZYK R.: spare, nothing. Need, sleep.
+
+= pruss | Leonie Pruss | "Is it to declare?"
+* hello | "Forwarding. From, to, contents, value, and we'll agree on which of those are true." She has four rubber stamps and fires them like a gunman.
++ river ?$4&!had.pruss | What's coming up the river ($4)?
++ dolls ?f.doll_told | What's in the dolls, Miss Pruss?
++ beck | How do you get on with Inspector Beck?
+* river | "Whatever it says, I typed it." She tells you which of the docks have changed their minds lately, and whose mind it was. "That's not information. That's handwriting."
+! pay 4; had.pruss; lead 2; deal pruss
+* dolls | "Celluloid, cotton, sentiment." BANG goes the stamp. "I forward dolls. If somebody on the Terrace loses a ring, and the insurance is kind about it, and it's found again in Toronto, well, that's a happy ending. I'm only the stamps."
+* beck | "He can't be bribed. It's very restful. I simply give him so much true paper that he never gets to the other."
+
+# ################################################################ Canal Market
+
+= benedicta | Sister Benedicta | "You'll put that in your pocket, and you'll peel."
+* hello ?f.krantz_soup | "Mr. Krantz comes Sundays," she says, with a perfectly straight face. "He found fault with the carrots. I've put him in charge of them."
++ eat ?!had.soup | Is there any left?
+* hello ?f.kitchen_cold | The stove's out. She has her coat on over the habit. "It's noon now, before we can light it," says Sister Benedicta. "Somebody must have fallen on hard times. I pray for him."
++ coal ?$10 | Here's ten for coal ($10).
++ bye | (There isn't much to say.)
+* hello ?soup=0 | "Peel, or eat?" She hands you a knife before you've answered. "You're a big lad. You can do both."
++ coal1 | Who pays for all this?
++ eat ?!had.soup | Eat.
+* hello | "Eleven hundred and four yesterday. I count the bowls, and I don't count the people. It's kinder."
++ eat ?!had.soup | Is there any left?
++ give ?$5&!had.alms | Put this in the box ($5).
++ who ?soup=1 | What do you know about the envelope?
+* coal1 | "God, and Mrs. Bruno, and a man I've never met. He sends money for the coal, in a plain envelope, on the first of the month. It's late." She's peeling very fast. "I'd like to know who he is. If he's in trouble, we're a place for that."
+! soup=1; know samovar; deal benedicta
+* who | "It's under the door before Mass. Always new notes. Once there was a footprint, in the snow, a very large one. There's some Russians drive for the rich, at the Blue Samovar. They sit in cars all day, and see who walks where."
+! know samovar
+* eat | It's barley, and it's hot, and nobody asks you what you've done to deserve it. You see a man you used to run with, down the table, and he sees you, and you both look at your spoons.
+! had.soup; pass 15
+* give | She bites it. "Habit," she says. "We had a button, last week."
+! pay 5; had.alms; liking 0.3; like benedicta
+* coal | It's lit by the time you get to the door. You hear the first match, and then all of them moving up.
+! pay 10; -f.kitchen_cold; like benedicta; like margaret; liking 0.6
+
+= line | A man in the line
+* hello | "Don't look at me, look at the fella in front, that's how it's done." He's got a clean collar on. // "I laid half the bricks in this street," he says. "I know where there's a loose one, if it comes to that."
+
+= cantor | Jakub Cantor | "You'll kill them! Not with that. With the fright."
+* hello | "Softly, softly. He's learning Verdi." Cantor has seed in his beard. The whole shop looks at you sideways, one eye at a time.
++ buy ?$1.50&!f.bird | I'll take a canary ($1.50).
++ cellar | Who buys them?
++ parrot | What about the parrot?
+* buy | He chooses for you. It takes ten minutes, and he asks what sort of person it's for. "Ah," says Cantor. "Then this one. He's a liar, but he's good company." You walk out with a cage, and everybody on Canal Street smiles at you. You'd forgotten they could.
+! pay 1.5; f.bird; deal cantor
+* cellar | "Old ladies, for the singing. Miners, for the stopping." He lowers his voice. "Now it's men with stills. If the bird falls down, they run. I've asked them, please, buy a window."
+* parrot | "Belonged to a bookmaker, who had to leave suddenly. He won't learn a hymn. He gives me five to two on everything."
+
+= parrot | The parrot
+* hello ?fight=3&fight:win | "Maslanka in the fifth!" screams the parrot. "Maslanka! Put your shirt on it!" Cantor throws a cloth over him.
+* hello ?fight=2 | "Fifth round!" says the parrot. "Fifth round! Who's a clever boy? Lou's a clever boy!"
+* hello ?had.parrot | The parrot turns his back on you. He's a professional.
+* hello | "Five to two! Five to two! Never heard of him, officer!" // "Who's a pretty boy? Not Nitti! Not Nitti!" // "Pay the man! PAY the man!"
+! had.parrot
+
+= lou | Smiling Lou Santangelo | He goes on smiling. He can't help it. "In my own place? With my own dice looking on?"
+* hello ?fight:win&fight>3 | "You cost me eleven hundred dollars," says Lou, smiling. "Your friend with the left hand cost me eleven hundred. He's paid some of it. Throw the dice, Mercer. I'd like to see you lose."
++ bye | Not my night.
+* hello ?fight:dive&fight>3&!f.lou_paid | "Here he is, here's the diplomat." Lou puts five tens down on the rail. "For your trouble with the kid. I'd never have thought of just telling him to."
++ takeit | (Take it.)
++ refuse | Keep it.
+* hello ?fight=2 | The scar holds up one corner of his mouth, and the other one isn't amused. "You've been talking to my fighter."
++ offer | What's it worth if he does go down?
++ offit | Let the kid alone, Lou.
++ bet ?$20&!f.bet | Twenty on Maslanka ($20).
+* hello ?fight=3 | "Saturday," says Lou. "I've got a chair by the ring. You want a piece of it?"
++ bet ?$20&!f.bet | Twenty on Maslanka, to win ($20).
++ bye | I'll read about it.
+* hello | "You want an umbrella?" says Lou. He smiles. He always smiles. "No. You want a chance."
++ how | How does it work?
++ kaz | This Wrobel's place?
+* offer | "Fifty, to you. I never knew a fella mind lying down so much. You'd think I'd asked him to die."
+* offit | "It isn't me, it's the arithmetic. There's nine hundred on him, from people who like him. People shouldn't like things." He smiles. "You do what you want. But I'd do it before Saturday."
+* bet | "On HIM?" He writes it down as you'd write down something a child had said. "At four to one, Mercer, I'll frame it."
+! pay 20; f.bet
+* takeit | It's very clean money. That's what's the matter with it.
+! get 50; f.lou_paid; liking -0.3
+* refuse | "Suit yourself," says Lou. For once the smile and the rest of him agree: he thinks you're a fool.
+! f.lou_paid; like joey
+* how | "Seven, eleven, you win. Two, three, twelve, you don't. Anything else, you sweat. The dice are honest, it's only people that aren't."
+* kaz | "He has a fifth of it. He has a fifth of my mother's funeral."
+
+= gambler | A man who's nearly even
+* hello | "One more and I'm even," he says. He's been nearly even since Wednesday. His watch isn't on his wrist any more, and he keeps looking to see the time.
+
+= dice | The dice
+* hello ?f.bet&fight:win&fight>3 | Lou's put it on the rail for you, four times twenty and your twenty back. He's smiling so hard that it must hurt.
++ collect | (Pick it up.)
+* hello ?$1 | "Who's throwing?" A dollar, or five. The table goes quiet, the way they do.
++ one ?$1 | A dollar.
++ five ?$5 | Five dollars.
++ bye | Just looking.
+* hello | You haven't got a dollar. The dice can tell.
+* collect | A hundred dollars. Nobody at the table says a word until you've gone, and then they all do.
+! get 100; -f.bet; f.bet_won; respect 0.4
+* one | THROW 1
++ one ?$1 | Again.
++ five ?$5 | Five dollars.
++ bye | That'll do.
+* five | THROW 5
++ five ?$5 | Again.
++ one ?$1 | A dollar.
++ bye | That'll do.
+
+= roth | Bathsheba Roth | "A muff, dear. I've a lovely muff would cover that."
+* hello | "Don't tell me. Forty regular, and you've been sleeping in it." She's holding a dead man's overcoat up against you before you can say good evening.
++ coat ?$6&!had.coat | Make me look like somebody else ($6).
++ where | Where does it all come from?
+* coat | A brown coat, a soft hat, and spectacles with window glass in them. "There," says Mrs. Roth. "You sell insurance. You're sorry to trouble people." Two policemen pass you on the corner, and one of them says excuse me.
+! pay 6; had.coat; described -0.3; pass 15; checks suit
+* where | "Widows, and brides who thought better of it. There's a wedding dress there's been to the altar four times and never once got as far as 'I do'. It's good luck, I tell them. It's a narrow escape in satin."
+
+= kasimir | Old Kasimir | "Ah! The second act!"
+* hello ?ward:print | There's a new puppet, with an honest face and a hatbox. Kasimir has hung him by one string. "He was funny for one week," he says. "Now nobody laughs. I'll have to make him a dragon."
++ bye | Make him a good one.
+* hello | He's mending a king. "Saturday we have the Alderman and the Devil. The Devil has hired a lawyer. Children, five cents. Aldermen, at their own risk."
++ show ?$0.05&!had.puppet | Let me see a bit of it (5 cents).
++ capone | The villain's got a white hat on.
++ money | Anybody ever complain?
+* show | The Devil offers the Alderman the whole ward. "But I have it already," says the Alderman. The Devil takes his hat off. Forty children fall about, and so does a man at the back who you know for a fact votes twice.
+! pay 0.05; had.puppet; pass 25
+* capone | "They still hiss him! He's in Atlanta since May, I tell them, the train went from Dearborn Station, I saw it, he gave cigars away. They don't care. They want the hat."
+* money | "A gentleman gave me twenty dollars to leave the Alderman out." He works a string, and the Alderman bows, counts something, and bows again. "So now he has a scene where he does that."
+
+= puppets | The puppets
+* hello | A king, a priest, a policeman with two faces that turn. And one with no face at all yet, in a dark coat, with its hands in its pockets.
+
+= abel | Mendel Abel | "Go on. It would be quicker than what I'm waiting for."
+* hello ?f.abel_free | Every clock in the shop has been set right. "She comes on the twentieth," says Abel. "My sister. Through New York. I've made her a clock that doesn't strike. She never liked to be told."
++ bye | What's the time, Mr. Abel?
+* hello ?queer=1 | He's got a loupe in his eye, and when he sees the bill in your hand, he doesn't take it out. He doesn't do anything.
++ plate | You signed it. In the feathers.
++ bye | My watch is slow.
+* hello ?queer=2 | "You've been there?" says Abel. "Did you see where he keeps them? A brown envelope. Anna's photograph is on the first page."
++ why | Why does Stahl have her papers?
++ bye | I'm going to get them.
+* hello | Forty clocks, and no two agree. "They're all right, somewhere," says Abel. "That's Kraków. That one is Vienna. That one's broken, but I'm fond of it."
++ watch ?$1&!f.watch | Can you mend this ($1)?
++ trade | Where'd you learn it?
+* watch | He opens it, and sighs, and breathes on it once. It's kept time ever since. "It only wanted somebody to look at it," says Abel.
+! pay 1; f.watch; deal abel
+* trade | "The Imperial and Royal Printing Office." He stops. "Clocks! Clocks, I learnt from my father." His hands have gone under the bench.
+! f.abel_hint
+* plate | "Forty years," he says at last, "and nobody ever saw it." Then it all comes. Stahl brought her visa papers over for a favour, and he's kept them, for another favour. Two plates, a front and a back. "He says one more. He says it each time. Behind the novelty place, in the Yards."
+! queer=2; know acme; deal abel
+* why | "He had a cousin at the consulate. He was so kind about it!" Abel looks at his fingers as if they belonged to somebody he'd trusted.
+
+= perl | Mrs. Perl | "That's not how we break the ice, darling."
+* hello ?new | "Thirty-one, own teeth, no hat size to speak of, lives alone, mother living." She's writing it down. "What do you earn? Never mind. What would you SAY you earn?"
++ no | I'm not in the market, Mrs. Perl.
++ who | Who've you got?
+* hello | "I'm still looking for you. It's the profession, darling. I put 'night work'."
++ kit ?met.kit | What do people say about Kit Dolan?
++ who | Who's on the books?
++ wrobel | Is it true about Wrobel's mother?
+* no | "Nobody's in the market. They're just standing near it."
+* who | "A dentist. Two widows with buildings. A very nice boy who sets type and cries at commas." She fans them out like a straight flush.
+* kit | "She came in to return a ring. Not to sell. To return! It wasn't from you, was it? No." Mrs. Perl looks at you with professional pity. "It was from Detroit."
+! f.kit_ring
+* wrobel | "Every Thursday she comes. 'Find him a girl who'll tell him no.' Darling, I say, I've looked in four wards."
+
+= duda | Halina Duda | "I had you out by the feet, Daniel Mercer. I can put you back."
+* hello | "Wipe your boots. There's one asleep." She has forearms like a docker's. There's a cradle by the stove, and nobody in the room who looks like its mother.
++ baby ?!f.baby | Whose is that?
++ me | You delivered me?
++ book | You write them all down?
+* baby | "Nobody's. It was on my step on Sunday, in a hatbox from the Terrace. A very good hatbox." She looks at you, and you can see her not asking. "The Sister at the Kitchen will know of somebody. It wants a person to carry a letter."
+! f.baby; know kitchen; deal duda
+* me | "A Tuesday. Your father was sick in the coal scuttle. Your mother asked me one thing that night, and I promised her I'd never say it." She tucks in a corner. "So don't look at me like that. It's good news or it's bad news, and it's hers."
+* book | "Date, weight, and who she said. If that book ever burned, there's two aldermen who'd pay for the candle."
+
+= hale | Edith Hale | "I shall count to three. Then you will conjugate it."
+* hello ?f.letter&!f.letter_done | "Sit anywhere. We are doing the past tense, and it's doing us." She has chalk on her cheek.
++ letter | There's a man at the Palace who needs a letter written. To Duluth.
++ pay | They really don't pay you?
+* hello | "If you're from the Board, I'm not here. If you're a pupil, you're late. If you're a grocer, I have forty dollars in scrip, and I'd take thirty."
++ pay | They really don't pay you?
++ who | Who comes?
++ scrip ?$10&!f.scrip | I'll change ten of it, at par ($10).
+* letter | "What's he want to say?" "That he isn't dead." She writes it there and then, a page and a half, and reads it to the class. A bricklayer has to go outside. Nine days later there's an answer with a photograph in it. Whisper shows it to you without saying a word.
+! f.letter_done; like whisper; like hale; liking 0.6
+* pay | "Three times, since last January. In cash, I mean. The rest is scrip. It's a promise from the Board of Education, and the grocer teaches me what that's worth." She rubs out WE HAVE. "I have seen City Hall find money for a cornerstone."
+* who | "Forty-one bricklayers, a man who guards an alderman, and Miss Winter, who ought to be standing where I am." She looks at the empty desk. "She will, too. I've never said it to her. Don't you."
+* scrip | You've got a piece of paper that says the City of Chicago owes you ten dollars. She's got ten dollars. She turns round to the blackboard for rather a long time.
+! pay 10; f.scrip; like hale; liking 0.5
+
+= vera | Princess Vera | "In Petersburg they at least wiped their boots first."
+* hello | "You may kiss the hand, or you may order. The hand's free." She may really be a princess. The samovar is real, at any rate.
++ envelope ?soup=1 | A man carries envelopes to Canal Street. Your drivers must have seen him.
++ gossip ?$0.25&!had.vera | A glass of tea, and what goes with it (25 cents).
++ you | Is it true, about the Emperor?
+* envelope | She says a word over her shoulder, in Russian, and a chauffeur answers without lowering his newspaper. "A very big man. Iron on his heels. He takes his hat off in the soup line, and nobody has told him to. Dmitri thinks he looks like a piano somebody has been unkind to." She pours. "Ask a shoemaker."
+! soup=2; know belka
+* gossip | "Mr. Van Doren's car waits outside a bank that's closed. Mrs. Van Doren's waits outside a charity that's closed. And Miss Rourke walks. She's the only one of them who knows what it costs to heat a room." // "The Captain drove a gentleman to Number Eight, on the Terrace, with a book under his arm. He came out with the same book. Now, who goes there to read?"
+! pay 0.25; had.vera; know number8; know vanfund
+* you | "He danced with me, when I was six. He counted under his breath." She looks into the glass. "It's all anybody has left of him, darling: he counted."
+
+= captain | Captain Dragunov | "Very good grip. No safety. You're dead, I'm sorry."
+* hello | "Tea? Or tea?" He stands behind the bar as if it were about to be charged. "I had four hundred horses. Now I've a Packard, and on Sundays the samovar."
++ drive | Whom do you drive?
+* drive | "The Van Dorens, since the crash. He sits in the back and adds. He says numbers aloud. I think that he doesn't know. Last week he said 'Harmon, forty thousand' from the Drake all the way to the bridge."
+
+= lipska | Wanda Lipska | "That isn't on the list of things I fill."
+* hello ?hand=2 | "Prescription?" She looks at you again. "No. Question."
++ blue | What gives a man blue lips, and looks like heart?
++ dress ?$1 | I need a dressing ($1).
+* hello | "Cough, nerves, or 'a touch of the cold'?" Nobody in the line has a cold. They've all got slips for a pint. "The United States permits it. I'm not asked to."
++ dress ?$1 | I need a dressing ($1).
++ pint ?$3&!had.pint | I've a touch of the cold ($3).
++ law | All of these are legal?
+* blue | "Wood alcohol. It takes the eyes, and then it takes the rest." She's gone to a drawer. "I've had three widows in. And I'll show you something else." She puts a slip on the counter, and another, and another, with one slanting hand on all of them. "Dr. L. Fell, upstairs rear, Kessler Street. I stopped filling them in November."
+! hand=3; know fell; like lipska
+* dress | Iodine, lint, and a bandage put on as though she meant it to be there for the resurrection. "It's clean. That's all I promise. See the Doc."
+! pay 1; dress; deal lipska
+* pint | You cough. She writes COUGH. A pint of Old Grand-Dad, bottled in bond, with a label as long as a sermon: ONE TABLESPOONFUL. "In ten days," says Wanda Lipska, "you may be ill again."
+! pay 3; had.pint; rye 1
+* law | "One pint in ten days, on a doctor's word. There's a doctor on Halsted who has two hundred patients, all with the same cough, and one with a trombone."
+
+# ################################################################ Lincoln Terrace
+
+= halliday | Dex Halliday | "And a very good evening to YOU, sir, who appear to be holding a..." He covers the microphone. "Are you mad?"
+* hello ?f.radio_lou | "That girl! Four hundred telephone calls. One was a proposal, and one was from Pittsburgh." He's forgotten to use the voice.
++ news | What's on the wire?
+* hello ?f.lou_asked&!f.radio_lou | "Yes? Three minutes. I'm on at the hour." It's a voice like a warm bath, coming out of a man with a cold.
++ lou | There's a girl singing in a cellar on Riverside. You want to hear her.
++ news | What's on the wire?
+* hello | "Good evening, ladies and gentlemen," says Dex Halliday, to you, from habit. "Forgive me. One's mouth just goes."
++ news | What's on the wire?
++ not | Anything you're not allowed to read?
++ who | Who's listening?
+* lou | "They all sing in cellars," he sighs. But he comes, that night, in the dinner jacket, and sits on a coal box. He doesn't say anything for eleven minutes, and nobody who's met him has ever seen that. Baby Lou's on the air Thursday.
+! f.radio_lou; like halliday; like babylou; liking 0.5; respect 0.1; pass 60; news radio_lou
+* news ?n>17&n<21 | "Nitti. I read it as they wrote it: 'fired first, police say.' I've never leaned so hard on two words in my life."
+* news | "Mr. Roosevelt's in Albany, waiting for March. Mr. Hoover's in Washington, waiting for March. I said 'the nation waits', and the soap people asked me if I could make it brighter."
+* not | He looks at the glass, and at the engineer. "There's a list. It's the sponsors', mostly. 'Bank', as of June, unless it's followed by 'holiday'. 'Hungry' is all right before nine."
+* who | "Nobody's ever told me. Think of it. Every night, into the dark, for seven years. There was a letter from a lighthouse, once. I have it here." He does.
+
+^ radio_lou | 11 | CELLAR SONGSTRESS STOPS THE SWITCHBOARD | WLKC besieged with calls for Miss Lou Teague, 19, of nowhere in particular. | Did you hear that girl on the radio? My wife stopped ironing. There's a hole in my shirt, the shape of that song.
+
+= engineer | The engineer
+* hello | He holds up a finger. Then four. Then one again. Then he shrugs, and goes back to his sandwich. You've been on the air for a second and a half.
+
+= station_log | The log
+* hello | 9.00 NEWS (no banks). 9.15 SOAP. 9.30 PIANO. 9.45 A TALK ON THRIFT: cancelled, the speaker is bankrupt. In the margin: caller asks is anybody there. Told yes.
+
+= prentiss | Alden Prentiss | "You're four years late. Everybody else has already had a go."
+* hello ?f.shares&n>15 | "Mr. Mercer. I hardly like to tell you. It went UP." He's looking at the tape as you'd look at a dog that had spoken.
++ sell | Then sell it.
++ bye | Leave it in.
+* hello | "Prentiss. There's a Lowe on the glass, under the paint. He went out by the window, I by the stairs. One's always rather sorry about it, on a Monday."
++ buy ?$10&!f.shares | What can I get for ten dollars ($10)?
++ insull | Did you lose much?
++ van ?strike=2 | Is Van Doren buying the Harmon Works?
+* buy | "Sixty shares of something. Last time, it would have been a tenth of one." He writes the slip out in full, in a beautiful hand, and blots it. "Forget about it. That's the only system that ever worked."
+! pay 10; f.shares
+* sell | Twenty-two dollars, and sixty cents. He gives it to you with both hands. "I'd forgotten," says Alden Prentiss. "It used to do that."
+! get 22.6; -f.shares; like prentiss
+* insull | "All of it. It was Mr. Insull's. You bought it as you'd buy a Bible. He's in Athens now, looking at ruins. I'm told he's very much at home."
+* van | "For forty thousand, if the payroll comes down. I typed it for him. I do typing." He takes off his glasses and cleans them. "I thought: somebody should mention that."
+
+= ticker | The tape
+* hello ?f.bank_line | M&D BNK 3 1/8... 2 7/8... 2 1/4. Then nothing for a whole minute. It isn't that it has stopped. It's thinking.
+* hello | It comes out at about a foot an hour. Steel, 33. Somebody has let last week's lie where it fell, and the cat's had kittens in it.
+
+= hazel | Hazel | "Number, please," she says, quite steadily, "and I've got the police on position four."
+* hello | "Number, please. Number, please. I'm sorry, that line's engaged," says Hazel, and puts her hand over the mouthpiece. "It's been engaged for nine years."
++ hear ?$2&!had.hazel | Who's been ringing whom ($2)?
++ wrong ?hand>0&hand<4 | Does anybody ring Dr. Fell, on Kessler Street?
++ job | Do you ever listen in?
+* hear | "It's against the rules." She plugs in two people who hate each other. "So I only tell you who. I never tell you what." She does tell you who. You could draw a map from it, and you do.
+! pay 2; had.hazel; lead 2; deal hazel
+* wrong | "Riverside 4410? Just the one caller. The precinct house. After midnight, and he never gets the number right first time." She makes a face. "He says 'sweetheart'. He says it to the dial tone."
+! f.hazel_fell; know fell
+* job | "Never. Not once. You wouldn't believe what I haven't heard."
+
+= blythe | Mrs. Blythe | "Not on Company time."
+* hello | "Visitors are not permitted to speak to the operators." She's got a stopwatch on a ribbon. "Nor, for that matter, are the operators."
++ rule | How do they do their work?
+* rule | "Eleven words. Any conversation can be dealt with in eleven words. I was married on nine."
+
+= fairfax | Fairfax | "Not before six, sir. House rules."
+* hello ?f.calumet | "Good evening, Mr. Mercer. Your hat? No, sir, I never forget a guest of Miss Rourke's."
++ whiskey ?!had.calumet | Is it true about the whiskey?
++ who | Who's in tonight?
+* hello | "Are you a member, sir?" He knows you're not. He knew before you'd got to the top step. "Then you're delivering something. Most people are."
++ who | Who's in tonight?
++ rourke | Does Rourke ever come here?
+* whiskey | "Nineteen hundred and nineteen, sir. The committee bought eleven hundred cases on the last day. At the present rate the Club will run dry in 1951." He gives you an inch of it. It's like drinking a library.
+! had.calumet; drink
+* who | "Some gentlemen who don't discuss business, sir, discussing nothing else. Mr. Van Doren has the window. One doesn't take the chair beside him. It's reserved for whoever's losing."
+* rourke | "Mr. Rourke was proposed in 1924, 1927 and 1930." Fairfax moves an ashtray half an inch. "Miss Rourke has a visitor's card. I believe the gentlemen think it's funny. I don't believe Miss Rourke does."
+
+= vandoren | Winthrop Van Doren | "How vivid. Fairfax, this person's lost."
+* hello ?strike:settled | "You cost me forty thousand dollars," says Van Doren. He seems quite interested by it. "I'd always wondered what one of you would look like. Sit down."
++ job | You offering me something?
++ bye | I'd rather stand.
+* hello | "I don't believe we've met. I've seen you, though. You're one of the ones who stand outside things." He doesn't put the newspaper down, and it's yesterday's.
++ bank | You own the Merchants & Drovers.
++ league | Do you give money to Paul Strand?
++ job ?weight>15 | I hear you find uses for people.
+* bank | "One doesn't own a bank. One stands near it, and people feel warm."
+* league | "To Mr. Strand. And to Mr. Doran. And my wife gives soup." He turns the page. "I don't mind who wins, Mr. Mercer, so long as I was polite to him first."
+* job | "I'd like to know someone in your line who can read. A hundred dollars, and some day I'll ask you for something dull." He puts it on the arm of the chair. It isn't an offer, it's a leash, and he's let you see both ends of it.
++ take ?!f.leash | (Pick it up.)
++ bye | I don't do dull.
+* take | It's a new bill. He's gone back to his paper before you've folded it. "Good evening, Mr. Mercer," says Winthrop Van Doren, like somebody shutting a drawer.
+! get 100; f.leash; deal vandoren; weight 1; cross eileen
+
+= eileen | Eileen Rourke | "I grew up with those on the hall table. Beside the fruit."
+* hello ?new | "You're one of Daddy's." She says it with no heat in it at all. "It's the shoes. He tells them all to get good shoes." She has green ink on two fingers, and she's adding up a column that doesn't want to be added.
++ what | What are you doing here?
++ not | I'm nobody's.
++ sorry | Wrong door, Miss Rourke.
+* hello ?f.leash | "He's bought you a drink, hasn't he? Van Doren. They only ever buy the one." She goes on writing. "It's all right. He bought Daddy one, in 1924. He still talks about it."
++ bye | It was only a drink.
+* hello ?f.gave_eileen | "Your canary's a Communist," says Eileen. "He sings whenever Mrs. Van Doren stops talking." She's almost smiling.
++ walk ?!had.eileen&likes.eileen | Would you walk with me? As far as the lake?
++ books | How's the sum?
++ father | Does he know you're here?
+* hello | "Mr. Mercer. Have you come to give, or to look?"
++ books | What's that you're adding up?
++ bird ?f.bird | I brought this for the office. (Give her the canary.)
++ walk ?!had.eileen&likes.eileen | Would you walk with me? As far as the lake?
++ father | Does he know you're here?
+* what | "Finding out where eleven thousand dollars went. It's very simple. Four went on soup. Two went on stamps. I've found some stationery." She blots it. "I was hoping that it would be a thief. It isn't. It's lunch."
+* not | "Then you'll be the first." She does look up, then. She has her father's eyes, and it's a shock to see them without him behind them.
+* sorry | "They're all the wrong door," says Eileen. "Shut it, there's a draught."
+* books | She shows you. It takes a quarter of an hour, and you find a nine that ought to be a four, and she looks at you as though the hat stand had spoken. "You can ADD," says Eileen Rourke.
+! had.eileenbooks; pass 15; like eileen can add
+* father | "He knows everything. He's never once mentioned it. It's how he shouts." She caps the pen. "If he hears you've been here, he'll not mention that, either. I'd think about it, Mr. Mercer. I really would."
+* bird | "You're not supposed to like me," she says to the canary. "You're from the Market." She hangs it over the subscription list.
+! -f.bird; f.gave_eileen; like eileen a canary
+* walk | You go as far as the lake, and the wind's dreadful, and neither of you says it's time to turn back. She tells you that her mother used to bring her. She doesn't tell you anything else, and asks you not to look as if she had. On the way home a man across the street is reading a newspaper in the dark.
+! had.eileen; pass 60; f.eileen_walk; f.calumet; like eileen walked to the lake; trust -2; boss Dimes was seen by the lake, and he wasn't alone
+
+= thwaite | Cordelia Thwaite | "This is a library," she whispers. It's the most frightening thing anybody's said to you all year.
+* hello ?widow=2 | "We have the Ledger to 1888, and the Clarion where it hasn't been cut up. What date were you wanting?"
++ march | The second week of March. A Michael Dunphy.
++ bye | I'll look around.
+* hello | "We close at one. There's a gentleman asleep in Philosophy. If you could step round him." She's put a rug over him. It's her own.
++ old | What's in the old papers?
++ list | What's that list?
+* march | She's back in two minutes with the volume. It's a small notice. DUNPHY, Michael, suddenly, March 7. Funeral from the house, the 9th. "Is it important?" says Miss Thwaite. "It so often isn't. It's lovely when it is."
+! widow=3
+* old | "Whatever people were quite sure about, on a Tuesday." She nods at the drawers. "That's where it goes. I find it very calming, and I recommend it to politicians."
+* list | "What the trustees have asked me to remove. I haven't got to it yet." It's four pages long, and it's dated 1926. "I'm very slow."
+
+= reader | A man reading
+* hello | He's been on the same page for an hour. It's a seed catalogue. "Tomatoes," he tells you, as if it were a place he'd been.
+
+= old_papers | The old newspapers
+* hello ?widow=2 | The Ledger, March 1932. The Lindbergh baby's on every page. And at the foot of one of them: DUNPHY, Michael, suddenly, on the 7th. Buried Greenlawn, the 9th.
+! widow=3
+* hello | May 4, 1932: CAPONE ON WAY TO ATLANTA; CROWD AT DEARBORN STATION. // April 1931: CERMAK BEATS THOMPSON; 'BIG BILL' OUT. // February 15, 1929: SEVEN SHOT IN CLARK STREET GARAGE; MORAN MISSED BY MINUTES. Somebody has written in the margin: where is he now? And somebody else: he was never the same. // July 29, 1932: TROOPS DRIVE VETERANS FROM WASHINGTON.
+
+= cora | Cora Van Doren | "Is it for the raffle?"
+* hello ?f.relief_cut | "It's too dreadful about the baskets. I've given a luncheon about it."
++ give ?$5&!had.fund | Put me down for five ($5).
++ where | Where does the money go?
+* hello | "Every little helps! Well. Every large helps." She has kind eyes, and has never in her life been told no, and it's hard to say which came first.
++ give ?$5&!had.fund | Put me down for five ($5).
++ where | Where does the money go?
++ husband | Your husband's a generous man.
+* give | She writes you into the book between a duchess and a meat packer. In that column you look like a typing error.
+! pay 5; had.fund; liking 0.1
+* where | "Why, to the poor," says Mrs. Van Doren. "Miss Rourke has it all in a book. She keeps asking me about lunches. I tell her, dear, one can't ask a man for a thousand dollars over a sandwich."
+* husband | "Winthrop? He gives to everybody. He says it's cheaper than finding out what they think."
+
+= fund_book | The subscription list
+* hello | THE HON. MRS. ASHFORD, $200. W. VAN DOREN, $500. K. WROBEL, IMPORTS, $100: somebody has put a question mark by it, in green ink. ANON., $500. ROURKE, M. J., $1,000, returned with thanks. Returned again in March.
+
+= delacroix | Miss Delacroix | "We don't do that here, dear. There's a house on Canal Street for that."
+* hello ?neg=1 | "You're the one Adele spoke to. I've stopped up the linen closet with a Bible." She's knitting something small. "I run a respectable house. I mean that nobody in it lies to me."
++ judge | Who comes on Tuesdays?
++ bye | Keep the Bible there.
+* hello | A sitting room, three good lamps, and a lady knitting. "You'll have been told things. It's fifty cents for the tea, and the conversation's by arrangement."
++ tea ?$0.50 | Just the tea (50 cents).
++ adele | Is Adele here?
++ police | The police let you alone?
+* judge | "A gentleman who's read to," says Miss Delacroix. "In nineteen years I've been asked for a great many things. I charge him half. Don't tell him, he thinks it's the rate."
+* tea | It's very good tea. A man comes in, hangs up his hat, and asks for somebody to argue with him about Beethoven. It's not what you expected. It never is, she says.
+! pay 0.5; pass 20
+* adele | "After eleven. Mornings she's studying, and thinks I don't know. She's put a photograph in her Latin book. It's cut from a newspaper. It's of a street, and there's a man in it, with a pram." She looks at you over the needles. "I'd be obliged if you'd be careful, Mr. Mercer."
+* police | "The captain's man comes on the first. I give him an envelope and a piece of seed cake. I've always thought he does it for the cake."
+
+= ravenel | Hugo Ravenel | "My dear fellow, the insurance is in order. Do choose a good one."
+* hello ?f.picture | "And what have we under the tablecloth?" He's trying very hard to sound bored.
++ show | You tell me.
++ bye | Cows.
+* hello | "Don't look at the price. Look at the light. Then look at the price, and you'll feel it's the light you're paying for."
++ real | Are they real?
++ who | Who buys?
+* show | He turns it over, and back. He's forgotten to breathe through his nose. "A school piece. A minor hand. I could go to twenty-five."
++ sell25 | Twenty-five.
++ haggle | You've gone white, Mr. Ravenel.
+* sell25 | By Friday it's in the window, between two that aren't. The card says COROT. The price has three noughts. You suppose you could have asked.
+! -f.picture; get 25; f.corot_sold; deal ravenel
+* haggle | He sits. "It's real," he says, as you'd say it of a ghost. "Thirty years, and I've never..." He gives you ninety, which is all that's in the cash box, and his watch, which isn't gold. He doesn't put it in the window. He keeps it where he can see it.
+! -f.picture; get 90; f.corot_kept; like ravenel; respect 0.2
+* real | "The frames are real. The varnish is real. And the pleasure, Mr. Mercer, is absolutely genuine."
+* who | "The Calumet has nine of mine. Judge somebody, a meat packer, a lady who matches them to the curtains. Nobody's ever asked for his money back. It would mean saying so."
+
+= corot | The Corot
+* hello ?f.corot_kept | It isn't for sale. There's a chair in front of it, and the chair's warm.
+* hello | Brown cows, brown river, $1,200. Up close there's a newspaper under the paint, and you can read part of a baseball score.
+
+# ################################################################ the people the city had already
+
+= +quilty | Ald. Quilty
+* hello ?ward=2 |
++ ! sell | I know who's paying for Paul Strand.
+* sell | He gets up and shuts the door himself. "Wrobel," says Quilty. "Oh, that's lovely. That's the loveliest thing I've been told in eleven years." He gives you forty dollars, and he doesn't ring the newspapers. He rings Strand. He's going to have an alderman of his own.
+! get 40; ward:quilty; ward=9 You sold it to Quilty. Strand will win the spring with a hand on his collar.; deal quilty; cross june; weight 1; liking -0.4
+
+= +feeney | Mr. Feeney
+* hello ?met.dolly&!f.feeney_orpheus |
++ talk | The Orpheus is short of a band.
+* talk | "Dolly Fontaine!" says Feeney. "I proposed to her in 1909. From the gallery." He thinks. "We've an organ here, standing idle while they talk. And an organist." By the end of the week the Orpheus has Tuesdays, and Feeney's in the front row.
+! f.feeney_orpheus; like dolly; like feeney; liking 0.3
+
+= +novak | Mr. Novak
+* hello ?met.margaret&!f.novak_ma |
++ ma | My mother still buys here?
+* ma | "Every Friday. She counts it out, and every Friday I'm a nickel short in her favour. She thinks I can't add." He lines up the cans. "Don't tell her, Mr. Mercer. I'd lose the pleasure."
+! f.novak_ma
+
+= +sal | Sal
+* hello ?met.kit&!f.sal_kit |
++ kit | Kit Dolan's opened up round the corner.
+* kit | "Is she taking my trade? She's taking my trade. She's welcome." He strops, slowly. "She came in on the first day, and asked was it all right. Who asks? I said, Kit, there's hair enough. She had a man's razor with her, Danny. With initials. They weren't yours."
+! f.sal_kit
+
+= +rourke | Rourke
+* hello ?f.eileen_walk&!f.rourke_knows |
++ ! lake | You wanted to see me, Mr. Rourke?
+* lake | He cuts the end off a cigar. He takes some time about it. "I've a daughter, Dimes. She's good at sums." He lights it. "She walks by the lake. There's a wind there. A fella could catch his death." Nothing else. He goes back to his newspaper, and you find you've been standing up straight.
+! f.rourke_knows; trust -3
+
+= +leon | Leon Sobczak
+* hello ?strike=1&!f.no_trucks&!f.leon_strike |
++ tobin | Tobin's running strikebreakers to Harmon's on Thursday.
+* tobin | "I know. He rents my Bay 4." Leon scratches his ear with a pencil. "I could have a boxcar stood across it. They get left, you know. It's shocking how they get left." He makes a chalk mark. "All six trucks, behind one boxcar. You never asked me."
+! f.leon_strike; f.no_trucks; like rose; like leon; liking 0.3

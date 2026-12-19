@@ -173,6 +173,7 @@ namespace Chicago.Simulation
 
         public void Remember(string who, string kind, int night, string note = null)
         {
+            who = Conversations.Self(who);   // U011: wherever it was
             if (!Entries.TryGetValue(who, out var l)) Entries[who] = l = new List<Entry>();
             l.Add(new Entry { Night = night, Kind = kind, Note = note });
             if (l.Count > 20) l.RemoveAt(0);
@@ -233,6 +234,8 @@ namespace Chicago.Simulation
         public Harbor Harbor = new();
         public Organizations Orgs = new();
         public Mercer Mercer = new();
+        /// <summary>U011: the stories of the city's other people, and the places Danny knows.</summary>
+        public Affairs Affairs = new();
         /// <summary>U004: which pieces of talk (Rumours.Item.Id) each person has already passed on to Danny.</summary>
         public Dictionary<string, List<int>> GossipTold = new();
         /// <summary>U004: the night Danny last bought the paper (-1 never).</summary>
@@ -439,6 +442,7 @@ namespace Chicago.Simulation
             Orgs.EndNight(this, Night - 1);
             Mercer.EndNight(this, Night - 1);
             Intel.EndNight(Night - 1);
+            Affairs.EndNight(this);   // U011
             foreach (var (to, rumour) in Rumours.Spread()) Hear(to, rumour);
             Rumours.Forget(Night);
             if (PromiseDue >= 0 && Night > PromiseDue)

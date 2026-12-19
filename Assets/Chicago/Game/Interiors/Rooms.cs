@@ -31,6 +31,8 @@ namespace Chicago
             public bool Forced;
             /// <summary>U009: a warehouse or an office shut for the night (the harbor keeps hours; there is no room record to say so).</summary>
             public bool Locked;
+            /// <summary>U011: what its shut door says.</summary>
+            public string Says;
             /// <summary>On the street's level, where one can walk in.</summary>
             public bool OnStreet => Plan.level == 0;
             public bool Opens(float minute) => !Shut && (Forced || !Locked && (Record == null || Record.Opens(minute)));
@@ -365,7 +367,7 @@ namespace Chicago
                     if (d.arch) continue;
                     if ((p - Room.Outside(plan, d, 10f)).magnitude <= reach && !plan.room.Contains(p))
                     {
-                        if (!place.Open) return new Door { Data = d, Outside = true, Prompt = "Try the door", Closed = place.Shut ? "A padlock, and a notice in the window: CLOSED BY ORDER OF THE POLICE." : place.Record?.closed is { Length: > 0 } c ? c : "The door's locked." };
+                        if (!place.Open) return new Door { Data = d, Outside = true, Prompt = "Try the door", Closed = place.Shut ? "A padlock, and a notice in the window: CLOSED BY ORDER OF THE POLICE." : place.Locked && !string.IsNullOrEmpty(place.Says) ? place.Says : place.Record?.closed is { Length: > 0 } c ? c : "The door's locked." };
                         Whole(place);
                         return new Door { Room = place.Room, Data = d, Outside = true, Prompt = Say(d.inner ? "Through to " : "Enter ", plan.name) };
                     }

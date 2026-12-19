@@ -93,6 +93,17 @@ namespace Chicago.Simulation
             ["u_moe"] = "\"Anchor. Moe. Talk loud, they're singing.\"",
             ["u_brody"] = "\"Brody. Say it quick, there's a hook swinging.\"",
             ["u_ingrid"] = "\"Solberg Shipping. Yes, I know your voice.\"",
+            // U011
+            ["ezra"] = "\"Morrow and Daughter. I'm so sorry.\" He says it before he knows what for.",
+            ["keogh"] = "\"Gym!\" A bell, and somebody falling over.",
+            ["dunphy"] = "\"Dunphy's, the hall telephone, and whoever you want he's at work, dear.\"",
+            ["tierney"] = "\"Tierney. This line's as private as a tram.\"",
+            ["kit"] = "\"Kit's.\" Then nothing, for long enough to hear the canary or the lack of one. \"Say something, Danny. It's your nickel.\"",
+            ["ida"] = "\"Clarion! Is it a fire or a lawsuit?\"",
+            ["krantz"] = "\"The office of Mr. Krantz.\" It is Mr. Krantz. He saves on a girl.",
+            ["strand"] = "\"Clean Government League! Paul Strand speaking, and who am I...? Oh.\"",
+            ["hattie"] = "\"Marquis Oil. Put that out! Not you. Who's this?\"",
+            ["halliday"] = "\"And a very good evening to you, wherever you may be. Where may you be?\"",
         };
 
         /// <summary>Everybody in the book, in the order they come up.</summary>
@@ -128,6 +139,7 @@ namespace Chicago.Simulation
             if (heat > 50) return "I hear the coppers have your name on a blackboard. I'd stay off the avenues, and I'd stay off this telephone.";
             if (r.Orgs.Fight is { Outcome: "" } f && f.Known) return $"{r.Orgs.NameOf(f.A)} and {r.Orgs.NameOf(f.B)} aren't speaking. You know how that ends. With noise.";
             if (heat > 20) return "There's a harness bull been in twice, asking nothing in particular. That's when they mean it.";
+            if (r.Affairs.Tonight(r.Night).FirstOrDefault(s => s.Said != "") is { } news) return news.Said;   // U011
             return "Not a thing. Quiet as Sunday. I don't like it either.";
         }
 

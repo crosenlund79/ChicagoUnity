@@ -327,10 +327,11 @@ namespace Chicago
             void In(string group, string name, string room) { if (Rooms.PlaceOf(room) != null) all.Add(new DevPlace { Group = group, Name = name, Room = room }); }
             foreach (var d in whole.Districts) Street("Districts", d.name, d.spawn);
             if (HarborMap.On) { Street("Districts", "The harbor, Water Street", new Vector2(3900, 5060)); Street("Districts", "The harbor, Foundry Street", new Vector2(1420, 5560)); }
-            foreach (var p in MapPlaces.Of(whole).Where(p => p.Listed && !p.Close)) Street("At the door", p.Name, p.Pos);
+            foreach (var p in MapPlaces.Of(whole).Where(p => p.Listed && !p.Close && p.Found == null)) Street("At the door", p.Name, p.Pos);
             Street("At the door", "Doyle's Garage", DoyleDoor);
             if (MyCar is { Active: true } c) Street("At the door", "Danny's car", c.Pos + new Vector2(0, c.Reach + 10f));
-            foreach (var r in data.interiors.Where(r => !Below.Deep(r.room.center) && Speakeasies.Of(r.id) == null && !string.IsNullOrEmpty(r.name))) In("Inside", r.level == 0 ? r.name : $"{r.name} ({Rooms.NameOf(r.level).ToLowerInvariant()})", r.id);
+            foreach (var v in Venues.All) { string q = "New places, " + whole.Districts.First(d => d.id == v.Quarter).name; In(q, v.Name, v.Id); }   // U011
+            foreach (var r in data.interiors.Where(r => Venues.Of(r.id) == null && !Below.Deep(r.room.center) && Speakeasies.Of(r.id) == null && !string.IsNullOrEmpty(r.name))) In("Inside", r.level == 0 ? r.name : $"{r.name} ({Rooms.NameOf(r.level).ToLowerInvariant()})", r.id);
             foreach (var h in Speakeasies.All) { In("Speakeasies", h.Name, h.Hall); if (Rooms.PlaceOf(h.Hall) != null) Street("Speakeasies", h.Name + ": the door outside", h.Entrance + h.Out * 24f); }
             foreach (var n in Below.Networks)
             {

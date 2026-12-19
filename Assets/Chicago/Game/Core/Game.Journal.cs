@@ -33,6 +33,7 @@ namespace Chicago
             RunsSheet(all);
             PoliceSheet(all);
             HarborSheets(all);   // U009
+            AffairSheets(all);   // U011
             return all;
         }
 
@@ -289,6 +290,8 @@ namespace Chicago
                 lines.Add($"  Night {item.Night}: {RumourWords(item)}");
             }
             if (n == 0) lines.Add("  Nobody's talking about you. Yet.");
+            lines.Add("");
+            lines.AddRange(PlaceLines());   // U011
             return lines;
         }
 

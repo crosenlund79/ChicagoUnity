@@ -29,6 +29,7 @@ namespace Chicago
                     ("furs", "Something off a ship", "Moe Tillery", "u_moe"), ("lean", "The collection on the dock", "Mike Brody", "u_brody"), ("dispute", "Two cents an hour", "Anna Ruzicka", "u_ruzicka"),
                     ("stray", "Radio sets", "Arthur Lyle", "u_lyle"), ("ice", "Two cases for Keeler", "Ingrid Solberg", "u_ingrid")
                 }) all.Add(DevHarborJob(id, title, who, where));
+            all.AddRange(DevAffairs());   // U011
             var s = Rackets.Smuggling;
             var run = new DevJob { Id = "run", Title = "Runs", State = s.Current == null ? "none in hand" : $"{s.Current.Kind}: {s.Current.Stage}", Needs = s.Current == null ? "Somebody who sends things asks, some nights." : "Carry it where it is wanted." };
             if (s.Current != null) run.Can("Drop it", () => { s.Lose("dropped", Rackets); D.Carry(false); return Moved("The run is lost, as if he had thrown it away."); }, true);

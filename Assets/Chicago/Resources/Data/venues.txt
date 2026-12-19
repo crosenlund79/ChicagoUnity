@@ -1,0 +1,656 @@
+# U011: the new places. One block a place; x,y from the back left corner of the room as one walks in from the street (the street wall is the last y).
+# & id | name | quarter building [new way] | width x depth, door at | floor | sound | icon | hours | how it is found | kind
+#   found: map (on every map), sign (once Danny has come past it), word (only when somebody tells him, or he has been inside)
+# d what it is   x what a shut door says   w what it is for   c whom and what it touches   i whose pocket   t light
+# f things: kind x,y side   v a wall: x0,y0 x1,y1 door at   p person look x,y faces reach | hours | when   s something to read x,y reach prompt
+
+# ==================================================================== Riverside Ward
+
+& morgue | The City Morgue | riverside 38 | 320x190 150 | tile | cellar | morgue | 0-24 | map | civic
+d The county's cold room, open all night because its customers come at all hours. Ignatius Flood signs them in.
+w Information on the dead; Corrigan's evenings; the certificates nobody should have believed.
+c The undertaker, the backroom doctor, the precinct.
+i City. Small money changes hands over what is written down.
+t d8ecff .8
+f body_drawers 80,14; body_drawers 206,14; slab 60,90; slab 108,90; desk 250,110; chair 250,82; filing_cabinet 300,60; filing_cabinet 300,82; radio 226,60; wash_tubs 40,172 s; water_cooler 18,60; mop_bucket 210,172
+p flood attendant 250,84 s 56
+p corrigan@morgue gangster 170,64 s 34 | 21-23.5 | !f.corrigan_out
+s morgue_book 296,118 24 Read the register
+
+& funeral | Morrow & Daughter, Undertakers | riverside 43 | 320x200 150 | carpet | chapel | coffin | 9-26 | map | trade
+d An undertaker's front parlour, laid out like a drawing room in which everybody has stopped talking. The Morrows live upstairs and work down here till two.
+x A card edged in black: MORROW & DAUGHTER. AT REST TILL NINE. SO ARE THEY.
+w The man who reads death certificates for the handwriting. Where a killing goes to be made respectable.
+c The morgue, Dr. Fell, Greenlawn, every family in the ward sooner or later.
+i Honest, to the point of danger.
+t ffd9b0 .7
+f bier 160,64; flowers 112,34; flowers 208,34; coffin 36,60; coffin 288,60; curtain 130,8; curtain 190,8; pew 222,140 s; pew 222,170 s; desk 50,140; palm 304,180; tall_clock 260,10; candles 160,16; portrait 76,8; rug 160,112
+p ezra croupier 120,84 s 34
+p lenore lady 50,112 s 56
+s funeral_card 240,96 22 Read the card on the coffin
+
+& gym | Keogh's Gymnasium | riverside 45 | 400x260 200 | boards | warehouse | glove | 10-28 | map | sport
+d A warehouse with a ring in it. By day it smells of liniment and hope. Saturdays after ten there are two hundred men in here, and the ring has a light over it.
+x Chalked on the shutter: BACK AT TEN. SKIP ROPE.
+w Boxers, trainers, bets; the fifth round.
+c The bookmakers, Wrobel's money, the Maslanka family.
+i Keogh pays nobody. It shows in the roof.
+t fff0cf .9
+f boxing_ring 200,110; punch_bag 60,60; punch_bag 60,120; punch_bag 60,180; bench 60,20; bench 340,20; bench 376,110 e; bench 376,190 e; photo_wall 120,8; photo_wall 270,8; wash_tubs 20,226 w; noticeboard 320,252 s; spittoon 300,180; stool 110,50; stool 292,168; coat_rack 20,40
+p keogh worker 100,216 e 32
+p joey rival 92,130 s 30 | 12-26 | !f.joey_gone
+p stella@gym patron_woman 310,60 s 30 | 22-25 | fight>1&!f.joey_gone
+p whisper@gym clerk 330,150 s 30 | 20-27
+s fight_bill 320,232 26 Read the bill
+
+& tailor | T. Weil, Tailor | riverside 3 | 172x180 86 | boards | - | needle | 8-22 | map | trade
+d Tobias Weil sews till ten because the light is paid for. A suit off his table makes a man look like somebody else, which some men need.
+x The dummy in the window is wearing half a coat. SHUT. THE OTHER HALF TOMORROW.
+w A new suit: the police are looking for the old one.
+c Krantz, who holds a paper with his name on it.
+i Honest, and in debt.
+t ffe0b0 .9
+f cloth_bolts 60,14; sewing_machine 36,56; stool 36,80; mannequin 138,30; mannequin 152,60; shop_counter 100,96; rug 86,146; portrait 130,8; coat_rack 18,130
+p weil barber 100,72 s 54
+
+& mother | Mrs. Mercer's flat | riverside 66 | 272x200 140 | boards | house | home | 8-24 | map | home
+d Two rooms and a range. Margaret Mercer has kept the same geranium alive since 1919, and the same opinion of her son's employer.
+x The bolt's on. She sleeps from midnight. She's earned it.
+w Danny's mother, and what she makes of it all. (Open: the larger story is not told here.)
+c The boarding house, the kitchen on Canal Street, the parish.
+i None, and she'd like to keep it so.
+t ffd9a0 .9
+f stove 24,18; cabinet 60,16; flat_table 90,80; rug 90,80; sideboard 134,14; portrait 190,8; portrait 224,8; armchair 226,70 w; radio 250,40; bed 236,150; wardrobe 190,16; potbelly 20,130; side_table 200,96; sewing_machine 44,180 s
+p margaret lady 90,42 s 72
+s mother_wall 222,34 24 Look at the pictures
+
+& boarding | Mrs. Dunphy's Boarding House | riverside 63 | 440x200 210 | carpet | house | hotel | 0-24 | map | lodging
+d Eleven rooms, nine lodgers, one bath. Supper at six, and the truth at about half past.
+w A bed for a dollar; the widow's note; whoever has nowhere else this week.
+c Krantz, Danny's mother, the Colonel from the Workingmen's Palace.
+i Honest. Squeezed.
+t ffcf95 .8
+f clerk_counter 100,50; mailboxes 100,10; staircase 400,36; long_table 290,90; chair 250,58; chair 290,58; chair 330,58; chair 250,122; chair 290,122; couch 40,130 w; rug 80,130; radio 20,176; piano 216,24; palm 420,180; tall_clock 30,10; coat_rack 170,186; noticeboard 260,8
+p dunphy lady 100,28 s 56
+p colonel patron_man 330,146 s 30 | 18-25
+p dugan@boarding gangster 196,110 s 34 | 19-22 | widow=1
+
+& fell | Dr. Fell, Upstairs Rear | riverside 76 | 232x190 120 | tile | - | doctor | 18-30 | word | crook
+d No plate on the door, and a light at the back. Linus Fell was struck off in 1927 and has not missed a night's work since.
+x Nobody answers. Somebody is listening to you not go away.
+w Wounds seen to with no questions, by a man who will also sign for them.
+c Corrigan, the Morrows, anybody who ever needed a paper to say "heart".
+i Corrigan's, body and soul.
+t e8f4ff .8
+f exam_table 56,60; medicine_cabinet 56,12; medicine_cabinet 120,12; desk 180,62; chair 180,36; stool 100,84; filing_cabinet 218,20; couch 40,174 s; spittoon 100,40; curtain 190,8
+p fell vet 180,36 s 60
+
+& kits | Kit's, Hairdressing | riverside 1 | 192x190 100 | tile | - | comb | 10-23 | map | trade
+d Two chairs and a permanent-wave machine that is not paid for. Kathleen Dolan came back from Detroit in October with one trunk and no explanation.
+x A hand-lettered card: KIT'S. OPEN AT TEN. NOT THE OLD KIT. THE NEW ONE.
+w The woman Danny used to be going to marry. (Open: what happened in Detroit is not told here.)
+c Danny's mother, Sal, and somebody who sends money orders.
+i Unclear. She'd say the same.
+t ffe0d8 .9
+f barber_chair 56,60; barber_chair 136,60; barber_counter 90,14; armchair 24,140; side_table 30,170; rug 100,120; palm 174,30; radio 178,90; coat_rack 174,160
+p kit patron_woman 96,56 s 36
+p corrigan@kits gangster 64,130 s 30 | 19-20 | !f.corrigan_out
+
+& precinct | Seventh Precinct House | riverside 49 | 460x240 210 | boards | office | police | 0-24 | map | law
+d Green lamps, brown linoleum, and a desk built so that everybody has to look up. Not every copper in here takes money. The ones who don't are tired.
+w Fines, bail, gossip; the honest sergeant and the other one.
+c Corrigan, the night court, the alderman, the Ledger.
+i Divided.
+t ffe6b8 .8
+f judge_bench 220,60; flag_stand 140,40; flag_stand 300,40; bench 60,226 s; bench 340,226 s; cell_bars 415,120; bed 436,40; bedroll 390,30; desk 60,64; chair 60,38; filing_cabinet 14,104 w; filing_cabinet 14,128 w; wall_map 60,8; noticeboard 150,232 s; desk 60,160; chair 60,134; water_cooler 110,14
+v 360,0 360,120 80
+p riley police 220,36 s 66
+p hollis police 60,38 s 60 | 18-28
+p corrigan@precinct gangster 60,134 s 60 | 0-4 | !f.corrigan_out
+p drunk patron_man 410,90 s 52 | 20-30
+s wanted_board 150,210 26 Read the board
+
+& woodshed | The Woodshed | riverside 44 | 272x200 140 | brick | speakeasy | note | 20-30 | sign | music
+d A coal cellar with the coal taken out. The bands come here when the paying places shut, to play what they like instead of what they're paid for.
+x Padlocked. Somebody has chalked a quarter note on the door, and under it: LATER.
+w Music for its own sake; who was seen where; what the horns heard.
+c The speakeasies' bands, the Paradise, the radio station.
+i Nobody's. The coppers come for the music.
+t ff9a6a .9
+f piano 70,36 s; drum_kit 90,110 w; upright_bass 40,74; bar_low 206,44; crate_stack 254,90; table_club 190,124; barrels 30,174; smoke 130,120; smoke 210,90; bench 140,10
+p greer croupier 82,78 e 34
+p babylou singer 126,84 s 32
+p woodbar worker 206,22 s 56
+p corrigan@woodshed gangster 236,150 s 30 | 24-28 | !f.corrigan_out
+
+& tierney | R. Tierney, Confidential Inquiries | riverside 46 | 314x200 160 | boards | office | eye | 12-27 | sign | trade
+d A frosted door, a bottle in the file under B, and a woman who used to be a Pinkerton until she was asked to photograph a strike committee's wives.
+x The frosted glass is dark. A card: BACK WHEN HE COMES OUT.
+w She finds things out, for money. Sometimes she finds out for nothing, and tells nobody.
+c Society husbands, the alderman, the Clarion's editor.
+i Her own.
+t ffcf8c .8
+f desk 160,66; chair 160,40; filing_cabinet 20,16; filing_cabinet 44,16; filing_cabinet 68,16; couch 270,180 s; coat_rack 296,30; wall_map 230,8; photo_wall 130,8; safe 298,80; side_table 214,176; radiator 100,194 s; rug 160,130; chair 110,120; chair 210,120
+p tierney patron_woman 160,40 s 62
+
+& belka | A. Belka, Shoes Mended | riverside 33 | 192x190 100 | boards | - | shoe | 7-22 | sign | trade
+d Anton Belka knows everybody by their heels. Who leans, who runs, who has started walking on the other side of the street.
+x The last hangs in the window. CLOSED. WALK SOFTLY.
+w Shoes; a tongue that can be trusted; the key to a flat that is nobody's.
+c The safe flat, the boarding house, the strikers.
+i Himself. He has been neutral since Galicia.
+t ffd29a .8
+f workbench 56,20; stool 56,44; noticeboard 140,8; shop_counter 100,100; potbelly 20,150; bench 14,90 w; sacks 174,60
+p belka grocer 100,76 s 54
+
+& arcade | Fitz's Penny Arcade | riverside 23 | 252x200 130 | tile | - | star | 12-26 | sign | leisure
+d Eleven machines, nine of them working. Fitz left an arm at Belleau Wood and his tent at Anacostia Flats, and gives a free go to anybody with a bonus certificate.
+x The shutter's down. A penny has been glued to the step.
+w A punching machine, a fortune card, a soldier's grudge.
+c The men's hotel, the Bonus marchers, the relief station.
+i Honest. He pays Rourke's man a dollar and calls it "reparations".
+t ffd0e0 1
+f slot_machine_bell 30,24; slot_machine_owl 64,24; slot_machine_star 98,24; slot_machine_bell 160,24; slot_machine_owl 194,24; slot_machine_star 228,24; punch_bag 36,120; ticket_booth 204,130; photo_wall 130,8; flag_stand 18,80; stool 90,180
+p fitz worker 160,124 s 34
+s strength 60,134 26 Hit the strength machine (a penny)
+
+& zora | Madame Zora | riverside 31 | 222x180 120 | carpet | chapel | star | 15-27 | sign | leisure
+d Beads, incense, a glass ball, and Bessie Klump of Peoria, who has never seen the future but is seldom wrong about the past.
+x THE SPIRITS ARE RESTING. SO IS MADAME. FROM THREE.
+w What people tell a fortune teller, for a dollar.
+c Half the wives in the ward, and one or two of the husbands.
+i Everybody's secrets, hardly any of their money.
+t d8a0ff .9
+f crystal_table 110,76; curtain 40,8; curtain 110,8; curtain 180,8; chaise 26,60 w; palm 200,28; palm 20,160; rug 110,110; candles 60,18; candles 160,18; armchair 190,130 w; tall_clock 212,70 e
+p zora singer 110,42 s 72
+
+& safeflat | The Empty Flat | riverside 42 | 290x180 150 | boards | house | key | 0-24 | word | crook
+d A bed, a chair, a can of coffee. No name on the bell. Somebody pays the rent in stamps, three months ahead.
+x Locked, and no name on the bell. The landlord says it's let. He doesn't say to whom.
+w A bed where nobody looks. Word about a man gets colder while he lies here.
+c Belka, who keeps the key; whoever came before.
+i Nobody's. That is the point of it.
+t ffc080 .6
+f bed 30,50; flat_table 140,70; chair 140,40; stove 270,20; cabinet 236,16; curtain 60,8; steamer_trunk 80,20; radio 190,14; mop_bucket 270,160; wardrobe 150,16
+s safe_bed 66,60 26 Lie down where nobody looks
+s safe_wall 140,108 26 Look at the table
+
+# ==================================================================== Halloran Square
+
+& league | Citizens' League for Clean Government | halloran 28 | 340x200 170 | parquet | office | vote | 10-25 | map | politics
+d Bunting, a mimeograph, and forty volunteers who have never won anything. Paul Strand means to take Doran's chair in the spring.
+x A poster in the window: STRAND. HE CAN'T BE BOUGHT. The lights are out.
+w The price of a ward.
+c Doran, Quilty, the Clarion, Mrs. Van Doren, and a donor who wants no receipt.
+i That is the question.
+t fff0d0 .9
+f long_table 84,100; chair 50,66; chair 84,66; chair 118,66; desk 280,70; chair 280,44; flag_stand 320,24; noticeboard 170,8; wall_map 90,8; paper_stack 64,96; paper_bundles 30,170; typewriter 280,68; radiator 230,194 s; lectern 200,70; portrait 270,8; filing_cabinet 18,24
+p strand alderman 200,46 s 60 | 10-24 | !f.strand_out
+p june patron_woman 280,44 s 60
+s league_list 100,144 28 Look at the list of donors
+
+& fane | Otis Fane, Photographic Studio | halloran 23 | 272x200 188 | boards | - | camera | 11-25 | map | trade
+d Babies on bearskins, aldermen on chairs. Behind the curtain there is a second set of files, and a better camera.
+x A bride smiles out of the dark window. SITTINGS BY APPOINTMENT.
+w Portraits; and negatives.
+c Judge Penhallow, No. 8, the society page.
+i He thinks he owns people. Somebody owns him.
+t ffe8c8 .9
+f backdrop 80,12; camera_stand 80,96; chaise 80,42; desk 220,60; chair 220,34; filing_cabinet 260,110 e; filing_cabinet 260,134 e; photo_wall 180,8; curtain 10,150 w; rug 80,56; armchair 30,180; palm 18,30; palm 146,24
+p fane clerk 120,90 s 34 | 11-25 | !f.fane_gone
+s fane_files 226,122 24 Try the second file
+
+& crane | Silas Crane, Attorney at Law | halloran 4 | 280x200 144 | carpet | office | law | 10-24 | map | crook
+d Mahogany, calf bindings, and a waiting room where nobody looks at anybody. Silas Crane has never lost a case he was paid twice for.
+x Gilt on the glass: S. CRANE, ATTORNEY. A smaller card: IN COURT. In every sense.
+w A retainer: the next arrest costs less.
+c Quilty, Krantz, the night court, both sides of most things.
+i Whoever paid last.
+t ffd9a0 .8
+f desk 140,68; chair 140,42; book_shelf 60,10; book_shelf 220,10; safe 20,60; armchair 90,120; armchair 190,120; rug 140,120; coat_rack 260,180; portrait 140,8; tall_clock 12,110 w; sideboard 266,90 e
+p crane alderman 140,42 s 62
+
+& nightcourt | The Night Court | halloran 2 | 400x260 200 | marble | office | law | 18-28 | map | law
+d Every drunk, fighter and streetwalker in the district comes before Judge Penhallow between six and four. He gives each of them about ninety seconds, and goes home alone.
+x COURT SITS AT SIX, the board says. Underneath, scratched with a key: AND LIES.
+w Justice by the minute; a judge with something to hide.
+c Fane, Crane, the precinct, No. 8.
+i Straight, until somebody finds the handle.
+t fff0d8 .9
+f judge_bench 200,44; flag_stand 116,30; flag_stand 284,30; fan_rail 80,124; fan_rail 320,124; pew 80,160; pew 320,160; pew 80,200; pew 320,200; desk 340,70; chair 340,44; column 40,60; tall_clock 80,10; records_shelf 40,12; lectern 130,90
+p penhallow boss 200,20 s 68 | 18-28 | !f.judge_gone
+p wilma clerk 340,44 s 60
+p drunk2 worker 150,150 s 30 | 20-26
+
+& bank | Merchants & Drovers Bank | halloran 9 | 360x220 150 | marble | office | bank | 9-21 | map | trade
+d Marble that cost more than it should have. After June, when the lines went round the block, the bank began staying open late so that people could see it was open.
+x The bronze doors are shut. BANKING HOURS NINE TO NINE, WHILE CONFIDENCE LASTS, some wit has chalked.
+w Confidence; a run on it; queer tens across the counter.
+c Van Doren, the brokers, the man from the Treasury.
+i Respectable, and frightened.
+t fff6e0 1
+f bank_counter 84,70; bank_counter 276,70; vault_door 60,14; desk 180,38; chair 180,14; column 40,140; column 320,140; palm 20,200; palm 340,200; bench 110,160; tall_clock 290,10; safe 110,16; rug 190,160
+p pike clerk 276,46 s 58
+p boyle patron_man 180,14 s 68 | 9-19
+p harker dispatcher 270,170 s 32 | 12-21 | queer>0&!f.harker_gone
+
+& chess | The Zugzwang | halloran 12 | 284x190 140 | boards | - | chess | 14-28 | map | social
+d Twelve boards and a samovar. Professor Amsel taught philosophy in Vienna, and now teaches a bricklayer the Sicilian Defence.
+x The boards are set up in the dark. WHITE TO MOVE AT TWO O'CLOCK.
+w A dollar game; talk between people who would not otherwise sit down together.
+c Adele Winter, Judge Penhallow, the night school, the Clarion.
+i Neutral ground, and proud of it.
+t ffd8a0 .85
+f chess_table 50,60; chess_table 50,130; chess_table 130,50; chess_table 230,130; bar_low 216,44; book_shelf 60,10; portrait 140,8; potbelly 268,90; coat_rack 180,180
+p amsel grocer 216,22 s 56
+p adele@chess patron_woman 92,76 s 30 | 16-20 | !f.adele_gone
+p penhallow@chess boss 94,140 s 30 | 14-17 | !f.judge_gone
+
+& krantz | L. Krantz, Collections | halloran 10 | 274x190 160 | boards | office | coin | 9-25 | sign | crook
+d He buys what people owe for ten cents on the dollar, and collects the dollar. All of it legal. Dugan stands by the door in case the law needs explaining.
+x KRANTZ. COLLECTIONS. The slot in the door says PAYMENTS. It's always open.
+w Loans; the widow's note.
+c Weil, Mrs. Dunphy, Crane, half the Canal Market.
+i Pays Wrobel for the right to lean on people in the Market.
+t f0e0b0 .7
+f desk 180,68; chair 180,42; card_index 50,14; card_index 120,14; safe 258,24; safe 258,50; bench 40,180 s; filing_cabinet 14,60 w; filing_cabinet 14,84 w; clocks 210,8; spittoon 90,60; chair 180,130
+p krantz croupier 180,42 s 62
+p dugan gangster 60,108 s 32 | 9-18.5
+s krantz_cards 100,48 24 Look in the card index
+
+& clarion | The Halloran Clarion | halloran 18 | 280x200 96 | concrete | press | press | 10-28 | map | politics
+d Eight pages, every Friday, twelve hundred copies. Ida Bergstrom writes it, sets it, prints it and is sued for it.
+x The press is still and the window is boarded. The other window is boarded too.
+w The story nobody else will print.
+c The Ledger, Roz Tierney, Strand, Doran's lawyers.
+i Her own, and it is nearly all gone.
+t ffe8b8 .85
+f hand_press 70,50; type_table 160,20; type_table 236,20; desk 214,104; chair 214,78; typewriter 214,102; paper_bundles 30,140; paper_stack 50,110; noticeboard 60,8; filing_cabinet 266,70 e; potbelly 18,20; stool 120,60
+p ida patron_woman 214,78 s 60
+p tibor worker 110,90 s 30 | 14-26
+s clarion_proofs 60,92 22 Read the proofs
+
+& relief | Municipal Relief Station | halloran 30 | 320x220 180 | tile | office | civic | 8-24 | map | civic
+d A number, a bench, a form. The city ran out of money in February and out of forms in March. Percy Applegate goes on stamping.
+x NO MORE NUMBERS TODAY. It's written as though somebody had been crying, or the ink had run.
+w Who is hungry, and who takes from it.
+c The Canal Street Kitchen, Alderman Doran's list, Mrs. Van Doren's Fund.
+i Doran's people get stamped first.
+t e8f0ff .8
+f clerk_counter 90,56; clerk_counter 244,56; bench 60,130; bench 60,160; bench 60,190; bench 230,130; bench 230,160; bench 230,190; filing_cabinet 16,16; filing_cabinet 40,16; noticeboard 160,8; flag_stand 304,20; mop_bucket 304,204; radiator 100,8
+p applegate clerk 90,32 s 56
+p bernice patron_woman 244,32 s 56 | 8-18
+p hungry worker 142,130 s 28 | 8-22
+
+& orpheus | The Orpheus | halloran 3 | 290x340 150 | boards | - | mask | 18-27 | sign | social
+d Six acts nightly, and a seventh if the dog is sober. Vaudeville has been dying on this stage since 1927, and has never once left early.
+x The bills are up, the doors are shut. EVENINGS AT EIGHT, WHILE THERE ARE EVENINGS.
+w The show, for a quarter; backstage, for those who are asked.
+c Feeney at the Bijou, the Woodshed, Krantz, who holds the curtain.
+i Hock-deep.
+t ffc890 .8
+f stage 145,110; theatre_seats 72,190; theatre_seats 218,190; theatre_seats 72,220; theatre_seats 218,220; theatre_seats 72,250; theatre_seats 218,250; wardrobe 30,16; mannequin 70,24; steamer_trunk 110,18; piano 44,312; chair 180,20; ticket_booth 244,310
+v 0,64 290,64 270
+p dolly singer 145,166 s 30
+p bellini patron_man 190,36 s 24
+p pearl lady 200,306 s 24
+s dummy 120,44 22 Look in the trunk
+
+& moss | G. Moss, Second-hand Books | halloran 19 | 250x190 130 | boards | - | book | 10-24 | sign | trade
+d Nine thousand books, and Gideon Moss has read the ones worth stealing. What the customs men burn comes in by the back and goes out in plain wrappers.
+x A sign turned to the street: GONE TO LUNCH. It's been turned that way since spring.
+w A book; an old directory; what used to be at an address.
+c Professor Amsel, Abel the clockmaker, the library's discards.
+i Honest, by his own lights, which are not the Customs'.
+t ffd090 .75
+f book_shelf 60,10; book_shelf 170,10; book_shelf 10,90 w; book_shelf 240,90 e; book_shelf 76,66; desk 180,96; chair 180,70; paper_stack 170,92; paper_bundles 50,170; armchair 230,170
+p moss barber 180,70 s 60
+
+& merchants | Halloran Square Merchants' Association | halloran 6 | 300x200 140 | carpet | office | shake | 11-23 | sign | politics
+d Thirty-one shopkeepers with one lawyer. Every month they vote on whether to go on paying, and every month Clement Goodwin counts the hands and goes on paying.
+x A brass plate, polished thin. MEETINGS FIRST MONDAY. MEMBERS ONLY.
+w Protection, from the side that pays for it.
+c Wrobel, the Regulars, the League's campaign.
+i Paying. Wanting not to.
+t ffe0b0 .85
+f long_table 120,90; chair 80,58; chair 160,58; chair 80,122; chair 120,122; chair 160,122; portrait 100,8; portrait 150,8; portrait 200,8; sideboard 260,14; flag_stand 20,24; safe 284,100; palm 20,180; tall_clock 40,8; filing_cabinet 284,60 e
+p goodwin patron_man 210,90 s 32
+s merchant_book 250,80 24 Look in the open ledger
+
+# ==================================================================== Riverfront Yards
+
+& harmon | Harmon Machine Works | yards 18 | 392x240 200 | concrete | press | gear | 7-26 | map | industry
+d Lathes, belts, and a whistle. Augustus Harmon cut the wage in March, in July and in October, and has promised himself he is sorry.
+x The gates are chained. Somebody has hung a pair of work gloves on them, thumbs down.
+w The strike: what Harmon can afford, and who gets through his gate.
+c Local 9, Tobin's trucks, Van Doren's bank.
+i Harmon's; and on some nights, whoever rents the men with pickaxe handles.
+t ffe8c0 .9
+f lathe 60,50; lathe 60,100; lathe 60,150; lathe 190,50; lathe 190,100; gear_bench 330,16; workbench 330,50; crate_stack 24,210; freight_crates 130,210; desk 340,150; chair 340,122; hand_truck 270,210; noticeboard 250,8; boiler 170,160
+p harmon alderman 340,122 s 60 | 10-25
+p thorson foreman 126,74 s 34
+s time_clock 252,34 24 Read the notice
+
+& produce | Lake States Produce Terminal | yards 5 | 460x220 220 | concrete | warehouse | market | 2-16 | map | trade
+d Every cabbage in the city passes through here between two in the morning and four in the afternoon. So does anything the size of a cabbage.
+x Sawdust, a cat, a chain. TERMINAL OPENS AT TWO IN THE MORNING.
+w The price of food, and the cent on top of it.
+c The Market Hall, Wrobel's toll, the kitchen on Canal Street.
+i Mrs. Bruno weighs honestly. Wrobel takes a cent a crate.
+t ffe8b0 .9
+f produce_crates 60,40; produce_crates 60,90; produce_crates 60,140; produce_crates 150,40; produce_crates 150,90; produce_crates 320,50; produce_crates 320,100; produce_crates 410,50; produce_crates 410,100; sacks 24,190; sacks 56,200; hand_truck 290,180; desk 236,50; chair 236,24; crate_stack 436,190; crate_stack 404,200; platform_scale 270,130
+p bruno lady 236,24 s 60
+p tally worker 190,140 s 30 | 2-12
+
+& dolls | The Little Darling Doll Company | yards 25 | 440x220 220 | boards | press | doll | 7-23 | sign | industry
+d Forty women painting eyes. Six hundred Little Darlings go out every day with rosebud mouths, and since the spring some of them have been heavier than others.
+x Two hundred faces look at you through the glass, and not one of them can say when it opens.
+w Where Stella Maslanka works; what goes to Toronto inside a doll.
+c Stella, the forwarder Pruss, a jeweller in Canada.
+i Clean at the benches. Less so in Packing.
+t fff0f0 .95
+f doll_shelf 80,12; doll_shelf 200,12; doll_shelf 320,12; long_table 90,80; long_table 250,80; long_table 90,150; chair 60,48; chair 120,48; chair 220,48; chair 280,48; crate_stack 400,40; crate_stack 400,74; workbench 380,140; sewing_machine 330,190; mannequin 420,190; barrels 30,200
+p stroh lady 180,112 s 32
+p stella patron_woman 170,60 s 30 | 7-19 | !f.joey_gone
+s doll_crate 366,64 24 Pick up a doll
+
+& palace | The Workingmen's Palace | yards 27 | 440x210 220 | concrete | house | hotel | 0-24 | map | lodging
+d A cage with a cot in it, twenty-five cents; chicken wire over the top so that nobody can reach in. Two hundred and ten men, and one of them plays the mouth organ.
+w The city's floor. Men with nothing left to lose, and good memories.
+c The relief station, Fitz, Mrs. Dunphy's, the strikebreakers' recruiter.
+i Swept twice a day by a man who once owned a bank.
+t e0d8b0 .6
+f bunk_cage 26,46; bunk_cage 64,46; bunk_cage 102,46; bunk_cage 140,46; bunk_cage 300,46; bunk_cage 338,46; bunk_cage 376,46; bunk_cage 414,46; bunk_cage 26,150; bunk_cage 64,150; bunk_cage 414,150; potbelly 220,80; bench 178,90 w; bench 262,90 e; clerk_counter 320,160; noticeboard 220,8; mop_bucket 110,190
+p quill clerk 320,134 s 58
+p whisper worker 178,142 s 28 | 7-19
+p banker patron_man 120,130 s 28 | 18-26
+
+& marquis | Marquis Oil & Fuel | yards 16 | 290x230 150 | concrete | warehouse | fuel | 6-27 | map | trade
+d Gasoline, kerosene, and a stove in the corner that everybody begs Hattie Marquis to move. Every truck on the river stops here, so she knows where the police are.
+x The pumps are locked. NO CREDIT, the sign says. NO EXCEPTIONS. NO, NOT YOU EITHER, HARRY.
+w Where the checkpoints are tonight.
+c Every driver, Tobin, the beer trucks, the coppers who want free gasoline.
+i Straight. Deaf when she is asked to be.
+t ffd9a0 .85
+f pump 60,110; pump 100,110; barrels 36,46; barrels 92,46; barrels 148,46; vat 254,50; desk 230,136; chair 230,108; potbelly 270,208; hand_truck 180,90; crate_stack 24,204; shelf_hardware 70,12; wall_map 180,8
+p hattie lady 230,108 s 62
+
+& acme | Acme Novelty Storage | yards 7 | 400x220 210 | concrete | cellar | coin | 19-29 | word | crook
+d Papier-maché heads, a carnival's worth of dust, and behind them a hand press that prints Andrew Jackson's less careful brother.
+x A padlock the size of a fist. ACME NOVELTY. NOTHING OF VALUE KEPT HERE. You'd be surprised how few signs are true.
+w The press that prints the bad tens, if you can find the way in.
+c Abel the clockmaker, the bank, the Treasury's man, Krantz.
+i Nobody's that anybody can name. Rudy Stahl says Cicero. He says it quietly.
+t d0ffd0 .7
+f hand_press 110,56; hand_press 200,56; workbench 300,24; paper_rolls 36,40; paper_stack 290,22; laundry_line 160,110; crate_stack 30,180; crate_stack 62,186; crate_stack 370,190; crate_stack 370,156; mannequin 330,110; mannequin 364,100; safe 20,110; stool 160,40; curtain 60,8
+p stahl worker 156,92 s 34 | 19-29 | !f.plates_gone
+s acme_press 244,62 26 Look at what's drying
+
+& oldlakes | Old Lakes Beverage Company | yards 8 | 360x230 190 | brick | boiler | beer | 8-26 | sign | industry
+d Near beer, one half of one per cent, by permission of the government. Otto Prantl has kept the real yeast alive for twelve years in a crock his wife thinks is soup.
+x The smell of malt comes under the door. The door doesn't move.
+w The last months of Prohibition, from inside the vat.
+c Every cellar in the city; Brennan's ice; a vote in Washington.
+i The label is legal. Vat three is for friends.
+t ffd08a .85
+f vat 40,50; vat 104,50; vat 168,50; vat 40,120; vat 104,120; boiler 326,50; barrels 290,200; barrels 336,200; barrels 336,166; desk 250,60; chair 250,34; crate_stack 24,200; records_shelf 240,12; mop_bucket 120,210
+p prantl grocer 180,110 s 34
+s vat3 160,92 24 Smell vat number three
+
+& tobin | Tobin Haulage | yards 11 | 440x220 240 | concrete | warehouse | freight | 5-25 | sign | industry
+d Nine trucks, no union, and no questions about what is in the back. Mick Tobin will move anything, including, this winter, men.
+x The doors are down. A dog on the other side is introducing itself.
+w Who carries the strikebreakers.
+c Harmon, Local 9, Hegarty's docks.
+i Whoever has work. He hates himself on Fridays.
+t ffe0b0 .85
+f crate_stack 40,40; crate_stack 72,40; crate_stack 40,74; freight_crates 130,40; freight_crates 340,180; workbench 320,20; desk 230,58; chair 230,30; hand_truck 170,110; barrels 410,60; tarp_stack 400,120; kennel 30,180; wall_map 230,8; potbelly 420,200; couch 110,200 s
+p tobin gangster 230,30 s 62
+p mooney worker 330,90 s 32 | 5-20
+
+& unclaimed | The Unclaimed Freight Rooms | yards 28 | 460x220 230 | concrete | warehouse | crate | 12-26 | sign | trade
+d What the railways lost and nobody came for, sold by the box and unseen. Barnaby Stokes has a gavel, a waistcoat and no idea what's in any of them.
+x Through the slats: nine hundred boxes with other people's names on them. SALES FROM NOON.
+w A box for two dollars. Sometimes it's a good box.
+c The railway, Feld, people who have lost things they'd rather not describe.
+i Straight, and cheerfully useless.
+t ffe6b8 .85
+f steamer_trunk 40,30; steamer_trunk 80,30; steamer_trunk 120,30; crate_stack 40,80; crate_stack 72,80; crate_stack 104,80; freight_crates 340,50; freight_crates 410,40; freight_crates 410,90; mannequin 160,30; tall_clock 190,10; lectern 240,60; pew 130,160; pew 330,160; bird_cages 280,14; piano 420,190; crate_stack 30,190
+p stokes feeney 240,36 s 60
+p bidder patron_woman 196,120 s 30 | 14-22
+
+& magyar | Magyar Workers' Hall | yards 21 | 290x240 190 | boards | - | union | 8-27 | map | politics
+d A dance floor, a stage, and eleven portraits of Kossuth. Since the notice went up at Harmon's there's been soup on the stove, and a list by the door.
+x The hall's dark. A hand-lettered sheet: STRIKE COMMITTEE MEETS HERE, in four languages, and one of them is spelled right.
+w The strike, from the other side.
+c Harmon, Local 9, the kitchen, the Clarion.
+i Nickels, in a cigar box, counted twice.
+t ffd8a0 .9
+f long_table 76,120; chair 40,88; chair 76,88; chair 112,88; chair 40,152; chair 76,152; chair 112,152; soup_range 240,18; portrait 60,8; portrait 96,8; portrait 132,8; flag_stand 20,24; noticeboard 180,8; bench 276,150 e; sacks 274,60; potbelly 18,210; lectern 190,80; barrels 240,220
+p rose patron_woman 190,56 s 58
+p bela grocer 244,50 s 32
+s strike_list 150,34 24 Read the strike list
+
+& pruss | L. Pruss, Forwarding Agent | yards 17 | 252x190 130 | boards | office | law | 9-23 | map | crook
+d Customs papers in triplicate. Leonie Pruss can make a crate of anything into a crate of something else, with a stamp, while you wait.
+x A neat card: CLOSED. GOODS LEFT ON THE STEP WILL BE DECLARED.
+w What is on the river, and what the papers say it is.
+c Inspector Beck, Keeler, the doll company, Ingrid Solberg.
+i A fee for everybody. Nothing so vulgar as a bribe.
+t ffe0b8 .85
+f desk 130,68; chair 130,42; filing_cabinet 20,16; filing_cabinet 44,16; filing_cabinet 68,16; wall_map 130,8; records_shelf 210,12; safe 238,60; typewriter 130,66; bench 14,150 w; coat_rack 236,174; crate_stack 22,80
+p pruss clerk 130,42 s 62
+
+# ==================================================================== Canal Market
+
+& kitchen | The Canal Street Kitchen | market 14 | 330x162 172 | tile | - | soup | 7-25 | map | civic
+d Eleven hundred bowls a day, and nobody is asked to pray for it. Somebody pays the coal bill every month in cash, in an envelope with no name.
+x The pots are upside down. A line has already started for the morning.
+w Soup; and who pays for it.
+c Mrs. Bruno, the relief station, Danny's mother, an envelope.
+i The envelope is the question.
+t ffe8c8 .9
+f soup_range 60,18; soup_range 150,18; clerk_counter 94,68; long_table 264,50; long_table 264,120; chair 230,18; chair 296,18; bench 50,140; sacks 206,16; barrels 24,104; portrait 200,8
+p benedicta lady 94,44 s 56
+p margaret@kitchen lady 190,62 s 30 | 11-15
+p line worker 112,118 s 24 | 7-21
+
+& birds | Cantor's Canaries | market 22 | 250x180 155 | boards | - | bird | 8-20 | sign | trade
+d Two hundred canaries and one parrot who used to belong to a bookmaker. The miners buy them, and lately men in good overcoats with cellars of their own.
+x Cloths over the cages. Underneath, two hundred small arguments about whose perch it is.
+w A bird, for somebody. A parrot that knows the odds.
+c Bootleggers' cellars, old ladies, a bookmaker who'd like his parrot back.
+i Honest. Feathered.
+t fff0b0 1
+f bird_cages 60,14; bird_cages 170,14; bird_cages 236,90 e; bird_cages 14,90 w; shop_counter 110,80; sacks 60,160; sacks 26,164; stool 200,150; palm 224,164
+p cantor barber 110,56 s 54
+s parrot 200,50 24 Talk to the parrot
+
+& smiling | Smiling Lou's | market 25 | 282x118 145 | gaming | cellar | dice | 20-30 | word | crook
+d Dice, behind a shop front that has sold the same three umbrellas since 1928. Lou Santangelo smiles because of the scar.
+x Three umbrellas in a dusty window. A card: BACK SOON. It's dated 1928.
+w Dice for money; and what men say when they're losing it.
+c Wrobel, who takes a fifth; Krantz, who waits outside.
+i Wrobel's.
+t ffc070 .9
+f dice_table 190,50; bar_low 62,16; smoke 160,60; safe 268,16; curtain 220,8; spittoon 50,104; crate_stack 20,96; photo_wall 130,8
+p lou croupier 264,56 s 30
+p gambler patron_man 240,96 w 26
+s dice 176,92 26 Throw the dice
+
+& exchange | The Old Clothes Exchange | market 33 new 160 | 280x80 150 | boards | - | coat | 8-22 | sign | trade
+d Dead men's overcoats, brides' second thoughts. Bathsheba Roth can dress a man so that his own mother would pass him in the street.
+x Empty sleeves in the window, waving a little in the draught.
+w A different coat and hat, for a man who has been described.
+c Weil, the Orpheus's wardrobe, anyone in a hurry to be somebody else.
+i Honest, no questions, no receipts.
+t ffd8a8 .9
+f wardrobe 40,14; wardrobe 90,14; mannequin 130,14; mannequin 154,14; cloth_bolts 222,12; coat_rack 20,50; coat_rack 266,64; steamer_trunk 60,66
+p roth lady 206,42 w 30
+
+& marionettes | Teatr Lalek | market 33 new 440 | 270x80 120 | boards | - | mask | 14-24 | sign | leisure
+d Marionettes, in Polish. The villain has Mr. Capone's hat, and the children have been told he is in Atlanta and can't see them laughing.
+x A painted curtain the size of a bedsheet. TEATR LALEK. SATURDAYS AND WHEN IT RAINS.
+w Politics on strings.
+c The whole Market, which comes to see who is in it this week.
+i None. He has been offered money to leave the alderman out.
+t ffd0c0 1
+f curtain 60,8; curtain 120,8; curtain 180,8; doll_shelf 214,14; bench 50,64; steamer_trunk 24,26
+p kasimir worker 110,30 s 26
+s puppets 214,40 22 Look at the puppets
+
+& abel | M. Abel, Clocks | market 11 | 104x150 55 | boards | - | clock | 10-23 | sign | trade
+d A shop one clock wide. Mendel Abel engraved banknotes for the Emperor of Austria-Hungary, and his hands have not forgotten.
+x Ticking. Nobody comes. The ticking goes on.
+w Clocks; and the finest engraver in Chicago, who wishes nobody knew it.
+c Stahl, Moss, the Treasury.
+i Frightened.
+t ffe0a0 .85
+f clocks 52,8; gear_bench 52,34; tall_clock 12,100 w; tall_clock 12,126 w; safe 90,90
+p abel barber 52,62 s 34 | 10-23 | !f.abel_gone
+
+& perl | Mrs. Perl, Introductions | market 12 | 104x150 55 | carpet | - | heart | 12-22 | map | trade
+d Seventy-one marriages and one duel. Mrs. Perl has a photograph of every unmarried person between the canal and Halsted Street.
+x Lace curtains. A card: GONE TO A WEDDING. In the corner, a tally, in pencil.
+w Who wants whom. It's worth knowing.
+c Every family in the Market. Wrobel's mother.
+i Percentages.
+t ffd0d8 .9
+f armchair 24,36; photo_wall 40,8; card_index 66,16; rug 52,80; armchair 84,100 e; palm 16,132
+p perl lady 52,56 s 34
+
+& midwife | Pani Duda, Midwife | market 13 | 252x162 78 | boards | house | cradle | 0-24 | sign | trade
+d Halina Duda has delivered four thousand babies, a third of them to people who could not pay, and remembers the date of every one, and who the father said he was.
+w Births, and the truth about them.
+c Danny's own mother, the doctor who shouldn't be, a cradle by the stove.
+i Nobody's. Everyone is afraid of what she knows.
+t ffdcb0 .85
+f cradle 56,40; stove 22,18; cabinet 66,14; bed 226,44; medicine_cabinet 120,12; armchair 92,60; side_table 40,90; rug 110,100; chair 30,120; sideboard 178,12; wash_tubs 190,148 s
+p duda lady 134,60 s 34
+
+& nightschool | Canal Settlement Night School | market 10 | 290x162 157 | boards | - | book | 17-25 | sign | civic
+d Bricklayers, seamstresses and one alderman's bodyguard learning the past tense. Edith Hale has been paid in scrip since spring, and the grocer won't take it.
+x CLASSES FROM FIVE. On the blackboard, through the glass: I WAS. YOU WERE. WE HAD BEEN.
+w The teachers nobody has paid; letters for people who can't write them.
+c City Hall, Adele Winter, the Magyar hall.
+i None. That's the trouble.
+t fff0d0 .9
+f chalkboard 140,8; school_desk 50,66; school_desk 100,66; school_desk 190,66; school_desk 240,66; school_desk 50,116; school_desk 100,116; school_desk 240,116; desk 246,20; book_shelf 50,10; potbelly 18,146; flag_stand 196,16
+p hale clerk 140,40 s 32
+p adele@school patron_woman 200,110 s 28 | 20.5-23 | !f.adele_gone
+
+& samovar | The Blue Samovar | market 28 | 300x118 204 | carpet | - | tea | 13-28 | sign | social
+d Tea in glasses, served by a cavalry captain. Every third customer is a prince and every second one is a chauffeur, and they are the same men.
+x A blue lamp, unlit. CLOSED FOR THE EMPEROR'S NAME DAY. It's his name day rather often.
+w Gossip with an accent: who drives whom, where, and when.
+c The Terrace, whose cars these men drive.
+i Exiled.
+t a8c8ff .85
+f table_club 44,70; table_club 264,60; sideboard 118,14; portrait 60,8; palm 18,18; palm 284,18; rug 110,80; bar_low 210,14; curtain 250,8
+p vera lady 110,50 s 32
+p captain bartender 180,46 s 30
+
+& lipski | Lipska's Apteka | market 9 | 232x162 120 | tile | - | pill | 8-24 | sign | trade
+d Jars to the ceiling. On a doctor's slip and by leave of the United States, a pint of whiskey every ten days; Wanda Lipska has never seen so many sick men.
+x The green lamp is out. FOR EMERGENCIES RING. FOR WHISKEY, WAIT.
+w Dressings; medicine by the pint; what poisoned three men.
+c Dr. Fell's handwriting, the morgue, the Treasury's man.
+i Clean, and stubborn about it.
+t d0ffe0 .9
+f chemist_shelf 58,12; chemist_shelf 174,12; shop_counter 70,66; shop_counter 168,66; palm 216,144; tall_clock 10,60 w; bench 50,148 s
+p lipska clerk 120,42 s 58
+
+# ==================================================================== Lincoln Terrace
+
+& radio | Station WLKC | terrace 6 new 120 | 230x121 120 | carpet | - | radio | 15-28 | map | leisure
+d Five hundred watts and a piano. Dex Halliday reads the news at nine in a dinner jacket, to people who can't see it.
+x A red lamp: ON THE AIR. Then it goes out, and nothing else happens.
+w What the city hears; and what it is paid not to hear.
+c The Paradise, the Ledger, Prentiss, whose soap it advertises.
+i Sponsored.
+t ffe0c8 .9
+f microphone 80,40; piano 34,30; desk 170,54; chair 170,28; records_shelf 110,12; curtain 30,8; couch 200,102 s; rug 80,70; clocks 168,8; palm 216,20
+p halliday croupier 80,60 s 30
+p engineer worker 170,28 s 56 | 15-24
+s station_log 134,86 22 Read the log
+
+& prentiss | Prentiss & Lowe, Brokers | terrace 6 | 220x121 110 | carpet | office | coin | 10-23 | sign | trade
+d In 1929 there were forty clerks in this room. Now there is Alden Prentiss, a ticker, and the smell of the forty.
+x The blind says PRENTISS & LOWE. Somebody has painted out LOWE.
+w Money that isn't there; a bank that might not be.
+c The Merchants & Drovers, Van Doren, small people's savings.
+i Ruined, politely.
+t ffe8c0 .85
+f desk 150,56; chair 150,30; chalkboard 80,8; desk 50,40; safe 206,20; paper_stack 50,36; palm 18,104; coat_rack 18,14; tall_clock 180,8
+p prentiss patron_man 150,30 s 58
+s ticker 50,76 24 Read the tape
+
+& exchange9 | The Lakeshore Telephone Exchange | terrace 6 new 680 | 240x121 120 | tile | office | phone | 0-24 | sign | civic
+d Six positions, two thousand lines. The girls are forbidden to listen. They are also forbidden to chew gum.
+w Who has been ringing whom.
+c Everybody with a telephone.
+i The Company's. Hazel's curiosity is her own.
+t e8f0ff .9
+f switchboard 40,40; switchboard 90,40; switchboard 140,40; switchboard 190,40; stool 40,62; stool 140,62; stool 190,62; desk 196,100; wall_map 60,8; tall_clock 120,8; coat_rack 16,104; water_cooler 226,20
+p hazel patron_woman 90,64 s 30
+p blythe lady 146,86 s 24 | 8-20
+
+& calumet | The Calumet Club | terrace 14 | 520x240 260 | parquet | - | club | 11-28 | map | politics
+d Leather, portraits, and a rule against discussing business that is the only thing anybody discusses. The whiskey was bought in 1919. It has been the same whiskey since.
+x "Members, sir," says a voice from behind the grille, and the grille closes.
+w Where the money meets the votes.
+c Van Doren, Judge Penhallow, Rourke, who is not allowed in, and Rourke's daughter, who is.
+i All of it.
+t ffd090 .85
+f chandelier 260,110; armchair 50,60; armchair 110,60; side_table 80,90; armchair 50,120; armchair 110,120; couch 420,50; armchair 390,90; armchair 450,90; book_shelf 70,10; book_shelf 180,10; portrait 260,8; portrait 300,8; portrait 340,8; sideboard 420,12; billiard_table 420,180; cue_rack 508,180 e; palm 20,220; palm 500,24; rug 260,120; column 190,70; column 330,70; piano 72,200; desk 160,190
+p fairfax croupier 260,60 s 40
+p vandoren boss 150,100 s 32 | 17-26
+p eileen@calumet lady 330,130 s 32 | 20-23.5 | !f.eileen_gone
+p penhallow@calumet boss 460,124 s 24 | 11-13.5 | !f.judge_gone
+
+& library | Terrace Public Library | terrace 12 | 480x240 240 | marble | office | book | 9-25 | map | civic
+d Open late since October, because people with no heat at home have discovered literature. Cordelia Thwaite counts them in the reading room, and wakes none of them.
+x The library is closed. Hours nine to one, the brass plate says, and IN COLD WEATHER, KNOCK.
+w Old newspapers: what really happened, and when.
+c Everything that was ever printed about anybody.
+i The trustees'. She keeps a list of what they ask her to remove.
+t fff0d0 .9
+f book_shelf 70,10; book_shelf 180,10; book_shelf 300,10; book_shelf 410,10; book_shelf 10,90 w; book_shelf 470,90 e; long_table 100,90; long_table 100,160; chair 60,58; chair 140,58; chair 60,128; chair 60,192; clerk_counter 256,96; card_index 380,60; card_index 380,130; desk 410,190; column 190,50; column 320,50; palm 20,224; palm 460,224; tall_clock 240,10
+p thwaite clerk 256,72 s 56
+p eileen@library lady 184,140 s 30 | 14-17 | !f.eileen_gone
+p reader worker 140,200 s 24 | 9-24
+s old_papers 380,96 26 Read the old newspapers
+
+& vanfund | The Lakeshore Relief Fund | terrace 13 new 110 | 210x200 110 | carpet | office | shake | 11-23 | sign | politics
+d A charity with letterhead. Mrs. Van Doren raises eleven thousand dollars a season, and Eileen Rourke has started asking where it goes.
+x A wreath on the door, and a card about hours that somebody has corrected in green ink.
+w Where charity money comes from, and where it doesn't go.
+c Van Doren, the relief station, the kitchen, Rourke's daughter.
+i Respectable money, some of it from places that aren't.
+t ffe8d0 .9
+f desk 54,66; chair 54,40; desk 156,66; chair 156,40; portrait 60,8; portrait 100,8; filing_cabinet 194,16; palm 18,20; palm 190,184; couch 36,180 s; rug 110,130; flowers 184,130; typewriter 156,64
+p cora lady 54,40 s 60 | 11-19
+p eileen patron_woman 156,40 s 60 | 11-19.5 | !f.eileen_gone
+s fund_book 105,62 22 Look at the subscription list
+
+& number8 | Number Eight | terrace 13 new 634 | 210x200 100 | carpet | chapel | heart | 19-29 | word | crook
+d A bell, a peephole, a sitting room with good lamps. Miss Delacroix sells conversation by the hour, and has never been heard to call it anything else.
+x A peephole opens. An eye. "You have the wrong house, dear." It closes.
+w Adele Winter's work, and the life she has outside of it. (Open: what becomes of her and Danny is not told here.)
+c Judge Penhallow, Fane's camera, the Calumet after midnight.
+i Pays the precinct captain, promptly.
+t ffb8c0 .8
+f chaise 46,44; couch 150,24; piano 188,90 e; curtain 50,8; curtain 110,8; side_table 100,30; palm 18,18; palm 18,184; rug 100,100; armchair 30,130; chandelier 110,110; flowers 180,170
+p delacroix lady 90,62 s 34
+p adele patron_woman 140,64 s 32 | 23-29 | !f.adele_gone
+
+& ravenel | Ravenel Galleries | terrace 10 | 290x158 150 | parquet | - | frame | 12-24 | sign | crook
+d Old masters, new frames. Hugo Ravenel has sold the same Corot four times, and each buyer has been happier than the last.
+x A Dutch merchant stares out at you from the dark, and doesn't think much of your hat.
+w What things are worth, and who says so.
+c The Calumet's walls, Feld, the trunk from the freight rooms.
+i Crooked, with exquisite manners.
+t ffffff .95
+f portrait 40,8; portrait 80,8; portrait 120,8; portrait 180,8; portrait 220,8; portrait 256,8; wall_prints 10,60 w; wall_prints 10,120 w; desk 230,62; chair 230,36; column 90,70; chaise 80,124; palm 274,144; rug 130,100; flowers 50,40
+p ravenel feeney 230,36 s 62
+s corot 160,34 24 Look at the Corot

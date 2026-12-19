@@ -200,6 +200,7 @@ namespace Chicago
                 Household(r);   // U008: a family out tonight is not at home
             };
             WireLaw();
+            WireAffairs();   // U011
         }
 
         void CarryOff(Person who) => carriedOff.Add((Time.time + 4f, who));
@@ -547,7 +548,7 @@ namespace Chicago
             TickCemetery(dt, playing);
             TickHarbor(dt, playing);
             TickJoyride(dt, playing);
-            if (playing) { TickGarage(dt); TickPhones(); TickNight(dt); }
+            if (playing) { TickGarage(dt); TickPhones(); TickNight(dt); TickAffairs(dt); }
             Meter.City.End();
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);

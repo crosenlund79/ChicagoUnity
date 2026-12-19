@@ -192,6 +192,7 @@ namespace Chicago
         void TravelRows()
         {
             R("Where he is", null, () => $"{(game.Rooms.Current != null ? game.Rooms.Current.Data.name : game.Streets.PlaceName(game.Player.Pos))} ({game.Player.Pos.x:0}, {game.Player.Pos.y:0}), {Rooms.NameOf(game.Rooms.Level).ToLowerInvariant()}");
+            R("Places on the map", "U011: the new places Danny has to hear of, pass or enter first.", () => $"{game.Rackets.Affairs.Known.Count} found, {game.Rackets.Affairs.Visited.Count} entered, of {Venues.All.Count}").Can("All known", game.DevKnowPlaces).Can("None known", game.DevForgetPlaces);
             foreach (var g in game.DevPlaces().GroupBy(p => p.Group))
             {
                 group = g.Key;

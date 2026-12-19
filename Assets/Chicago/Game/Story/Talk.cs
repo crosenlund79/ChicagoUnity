@@ -16,7 +16,7 @@ namespace Chicago
         Conversations words;
         Rackets rackets;
         Room room;
-        string who;
+        string who, stands;   // U011: stands, as the room has them ("corrigan@morgue"); who, the person
         int pending = -1;
         Page page;
 
@@ -59,7 +59,8 @@ namespace Chicago
         /// <summary>U003: a talk that opens at a given step (after a fight, the game says how it went).</summary>
         public void With(string id, Room where, string step)
         {
-            who = id;
+            stands = id;
+            who = id = Conversations.Self(id);
             room = where;
             pending = -1;
             context.Clock = clock;
@@ -77,8 +78,16 @@ namespace Chicago
                 rackets.Memory.Remember("bird", "interrupted", rackets.Night);
             }
             if (!context.GunOut && !id.StartsWith("read/")) Met.Add(id);
-            room?.Face(id, player.Danny.Pos);
+            room?.Face(stands, player.Danny.Pos);
             Show(Ordinary(id) ? Say("hello") : step != null ? words.Choose(id, step, context) : words.Open(id, context));
+        }
+
+        /// <summary>U011: what the quarter says, and what the whole city is saying this evening.</summary>
+        string[] Around(string[] talk)
+        {
+            var all = new List<string>(talk ?? new string[0]);
+            foreach (var s in rackets.Affairs.Tonight(rackets.Night)) if (s.Said != "") { all.Add(s.Said); all.Add(s.Said); }
+            return all.ToArray();
         }
 
         static bool Ordinary(string id) => id.StartsWith("occ/") || id.StartsWith("read/");
@@ -92,7 +101,7 @@ namespace Chicago
             var p = r.occupants[int.Parse(who.Substring(who.LastIndexOf('/') + 1))];
             bool away = step == "holster";
             if (away) { context.GunOut = false; step = "hello"; }
-            var page = Conversations.Occupant(p.name, p.role, p.hello, r.place, r.ByDay(clock.Minute) ? r.day : r.hours, r.District.local_talk ?? new string[0], r.seed, rackets.Night, known, step, context.GunOut);
+            var page = Conversations.Occupant(p.name, p.role, p.hello, r.place, r.ByDay(clock.Minute) ? r.day : r.hours, Around(r.District.local_talk), r.seed, rackets.Night, known, step, context.GunOut);
             page.Holster = away;
             return page;
         }
@@ -200,7 +209,7 @@ namespace Chicago
 
         public void End()
         {
-            if (page != null) { room?.Face(who, null); player.LockFire(); }
+            if (page != null) { room?.Face(stands, null); player.LockFire(); }
             page = null;
             hud.Talk(null);
             sounds.Hush();

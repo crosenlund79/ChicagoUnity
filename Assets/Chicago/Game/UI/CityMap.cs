@@ -43,6 +43,13 @@ namespace Chicago
         readonly HashSet<int> marked = new();
         readonly List<(Vector2 at, Vector2 across)> deadEnds;
         readonly Dictionary<string, Text> index = new();
+        // U011: the index in drawers, and the sheet with what Danny knows of
+        readonly List<(Badge badge, RectTransform row)> rows = new();
+        readonly Dictionary<string, Text> tabs = new();
+        string drawer = "Night";
+        bool pulled;
+        int spreadSet;
+        Text folio;
         int used;
         Vector2 centre, home, held, pressed, carAt;
         float scale = 6f, minute, spreadFor = -1f;
@@ -92,7 +99,7 @@ namespace Chicago
             foreach (var p in MapPlaces.Of(city))
             {
                 Add(p, PlaceSize, false);
-                if (p.Building >= 0) marked.Add(p.Building);
+                if (p.Building >= 0 && p.Found is null or "map") marked.Add(p.Building);
             }
             car = UiKit.Picture(pins, MapPlaces.Icon("motor"), Vector2.one * CarSize).rectTransform;
             goal = UiKit.Picture(pins, MapPlaces.Icon("goal"), Vector2.one * PlaceSize).rectTransform;
@@ -122,7 +129,7 @@ namespace Chicago
 
         Badge Add(MapPlace p, float size, bool job)
         {
-            var pin = UiKit.Picture(pins, MapPlaces.Icon(p.Icon), Vector2.one * (p.Close ? size * .66f : size)).rectTransform;
+            var pin = UiKit.Picture(pins, MapPlaces.Icon(p.Icon), Vector2.one * (p.Close ? size * .66f : p.Found != null ? size * .84f : size)).rectTransform;
             var name = UiKit.Label(names, p.Name, 14, InkBrown, UiKit.SerifBold, TextAnchor.MiddleCenter);
             Halo(name);
             name.rectTransform.sizeDelta = new Vector2(10, 10);
@@ -161,11 +168,21 @@ namespace Chicago
 
             const float left = 16f, wide = KeyWidth - 2 * left;
             UiKit.Label(key, "INDEX OF PLACES", 18, Red, UiKit.SerifBold, TextAnchor.MiddleCenter).At(new Vector2(0, 1), new Vector2(left, 12), new Vector2(wide, 24));
-            float y = 40f;
+            float tab = wide / MapPlaces.Drawers.Length;
+            for (int i = 0; i < MapPlaces.Drawers.Length; i++)
+            {
+                string d = MapPlaces.Drawers[i];
+                var b = UiKit.Button(key, d, 14, () => Pull(d), UiKit.SerifBold, InkBrown, TextAnchor.MiddleCenter).At(new Vector2(0, 1), new Vector2(left + i * tab, 38), new Vector2(tab - 3, 21));
+                b.navigation = new Navigation { mode = Navigation.Mode.None };
+                b.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(1, 1, 1, 1);
+                b.colors = Wash(.06f, .2f, .35f);
+                tabs[d] = b.GetComponentInChildren<Text>();
+            }
+            float y = RowsFrom + RowsMost * RowHigh;
             foreach (var b in badges.Where(b => b.Place.Listed).OrderBy(b => Order(b.Place.Icon)).ThenBy(b => b.Place.Name))
             {
                 var place = b.Place;
-                var row = UiKit.Node(key, place.Id).At(new Vector2(0, 1), new Vector2(left - 4, y), new Vector2(wide + 8, 17.6f)).gameObject.AddComponent<Image>();
+                var row = UiKit.Node(key, place.Id).At(new Vector2(0, 1), new Vector2(left - 4, RowsFrom), new Vector2(wide + 8, RowHigh)).gameObject.AddComponent<Image>();
                 var button = row.gameObject.AddComponent<Button>();
                 button.targetGraphic = row;
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -174,8 +191,10 @@ namespace Chicago
                 UiKit.Picture(row.transform, MapPlaces.Icon(place.Icon), Vector2.one * 19f).At(new Vector2(0, .5f), new Vector2(4, 0));
                 index[place.Id] = UiKit.Label(row.transform, place.Name, 15, InkBrown, UiKit.Serif).At(new Vector2(0, .5f), new Vector2(32, 0), new Vector2(wide - 70, 20));
                 UiKit.Label(row.transform, Square(place.Pos), 14, Faded, UiKit.SerifBold, TextAnchor.MiddleRight).At(new Vector2(1, .5f), new Vector2(-5, 0), new Vector2(30, 20));
-                y += 17.6f;
+                rows.Add((b, row.rectTransform));
             }
+            folio = UiKit.Label(key, "", 13, Faded, UiKit.Serif, TextAnchor.MiddleCenter).At(new Vector2(0, 1), new Vector2(left, y - 2), new Vector2(wide, 18));
+            y += 14f;
             y += 5f;
             UiKit.Box(key, UiKit.Fade(InkBrown, .6f)).At(new Vector2(0, 1), new Vector2(left, y), new Vector2(wide, 1.5f));
             y += 5f;
@@ -216,6 +235,34 @@ namespace Chicago
             }
         }
 
+        const float RowsFrom = 62f, RowHigh = 17.6f;
+        const int RowsMost = 22;
+
+        /// <summary>U011: a drawer of the index pulled out: its places in the list, and all of them on the sheet at any distance.</summary>
+        public void Pull(string d) { pulled = d != drawer || !pulled; drawer = d; File(); Refresh(); }
+
+        /// <summary>The rows of the drawer that is out, only what Danny knows of.</summary>
+        void File()
+        {
+            int n = 0, known = 0;
+            foreach (var (b, row) in rows)
+            {
+                bool his = MapPlaces.Knows(b.Place), here = his && MapPlaces.Drawer(b.Place.Icon) == drawer && n < RowsMost;
+                if (his) known++;
+                if (row.gameObject.activeSelf != here) row.gameObject.SetActive(here);
+                if (here) row.anchoredPosition = new Vector2(row.anchoredPosition.x, -(RowsFrom + RowHigh * n++));
+            }
+            foreach (var t in tabs) t.Value.color = t.Key == drawer ? Red : InkBrown;
+            folio.text = $"{known} places known";
+        }
+
+        /// <summary>For the smoke run: how many rows each drawer holds now.</summary>
+        internal int RowsIn(string d) => rows.Count(r => MapPlaces.Knows(r.badge.Place) && MapPlaces.Drawer(r.badge.Place.Icon) == d);
+        internal bool Shows(string id) => badges.Find(b => b.Place.Id == id) is { } b && Showing(b);
+
+        /// <summary>U011: is it on the sheet at this distance? The new places from the streets' names on; what is hidden stays so.</summary>
+        bool Showing(Badge b) => b.Job || MapPlaces.Knows(b.Place) && (b.Place.Id == guide.Chosen?.Id || (!b.Place.Close || scale < 4.5f) && (b.Place.Found == null || scale < 6.5f || pulled && MapPlaces.Drawer(b.Place.Icon) == drawer));
+
         static int Order(string icon) => icon switch { "home" => 0, "bar" => 1, "doctor" => 2, "contact" => 4, "civic" => 5, "press" => 5, "union" => 5, "freight" => 5, "chapel" => 5, _ => 3 };
 
         // ------------------------------------------------------------------ open, moved and shut
@@ -251,6 +298,8 @@ namespace Chicago
             dragging = moved = false;
             hover = null;
             spreadFor = -1f;
+            pulled = false;
+            File();
             guide.Plan(home);
             Refresh();
         }
@@ -511,8 +560,12 @@ namespace Chicago
         /// <summary>Badges that would lie on one another move apart, each as little as it can; a thread leads back to the door.</summary>
         void Spread()
         {
-            if (spreadFor == scale) return;
+            var badges = this.badges.Where(Showing).ToList();   // U011: only what is there to be in the way
+            int set = badges.Count;
+            foreach (var b in badges) set = set * 31 + b.Place.Id.GetHashCode();
+            if (spreadFor == scale && spreadSet == set) return;
             spreadFor = scale;
+            spreadSet = set;
             foreach (var b in badges) b.Aside = Vector2.zero;
             const float apart = PlaceSize + 2f;
             for (int turn = 0; turn < 120; turn++)
@@ -549,7 +602,7 @@ namespace Chicago
             foreach (var b in badges)
             {
                 Vector2 at = Pin(b.Place.Pos);
-                b.Seen = Seen(at) && (!b.Place.Close || scale < 4.5f || b.Place.Id == chosen);
+                b.Seen = Seen(at) && Showing(b);
                 if (b.Pin.gameObject.activeSelf != b.Seen) b.Pin.gameObject.SetActive(b.Seen);
                 bool named = b.Seen && scale < 7.5f && b != hover && b.Place.Id != chosen && !b.Place.Close;
                 if (b.Name.gameObject.activeSelf != named) b.Name.gameObject.SetActive(named);
@@ -638,8 +691,20 @@ namespace Chicago
             {
                 if (!b.Seen) continue;
                 taken.Add(Box(b.At, PlaceSize, PlaceSize));
-                if (b.Name.gameObject.activeSelf) taken.Add(Box(b.Name.rectTransform.anchoredPosition, b.Place.Name.Length * 7.6f, 16f));
             }
+            // U011: houses stand close: a name goes under its badge, or over it, or waits for a closer look; the older places first
+            for (int pass = 0; pass < 2; pass++)
+                foreach (var b in badges)
+                {
+                    if (!b.Name.gameObject.activeSelf || b.Place.Found != null != (pass == 1)) continue;
+                    float wide = b.Place.Name.Length * 7.4f, off = PlaceSize * .5f + 10f;
+                    Vector2 under = b.At - new Vector2(0, off), over = b.At + new Vector2(0, off);
+                    bool low = Free(Box(under, wide, 13f)), fits = low || Free(Box(over, wide, 13f));
+                    b.Name.enabled = fits;
+                    if (!fits) continue;
+                    b.Name.rectTransform.anchoredPosition = low ? under : over;
+                    taken.Add(Box(low ? under : over, wide, 15f));
+                }
             foreach (var d in city.Districts)
             {
                 if (scale <= 5f) break;

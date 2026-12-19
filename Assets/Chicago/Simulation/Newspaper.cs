@@ -7,7 +7,8 @@ namespace Chicago.Simulation
     /// U004: the evening paper (a made-up one, the Evening Ledger), its front page made from what really happened in the
     /// game: shootings and drive-bys the police were called to, arrests, the jobs that got talked about, a big night at the
     /// cards. What nobody reported is not in it; when nothing happened, it is the ordinary city news of a made-up 1932 (the
-    /// weather, the stockyards, the street-car fares), no real people or events. A newsboy at each stand calls the headline.
+    /// weather, the stockyards, the street-car fares). Since U011 the winter of 1932 is in it too, on its days: what is fact and what is the
+    /// game's is told apart in Docs/POI_U011.md. A newsboy at each stand calls the headline.
     /// </summary>
     public static class Newspaper
     {
@@ -78,6 +79,7 @@ namespace Chicago.Simulation
                     case "cards_won": if (i.Cents >= 3000) stories.Add((12, "BIG GAME WHISPERED IN RIVERSIDE", "Tavern-keepers deny all knowledge of any card game.", "Paper! Big game in Riverside!")); break;
                 }
             }
+            foreach (var s in r.Affairs.Printed(r.Night)) stories.Add((s.Weight, s.Head, s.Body, $"Extra! {Sentence(s.Head)}!"));   // U011
             var ordered = stories.OrderByDescending(s => s.weight).ToList();
             if (ordered.Count > 0)
             {

@@ -15,6 +15,8 @@ namespace Chicago
         public bool Listed = true;
         /// <summary>U008: shown only close in, smaller and unnamed till pointed at (the manholes that go somewhere).</summary>
         public bool Close;
+        /// <summary>U011: one of the new places: how Danny comes to know of it (map, sign, word); null for the others.</summary>
+        public string Found;
     }
 
     /// <summary>U005: every place the big map, the little map and the way-finder know, put together once from the city's own data.</summary>
@@ -39,6 +41,20 @@ namespace Chicago
             [Chicago.Simulation.Harbor.Union] = "Union Transit", [Chicago.Simulation.Harbor.Customs] = "Customs shed", [Chicago.Simulation.Harbor.Keeler] = "Keeler Cold Storage", [Chicago.Simulation.Harbor.Solberg] = "Solberg Storage", [Chicago.Simulation.Harbor.Office] = "Harbor Office, the Anchor"
         };
 
+        /// <summary>U011: whether Danny knows of it (Game says, from his own list).</summary>
+        public static System.Func<MapPlace, bool> Knows = _ => true;
+
+        /// <summary>U011: the drawers of the atlas's index.</summary>
+        public static readonly string[] Drawers = { "Night", "Trade", "City", "Work", "People" };
+        public static string Drawer(string icon) => icon switch
+        {
+            "bar" or "dance" or "hotel" or "glove" or "note" or "star" or "mask" or "dice" or "chess" or "tea" or "radio" or "club" => "Night",
+            "civic" or "press" or "chapel" or "police" or "coffin" or "law" or "bank" or "vote" or "book" or "phone" or "morgue" => "City",
+            "freight" or "union" or "gear" or "doll" or "fuel" or "beer" or "crate" => "Work",
+            "home" or "contact" or "eye" or "heart" or "cradle" or "key" or "soup" or "shake" => "People",
+            _ => "Trade"
+        };
+
         public static string Icon(string name) => "map/icon_" + name;
 
         public static List<MapPlace> Of(City city)
@@ -56,6 +72,9 @@ namespace Chicago
             }
             all.Add(new MapPlace { Id = "dutch", Name = "Dutch's Night Lunch", Icon = "contact", Pos = Contacts.PlaceOf("dutch") });
             all.Add(new MapPlace { Id = "feeney", Name = "Feeney, the Bijou", Icon = "contact", Pos = Contacts.PlaceOf("feeney") });
+            // U011: the new places, whether he knows of them yet or not
+            foreach (var v in Venues.All)
+                if (city.All.interiors.FirstOrDefault(r => r.id == v.Id) is { } r) all.Add(new MapPlace { Id = v.Id, Name = v.Name, Icon = v.Icon, Pos = Room.Outside(r, r.doors[0], 20f), Building = r.building, Found = v.Found });
             // U008: Greenlawn, and the manholes a man can climb down (the others are only iron in the road)
             if (Cemetery.Grounds.width > 0) all.Add(new MapPlace { Id = "greenlawn", Name = Cemetery.Name, Icon = "chapel", Pos = Cemetery.EastGate });
             foreach (var n in Below.Networks)

@@ -10,7 +10,7 @@ namespace Chicago
         const float Size = 200f, Border = 8f, ZoomFoot = 8f, ZoomFast = 11.5f;
         public const float Icon = 29f, GoalIcon = 32f, PlayerIcon = 25f;
 
-        class Place { public Vector2 Pos, At; public Image Image; public bool On; }
+        class Place { public MapPlace Of; public Vector2 Pos, At; public Image Image; public bool On; }
         class Street { public StreetData Data; public Text Label; public bool Flat; }
 
         readonly City city;
@@ -55,7 +55,7 @@ namespace Chicago
                 if (!flat) l.rectTransform.localRotation = Quaternion.Euler(0, 0, -90);
                 streets.Add(new Street { Data = s, Label = l, Flat = flat });
             }
-            foreach (var p in MapPlaces.Of(city)) if (p.Listed) places.Add(Add(p.Icon, Icon, p.Pos));
+            foreach (var p in MapPlaces.Of(city)) if (p.Listed) { var made = Add(p.Icon, Icon, p.Pos); made.Of = p; places.Add(made); }
             goal = Add("flag", GoalIcon, Vector2.zero);
             goal.Image.rectTransform.pivot = new Vector2(.4f, .3f);
             chosen = Add("goal", GoalIcon, Vector2.zero);
@@ -100,7 +100,7 @@ namespace Chicago
             map.uvRect = new Rect((corner.x - b.xMin) / b.width, 1f - (corner.y + span.y - b.yMin) / b.height, span.x / b.width, span.y / b.height);
             Put(player, Vector2.one * Size * .5f);
             player.localRotation = Quaternion.Euler(0, 0, -heading * Mathf.Rad2Deg - 90f);
-            foreach (var p in places) { p.At = ToMap(p.Pos); p.On = Within(p.At, 2f); }
+            foreach (var p in places) { p.At = ToMap(p.Pos); p.On = Within(p.At, 2f) && MapPlaces.Knows(p.Of) && (p.Of.Found == null || Wide < 1.6f); }   // U011: what he knows of; drawn wide, the older places only
             Spread();
             foreach (var p in places)
             {

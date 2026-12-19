@@ -397,11 +397,15 @@ namespace Chicago.Simulation
             ["ledger_typist"] = new[] { (1620f, 1920f, "") }, ["brandt"] = new[] { (1800f, 2280f, "") }, ["tibbs"] = new[] { (1920f, 2520f, "") }, ["irina"] = new[] { (1290f, 1590f, "") }
         };
 
+        /// <summary>U011: whether one of the new places' people is not there at this minute.</summary>
+        public static System.Func<string, float, bool> OutNow;
+
         /// <summary>Is somebody with hours of their own in their room now? If not, what the room says about it.</summary>
         public static bool InRoom(string who, float minute, out string words)
         {
             words = "";
             if (Absent != null && Absent(who)) { words = ""; return false; }   // U009: out on something of Danny's, hurt, or held
+            if (OutNow != null && OutNow(who, minute)) return false;   // U011: the people of the new places
             if (!AwayHours.TryGetValue(who, out var list)) return true;
             if (minute < 1170f) minute += 1440f;
             foreach (var (from, until, text) in list) if (minute >= from && minute < until) { words = text; return false; }

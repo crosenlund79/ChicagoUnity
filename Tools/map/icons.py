@@ -94,6 +94,50 @@ def kirk(p, c):
     p.poly([(0, -10), (28, 10), (22, 10), (22, 32), (-22, 32), (-22, 10), (-28, 10)], c); p.box(-3.5, -38, 7, 30, c); p.box(-11, -31, 22, 6, c); p.box(-6, 16, 12, 16, (70, 84, 70, 255), 5)
 
 
+# ---------------------------------------------------------------- U011: the new places
+def T(c, k=.72): return tuple(int(v * k) for v in c[:3]) + (255,)
+def box_coffin(p, c): p.poly([(-12, -34), (12, -34), (21, -12), (12, 34), (-12, 34), (-21, -12)], c); p.poly([(-8, -28), (8, -28), (15, -11), (8, 28), (-8, 28), (-15, -11)], T(c)); p.box(-2, -20, 4, 26, c); p.box(-8, -12, 16, 4, c)
+def glove(p, c): p.dot(-2, -8, 20, c); p.dot(-18, 2, 10, c); p.box(-16, 4, 28, 16, c, 4); p.box(-18, 20, 32, 10, T(c), 3); p.line([(-10, -2), (-2, 6)], 3, T(c))
+def needle(p, c): p.line([(-24, 28), (22, -22)], 5, c); p.dot(24, -25, 7, c); p.dot(24, -25, 3, SHOP + (255,)); p.arc(-4, -8, 22, 60, 300, 3.5, T(c, .85)); p.arc(10, 18, 14, 200, 80, 3.5, T(c, .85))
+def comb(p, c): p.box(-30, -20, 60, 12, c, 4); [p.box(x, -10, 4, 32, c, 1.5) for x in range(-28, 28, 8)]; p.box(-30, -10, 5, 34, c, 2); p.box(25, -10, 5, 34, c, 2)
+def eye(p, c): p.poly([(-34, 0), (-18, -15), (0, -20), (18, -15), (34, 0), (18, 15), (0, 20), (-18, 15)], c); p.dot(0, 0, 13, INK); p.dot(-4, -4, 4, c)
+def shoe(p, c): p.poly([(-24, -26), (-4, -26), (-2, -6), (16, 2), (32, 10), (32, 20), (-28, 20), (-28, 0)], c); p.box(-30, 21, 62, 6, T(c), 2); p.box(-30, 26, 16, 6, T(c), 1); [p.line([(-4, y), (6, y - 3)], 2.5, INK) for y in (-14, -7)]
+def star_(p, c): o = ring(5, 34); i = ring(5, 15, math.pi / 5); p.poly([v for k in range(5) for v in (o[k], i[k])], c); p.dot(0, 2, 6, NIGHT + (255,))
+def key(p, c): p.arc(0, -16, 14, 0, 360, 8, c); p.box(-4, -2, 8, 36, c); p.box(2, 16, 14, 6, c); p.box(2, 26, 11, 6, c)
+def vote(p, c): p.box(-28, 0, 56, 30, c, 3); p.box(-16, 5, 32, 5, INK, 2); p.poly([(-13, -32), (13, -32), (13, 6), (-13, 6)], T(c, .9)); p.line([(-7, -18), (-1, -11), (8, -25)], 4, RED + (255,))
+def camera(p, c): p.box(-30, -18, 60, 40, c, 5); p.box(-12, -28, 24, 12, c, 3); p.dot(0, 2, 15, INK); p.dot(0, 2, 10, T(c)); p.dot(-4, -2, 3, c)
+def scales(p, c):
+    p.box(-2.5, -30, 5, 54, c); p.box(-16, 24, 32, 6, c, 2); p.line([(-26, -20), (26, -20)], 4.5, c)
+    for x in (-24, 24): p.line([(x, -20), (x - 9, 4)], 2, c); p.line([(x, -20), (x + 9, 4)], 2, c); p.poly([(x - 12, 4), (x + 12, 4), (x + 6, 13), (x - 6, 13)], c)
+def vault(p, c): p.dot(0, 0, 32, c); p.dot(0, 0, 25, T(c)); [p.line([(0, 0), (20 * math.cos(a), 20 * math.sin(a))], 5, c) for a in (.5, 2.6, 4.7)]; p.dot(0, 0, 8, c)
+def knight(p, c): p.poly([(-20, 30), (20, 30), (18, 8), (22, -12), (8, -30), (2, -26), (-4, -32), (-8, -20), (-26, -4), (-20, 6), (-4, 0), (-14, 14)], c); p.dot(-4, -13, 3, INK)
+def coin(p, c): p.dot(0, 0, 30, c); p.dot(0, 0, 23, T(c)); p.box(-3, -19, 6, 38, c); p.arc(0, -7, 9, 90, 330, 5.5, c); p.arc(0, 7, 9, 270, 150, 5.5, c)
+def mask(p, c): p.poly([(-28, -24), (28, -24), (25, 8), (0, 32), (-25, 8)], c); p.dot(-12, -7, 6, INK, 4); p.dot(12, -7, 6, INK, 4); p.arc(0, 4, 13, 20, 160, 4.5, INK)
+def book(p, c): p.poly([(-34, -20), (-4, -14), (-4, 26), (-34, 18)], c); p.poly([(34, -20), (4, -14), (4, 26), (34, 18)], c); [p.line([(s * 28, y), (s * 10, y + 4)], 2.5, INK) for s in (-1, 1) for y in (-9, -1, 7)]
+def shake(p, c): p.poly([(-36, -14), (-20, -20), (8, -6), (20, 8), (8, 18), (-14, 12), (-36, 12)], c); p.poly([(36, -14), (20, -20), (-2, -10), (4, 0), (22, 12), (36, 12)], T(c, .85))
+def gear(p, c): [p.poly([(math.cos(a - .2) * 22, math.sin(a - .2) * 22), (math.cos(a - .13) * 34, math.sin(a - .13) * 34), (math.cos(a + .13) * 34, math.sin(a + .13) * 34), (math.cos(a + .2) * 22, math.sin(a + .2) * 22)], c) for a in [k * math.pi / 4 for k in range(8)]]; p.dot(0, 0, 25, c); p.dot(0, 0, 9, WORK + (255,))
+def doll(p, c): p.dot(0, -17, 14, c); p.poly([(-8, -4), (8, -4), (22, 28), (-22, 28)], c); p.line([(-7, 0), (-24, 12)], 6, c); p.line([(7, 0), (24, 12)], 6, c); p.dot(-5, -18, 2.6, INK); p.dot(5, -18, 2.6, INK); p.arc(0, -15, 5, 20, 160, 2, INK)
+def fuel(p, c): p.box(-22, -10, 26, 40, c, 3); p.dot(-9, -22, 12, c); p.box(-17, 0, 16, 10, INK, 2); p.arc(10, 6, 14, 270, 80, 5, c); p.box(20, 4, 6, 18, c, 2); p.box(-27, 28, 36, 6, c, 2)
+def beer(p, c): p.box(-20, -14, 32, 42, c, 3); p.arc(14, 6, 12, 270, 90, 6, c); [p.dot(x, -17, 9, c) for x in (-15, -4, 7)]; [p.box(x, -4, 4, 26, WORK + (255,), 1) for x in (-13, -5, 3)]
+def crate(p, c): p.box(-28, -26, 56, 54, c, 2); p.box(-21, -19, 42, 40, T(c), 1); p.line([(-19, -17), (19, 19)], 7, c); p.line([(19, -17), (-19, 19)], 7, c)
+def soup(p, c): p.poly([(-30, 0), (30, 0), (20, 24), (-20, 24)], c); p.box(-34, -4, 68, 6, c, 3); p.box(-12, 24, 24, 5, c, 2); [p.line([(x, -12), (x + 4, -20), (x, -28)], 4, T(c, .9)) for x in (-14, 0, 14)]
+def bird(p, c): p.arc(0, -4, 24, 180, 360, 4.5, c); [p.box(x - 1.5, -18 if abs(x) > 12 else -26, 3, 44 if abs(x) > 12 else 50, c) for x in (-24, -12, 0, 12, 24)]; p.box(-28, 22, 56, 7, c, 2); p.dot(0, 2, 10, GOLD + (255,)); p.dot(8, -6, 6, GOLD + (255,)); p.arc(0, -32, 5, 0, 360, 3, c)
+def dice(p, c):
+    p.box(-32, -14, 34, 34, c, 6); p.box(2, -24, 30, 30, T(c, .88), 6)
+    for x, y in ((-24, -6), (-15, 3), (-6, 12)): p.dot(x, y, 3.6, INK)
+    for x, y in ((10, -16), (24, -16), (10, -2), (24, -2)): p.dot(x, y, 3.2, INK)
+def coat(p, c): p.poly([(-12, -30), (12, -30), (30, -14), (24, 6), (16, 2), (20, 32), (-20, 32), (-16, 2), (-24, 6), (-30, -14)], c); p.poly([(-8, -30), (8, -30), (0, -8)], INK); p.line([(0, -6), (0, 30)], 2.5, INK); p.dot(5, 4, 2.5, INK); p.dot(5, 16, 2.5, INK)
+def clock(p, c): p.dot(0, 0, 32, c); p.dot(0, 0, 26, T(c, .95)); p.line([(0, 0), (0, -18)], 5, INK); p.line([(0, 0), (12, 8)], 5, INK); [p.dot(22 * math.cos(a), 22 * math.sin(a), 2.2, INK) for a in [k * math.pi / 6 for k in range(12)]]
+def heart(p, c): p.dot(-13, -9, 16, c); p.dot(13, -9, 16, c); p.poly([(-28, -3), (28, -3), (0, 32)], c)
+def cradle(p, c): p.poly([(-30, -6), (30, -6), (22, 18), (-22, 18)], c); p.arc(0, -6, 32, 25, 155, 5, c); p.arc(-16, -8, 16, 180, 350, 8, T(c, .9)); p.dot(-12, -8, 6, c)
+def tea(p, c): p.box(-16, -14, 32, 30, c, 10); p.box(-9, -24, 18, 8, c, 3); p.dot(0, -28, 4, c); p.line([(16, -2), (28, -8)], 6, c); p.arc(-18, 0, 10, 90, 270, 4, c); p.box(-7, 14, 14, 10, c); p.box(-16, 23, 32, 6, c, 2)
+def pill(p, c): p.poly([(-24, -2), (24, -2), (14, 22), (-14, 22)], c); p.box(-28, -7, 56, 7, c, 3); p.box(-14, 22, 28, 6, c, 2); p.line([(6, -8), (22, -32)], 7, c); p.box(-2.5, 2, 5, 16, RED + (255,)); p.box(-8, 7.5, 16, 5, RED + (255,))
+def radio(p, c): p.box(-10, -32, 20, 34, c, 10); [p.line([(-10, y), (10, y)], 2, INK) for y in (-24, -17, -10)]; p.arc(0, -8, 19, 0, 180, 4.5, c); p.box(-2.5, 10, 5, 16, c); p.box(-15, 25, 30, 6, c, 2)
+def phone_(p, c): p.arc(0, 4, 26, 200, 340, 11, c); p.box(-31, -8, 15, 14, c, 4); p.box(16, -8, 15, 14, c, 4); p.poly([(-12, 4), (12, 4), (20, 28), (-20, 28)], c); p.dot(0, 16, 6, CIVIC + (255,))
+def hat(p, c): p.box(-16, -28, 32, 40, c, 3); p.box(-32, 10, 64, 8, c, 4); p.box(-16, 0, 32, 7, RED + (255,))
+def frame(p, c): p.box(-30, -24, 60, 50, c, 2); p.box(-22, -16, 44, 34, TEAL + (255,)); p.poly([(-22, 18), (-6, -4), (6, 10), (12, 2), (22, 18)], T(c, .8)); p.dot(12, -8, 4.5, GOLD + (255,))
+
+
 def flag():
     """The followed case: a red pennant whose foot stands on the place."""
     p = Pen()
@@ -149,6 +193,12 @@ ICONS = {
     "flag": flag(), "goal": goal(), "danny": danny(), "motor": motor(), "arrow": arrow(),
     "chosen": halo(59, (255, 196, 64, 255), False),
     "manhole": badge("round", (66, 68, 72), lid), "chapel": badge("house", (70, 84, 70), kirk),
+    # U011
+    "coffin": badge("eight", CIVIC, box_coffin), "law": badge("eight", CIVIC, scales), "bank": badge("eight", CIVIC, vault), "vote": badge("eight", CIVIC, vote), "book": badge("eight", CIVIC, book), "phone": badge("eight", CIVIC, phone_), "soup": badge("eight", CIVIC, soup),
+    "needle": badge("round", SHOP, needle), "comb": badge("round", SHOP, comb), "shoe": badge("round", SHOP, shoe), "camera": badge("round", SHOP, camera), "bird": badge("round", SHOP, bird), "coat": badge("round", SHOP, coat), "clock": badge("round", SHOP, clock), "pill": badge("round", SHOP, pill), "coin": badge("round", SHOP, coin), "frame": badge("round", SHOP, frame),
+    "glove": badge("round", NIGHT, glove), "note": badge("round", NIGHT, note), "star": badge("round", NIGHT, star_), "mask": badge("round", NIGHT, mask), "dice": badge("round", NIGHT, dice), "chess": badge("round", NIGHT, knight), "tea": badge("round", NIGHT, tea), "radio": badge("round", NIGHT, radio), "club": badge("round", NIGHT, hat),
+    "eye": badge("round", TEAL, eye), "heart": badge("round", TEAL, heart), "cradle": badge("house", HOME, cradle), "key": badge("house", HOME, key), "shake": badge("eight", CIVIC, shake),
+    "gear": badge("eight", WORK, gear), "doll": badge("eight", WORK, doll), "fuel": badge("eight", WORK, fuel), "beer": badge("eight", WORK, beer), "crate": badge("eight", WORK, crate),
 }
 
 if __name__ == "__main__":
@@ -161,7 +211,7 @@ if __name__ == "__main__":
         im = p.im.resize((N, N), Image.LANCZOS)
         out.append(im); im.save(os.path.join(ART, f"icon_{name}.png"), optimize=True)
     if len(sys.argv) > 1:
-        sheet = Image.new("RGB", (10 * 100, 3 * 150), (234, 223, 195))
+        sheet = Image.new("RGB", (10 * 100, (len(out) + 9) // 10 * 150), (234, 223, 195))
         for k, im in enumerate(out):
             x, y = k % 10 * 100, k // 10 * 150; a = im.resize((84, 84), Image.LANCZOS); sheet.paste(a, (x + 8, y + 4), a); a = im.resize((36, 36), Image.LANCZOS); sheet.paste(a, (x + 32, y + 98), a)
         sheet.save(sys.argv[1])

@@ -262,12 +262,14 @@ namespace Chicago
             collaring = null;
             string district = o != null && o.District != "squad" ? o.District : whole.At(Player.Pos).id;
             Talk.End();
-            int fine = Mathf.Min(Rackets.Fine, Mathf.Max(0, Rackets.Money));
+            bool lawyer = Rackets.Affairs.Flag("retainer");   // U011: Silas Crane, once
+            int fine = Mathf.Min(lawyer ? Rackets.Fine / 2 : Rackets.Fine, Mathf.Max(0, Rackets.Money));
             Rackets.Money -= fine;
             Rackets.Fines += fine;
             var words = new List<string> { "A night in the cells at the precinct house.", $"The desk sergeant fined you {Rackets.Dollars(fine)}." };
             if (Rackets.Loan.Out) { Rackets.Loan.Lose(); Player.Carry(null); words.Add("They kept Eddie's Thompson. Eddie keeps your deposit."); }
-            if (Rackets.Bottles > 0) { Rackets.Bottles = 0; words.Add("The rye went down the drain."); }
+            if (lawyer) { Rackets.Affairs.Set("retainer", false); words.Add("You said one word, and the word was Crane. It was half of what it would have been." + (Rackets.Bottles > 0 ? " They gave you your bottles back, wrapped." : "")); }
+            else if (Rackets.Bottles > 0) { Rackets.Bottles = 0; words.Add("The rye went down the drain."); }
             Seized(words);
             Rackets.Arrested(district);
             Rackets.Underworld.AddHeat(-1.5f);
