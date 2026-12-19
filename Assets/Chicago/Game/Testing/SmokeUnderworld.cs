@@ -143,7 +143,7 @@ namespace Chicago
             game.Crews.Did += Heard;
             Danny.Danny.Condition.Safe = true;   // U010.5: a lucky shot that puts him down ends it before the copper is there
             // the gunner fires as the car comes up (the crew's own aim is U002.5's; here: do the police hear a crew's shots)
-            while (!o.Brain.Hunting && t < 30f) { t += .5f; if (t > 2f) crew?.Gunner.Gun.Trigger(); yield return InGame(.5f); }
+            while (!o.Brain.Hunting && t < 30f) { t += .5f; if (t > 2f) crew?.Gunner.Gun.Trigger(); if (t % 3 == 0 && crew != null) did += $"; {t:0} s {(crew.Car.Pos - Danny.Pos).magnitude:0} px off, {crew.State}, copper {(o.Body.Pos - Danny.Pos).magnitude:0}"; yield return InGame(.5f); }
             game.Crews.Did -= Heard;
             Danny.Danny.Condition.Safe = false;
             Check("a drive-by brings the police", o.Brain.Hunting, $"{t:0.0} s{did}, {o.Brain.State}; crew {crew?.State}, fired {crew?.Fired}, passes {crew?.Passes}, {(crew == null ? 0 : (crew.Car.Pos - o.Body.Pos).magnitude):0} px from him");

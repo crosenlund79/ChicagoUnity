@@ -376,12 +376,20 @@ namespace Chicago
                         if (d < best) { best = d; a = i; b = j; }
                     }
                 if (a < 0) return;
-                path = from == a ? new List<int> { a } : roads.Path(from, a, c.Last);
-                if (path == null || (path.Count > 1 && path[1] == b && from != a)) path = roads.Path(from, a);
+                // U010.5: in that street already, the right way and short of the mark: straight on past, not round the block to come again
+                Vector2 on = (roads.Nodes[b] - roads.Nodes[a]).normalized, me = c.Car.Pos;
+                bool along = from == b && Vector2.Dot(on, MapMath.FromAngle(c.Car.Heading)) > .7f && Vector2.Dot(t - me, on) > 0
+                    && (MapMath.ClosestOnSegment(me, roads.Nodes[a], roads.Nodes[b]) - me).magnitude < 130f;
+                if (along) path = new List<int> { b, roads.Onward(a, b, rng) };
+                else path = from == a ? new List<int> { a } : roads.Path(from, a, c.Last);
+                if (!along && (path == null || (path.Count > 1 && path[1] == b && from != a))) path = roads.Path(from, a);
                 if (path == null) return;
-                if (path[^1] != a) path.Add(a);
-                path.Add(b);
-                path.Add(roads.Onward(a, b, rng));
+                if (!along)
+                {
+                    if (path[^1] != a) path.Add(a);
+                    path.Add(b);
+                    path.Add(roads.Onward(a, b, rng));
+                }
             }
             else
             {

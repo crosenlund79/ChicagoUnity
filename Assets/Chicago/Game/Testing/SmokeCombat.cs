@@ -153,7 +153,7 @@ namespace Chicago
             game.Crews.Did -= Heard;
             Check("the crew finds Danny and opens fire", fired, $"{t:0} s, state {crew.State}, passes {crew.Passes}, Danny hurt {Danny.Danny.Condition.Total}, down {Danny.Danny.Down}");
             Check("and passes (or Danny is down), and gets away", (passed || downed) && crew.State is DriveBys.States.Escaping or DriveBys.States.Gone or DriveBys.States.OnFoot or DriveBys.States.Leaving or DriveBys.States.Hunting,
-                $"state {crew.State}");
+                $"state {crew.State}, passed {passed}, downed {downed}");
             Check("people run from the shooting", fleeing > 0, $"{fleeing} at most");
             foreach (var i in game.Incidents.Log) Note("incident " + i);
 
