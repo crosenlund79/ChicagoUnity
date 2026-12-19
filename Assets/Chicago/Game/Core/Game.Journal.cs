@@ -32,6 +32,7 @@ namespace Chicago
             MissionCases(all);
             RunsSheet(all);
             PoliceSheet(all);
+            HarborSheets(all);   // U009
             return all;
         }
 
@@ -305,7 +306,7 @@ namespace Chicago
             if (journal.Open)
             {
                 var k = Keyboard.current;
-                int number = k == null ? -1 : k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : -1;
+                int number = k == null ? -1 : k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : k.digit4Key.wasPressedThisFrame ? 4 : -1;
                 journal.Keys(GameInput.Pressed(Key.UpArrow) || GameInput.Pressed(Act.Up), GameInput.Pressed(Key.DownArrow) || GameInput.Pressed(Act.Down), GameInput.Pressed(Key.F), number);
                 if (GameInput.Pressed(Act.Journal) || GameInput.Pressed(Key.Escape)) { journal.Hide(); Resume(); }
                 return true;
@@ -314,7 +315,7 @@ namespace Chicago
             {
                 Mode = Modes.Paused;
                 Pause(true);
-                journal.Show(Cases(), PeopleLines, NotebookLines);
+                journal.Show(Cases(), PeopleLines, NotebookLines, OrganizationLines);
                 return true;
             }
             return false;

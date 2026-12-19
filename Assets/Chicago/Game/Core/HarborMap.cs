@@ -133,8 +133,8 @@ namespace Chicago
             Put("timber_pile", 4564, 6300, 0, new Vector2(104, 42)); Put("timber_pile", 4564, 6352, 0, new Vector2(104, 42));
             Put("cargo_tarp", 4600, 6240, 0, new Vector2(60, 42));
             // Keeler's and Solberg's yards, behind
-            Put("truck", 3168, 6330, Mathf.PI * .5f, new Vector2(150, 62)); Put("cargo_stack", 3300, 6240, 0, new Vector2(56, 40)); Put("oil_drums", 3440, 6230, 0, new Vector2(36, 26));
-            Put("truck_b", 2558, 6330, Mathf.PI * .5f, new Vector2(150, 62)); Put("barrel", 2400, 6220, 0, null, 10); Put("barrel", 2424, 6226, 0, null, 10); Put("cargo_tarp", 2330, 6240, .1f, new Vector2(60, 42));
+            Put("truck", 3168, 6330, Mathf.PI * .5f, new Vector2(150, 62) * Widening.VehicleScale); Put("cargo_stack", 3300, 6240, 0, new Vector2(56, 40)); Put("oil_drums", 3440, 6230, 0, new Vector2(36, 26));
+            Put("truck_b", 2558, 6330, Mathf.PI * .5f, new Vector2(150, 62) * Widening.VehicleScale); Put("barrel", 2400, 6220, 0, null, 10); Put("barrel", 2424, 6226, 0, null, 10); Put("cargo_tarp", 2330, 6240, .1f, new Vector2(60, 42));
             // the chains that mark company ground
             foreach (var (x, y) in new[] { (4492f, 4424f), (4492f, 4462f), (4490f, 5060f), (4540f, 5060f), (4590f, 5060f), (4636f, 5060f), (4490f, 5640f), (4540f, 5640f), (4590f, 5640f), (4636f, 5640f) }) Put("chain_post", x, y, 0, null, 4);
             d.props = props.ToArray();

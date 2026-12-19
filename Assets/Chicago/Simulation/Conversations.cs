@@ -73,7 +73,7 @@ namespace Chicago.Simulation
             ["u_brody"] = "Mike Brody", ["u_lorenz"] = "Edith Lorenz", ["u_lyle"] = "Arthur Lyle", ["u_beck"] = "Inspector Beck", ["u_ruzicka"] = "Anna Ruzicka",
             ["u_oakes"] = "Patrolman Oakes", ["u_moe"] = "Moe Tillery", ["u_ingrid"] = "Ingrid Solberg", ["u_hegarty"] = "Con Hegarty", ["u_hanna"] = "Hanna Dorsch",
             ["u_keeler"] = "Sam Keeler", ["u_polk"] = "Otto Polk", ["u_teddy"] = "Teddy Marek", ["u_jo"] = "Jo Tannen", ["u_nils"] = "Nils Aune", ["u_pinky"] = "Pinky Doyle",
-            ["u_ada"] = "Ada Finch", ["u_lean"] = "One of Wrobel's men", ["u_board"] = "The shipping board", ["u_timebook"] = "The time book", ["u_manifest"] = "The bonded list"
+            ["u_ada"] = "Ada Finch", ["u_lean"] = "One of Wrobel's men", ["u_post"] = "The men on the corner", ["u_clerk"] = "The Solberg clerk", ["u_board"] = "The shipping board", ["u_timebook"] = "The time book", ["u_manifest"] = "The bonded list"
         };
 
         static readonly Dictionary<string, string> Reads = new()

@@ -29,12 +29,14 @@ namespace Chicago
         /// <summary>Places Danny has business in that the original left off its map.</summary>
         static readonly Dictionary<string, string> More = new()
         {
-            ["quilty_office"] = "civic", ["doran_office"] = "civic", ["city_hall"] = "civic", ["regulars_club"] = "civic", ["freight_shed"] = "freight"
+            ["quilty_office"] = "civic", ["doran_office"] = "civic", ["city_hall"] = "civic", ["regulars_club"] = "civic", ["freight_shed"] = "freight",
+            [Chicago.Simulation.Harbor.Union] = "freight", [Chicago.Simulation.Harbor.Customs] = "civic", [Chicago.Simulation.Harbor.Keeler] = "freight", [Chicago.Simulation.Harbor.Solberg] = "freight", [Chicago.Simulation.Harbor.Office] = "eats"
         };
         static readonly Dictionary<string, string> Short = new()
         {
             ["home_hall"] = "Your flat", ["vet"] = "Doc Pettibone", ["union_hall"] = "Union hall, Local 9", ["quilty_office"] = "Ald. Quilty", ["doran_office"] = "Ald. Doran",
-            ["regulars_club"] = "Regulars' Club", ["freight_shed"] = "North Branch Freight", ["belvedere"] = "The Belvedere"
+            ["regulars_club"] = "Regulars' Club", ["freight_shed"] = "North Branch Freight", ["belvedere"] = "The Belvedere",
+            [Chicago.Simulation.Harbor.Union] = "Union Transit", [Chicago.Simulation.Harbor.Customs] = "Customs shed", [Chicago.Simulation.Harbor.Keeler] = "Keeler Cold Storage", [Chicago.Simulation.Harbor.Solberg] = "Solberg Storage", [Chicago.Simulation.Harbor.Office] = "Harbor Office, the Anchor"
         };
 
         public static string Icon(string name) => "map/icon_" + name;
@@ -50,7 +52,7 @@ namespace Chicago
                 if (!string.IsNullOrEmpty(r.marker)) Markers.TryGetValue(r.marker, out icon);
                 if (icon == null && !More.TryGetValue(r.id, out icon)) continue;
                 if (r.id == "bohemia") icon = "hotel";
-                all.Add(new MapPlace { Id = r.id, Name = Short.TryGetValue(r.id, out var s) ? s : r.name, Icon = icon, Pos = Room.Outside(r, door, 20f), Building = r.building });
+                all.Add(new MapPlace { Id = r.id, Name = Short.TryGetValue(r.id, out var s) ? s : r.name, Icon = icon, Pos = Room.Outside(r, door, 20f), Building = r.building, Listed = r.id is not (Chicago.Simulation.Harbor.Customs or Chicago.Simulation.Harbor.Keeler or Chicago.Simulation.Harbor.Solberg) });
             }
             all.Add(new MapPlace { Id = "dutch", Name = "Dutch's Night Lunch", Icon = "contact", Pos = Contacts.PlaceOf("dutch") });
             all.Add(new MapPlace { Id = "feeney", Name = "Feeney, the Bijou", Icon = "contact", Pos = Contacts.PlaceOf("feeney") });

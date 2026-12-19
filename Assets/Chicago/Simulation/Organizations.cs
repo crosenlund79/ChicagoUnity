@@ -248,6 +248,23 @@ namespace Chicago.Simulation
             Tell($"{f.Name}: {why}", night, true, f.Zone, f.Boss);
         }
 
+        /// <summary>The police go into a place somebody has a hand in: shut a while, goods gone, and whoever was minding it taken along. True when there was something to find.</summary>
+        public bool Raided(Rackets r, Front f, int night)
+        {
+            bool found = f.Illicit || f.Boss == Danny && f.Kind is "garage" or "storage";
+            Hit(f, night, found ? 2 : 1, .2f, "the police went in" + (found ? " and took goods away" : " and found nothing"));
+            if (Get(f.Boss) is { } o) { o.Police = Mathf.Min(3, o.Police + .6f); if (found && o.Men > 2) { o.Men--; o.Jailed++; } }
+            if (!found) return false;
+            foreach (var l in r.Harbor.Lots.Where(l => l.Illicit && l.Store == f.Place && l.InStore > 0)) { l.Out += l.InStore; l.InStore = 0; }
+            if (f.Boss == Danny && r.Mercer.Of(f.Manager != "" ? f.Manager : f.Guard) is { State: "with" } a)
+            {
+                r.Mercer.Recall(r.Mercer.DutyOf(a.Id), r);
+                a.State = "jailed"; a.Back = night + 3; a.Heat = Mathf.Min(3, a.Heat + 1);
+                r.Mercer.Reports.Add(new Mercer.Report { Night = night, Who = a.Id, Text = $"Taken along when the police went into {f.Name}. Out in three nights" });
+            }
+            return true;
+        }
+
         // --- the night's work ------------------------------------------------------------------------------------------------
         /// <summary>
         /// What each organization took in, paid out and did tonight. <paramref name="night"/> is the night that just ended.
@@ -261,9 +278,7 @@ namespace Chicago.Simulation
             foreach (var op in r.Intel.Tonight.Where(o => o.Kind == "raid" && o.Outcome == ""))
                 if (Fronts.Find(f => f.Place == op.Place) is { } f)
                 {
-                    bool found = f.Illicit || f.Boss == Danny && f.Kind is "garage" or "storage";
-                    Hit(f, night, found ? 2 : 1, .2f, "the police went in" + (found ? " and took goods away" : " and found nothing"));
-                    if (Get(f.Boss) is { } o) { o.Police = Mathf.Min(3, o.Police + .6f); if (found && o.Men > 2) { o.Men--; o.Jailed++; } }
+                    bool found = Raided(r, f, night);
                     r.Intel.Raided(op, found, found ? "goods seized" : "nothing");
                 }
             foreach (var f in Fronts)

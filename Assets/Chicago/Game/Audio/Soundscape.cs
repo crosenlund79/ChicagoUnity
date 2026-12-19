@@ -96,6 +96,9 @@ namespace Chicago
             FarOff(p, inClub, act, nearRiver, alley, dt);
         }
 
+        /// <summary>U009: how much of the working dock is heard where Danny stands (0..1), by how near it is and whether a ship is being worked.</summary>
+        public float DockWork;
+
         /// <summary>U006: what a floor sounds like, its own or what comes through the ceiling (InteriorData.sound).</summary>
         void Houses(string bed, float dt)
         {
@@ -108,6 +111,10 @@ namespace Chicago
             Set("station", "ambience/station", Bus.Street, bed == "platform" ? -15f : bed == "mezzanine" ? -18f : Silent, Open, dt);
             Set("outfall", "ambience/river", Bus.Street, bed == "outfall" ? -11f : Silent, 1400f, dt);
             Set("landing", "ambience/zone_apartment", Bus.Street, bed == "house" ? -21f : bed == "bohemia_up" ? -27f : Silent, 2600f, dt);
+            // U009: a shed's big quiet, the Anchor's murmur, and the dock itself from the street
+            Set("warehouse", "ambience/warehouse", Bus.Street, bed == "warehouse" ? -15f : bed == "cellar" ? -23f : Silent, bed == "cellar" ? 900f : Open, dt);
+            Set("anchor", "ambience/club_crowd", Bus.Street, bed == "bar_low" ? -21f : Silent, 2200f, dt);
+            Set("dock", "ambience/dock", Bus.Street, DockWork > .02f ? -13f + 20f * Mathf.Log10(DockWork) : Silent, Open, dt);
             Set("chapel", "ambience/chapel", Bus.Street, bed == "chapel" ? -15f : Silent, Open, dt);   // U008
         }
 

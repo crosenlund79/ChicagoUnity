@@ -381,6 +381,7 @@ namespace Chicago.Simulation
             Skimmed += Mathf.Max(0, Held - cents);
             Held = 0;
             var v = Boss.Settle(cents, part, thinClaim, Town);
+            if (v.Accepted && Mercer.Share > 0) v.Cut += part * Mercer.Share / 100;   // U009: what he promised Danny on top
             Money += v.Cut;
             Boss.Purse -= v.Cut;
             v.JobReward = Job.PayOwed(this);

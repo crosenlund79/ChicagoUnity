@@ -385,7 +385,7 @@ namespace Chicago
         {
             Mode = Modes.Map;
             Pause(true);
-            Sheet.Show(Where, Player.Car?.Heading ?? Player.Danny.Facing, Parked.Find(c => c.Owner == "danny"), Clock.Minute, Cases(), journal.Followed);
+            Sheet.Show(Where, Player.Car?.Heading ?? Player.Danny.Facing, Parked.Find(c => c.Owner == "danny"), Clock.Minute, Cases(), journal.Followed, Rackets.Orgs, Rackets.Night);
         }
 
         public void CloseMap() { Sheet.Hide(); Resume(); }
@@ -581,6 +581,7 @@ namespace Chicago
                 else if (GameInput.Pressed(Key.R)) Sheet.Recentre();
                 else if (GameInput.Pressed(Key.C)) Sheet.ShowCity();
                 else if (GameInput.Pressed(Key.X)) Sheet.ClearGoal();
+                else if (GameInput.Pressed(Key.T)) Sheet.ToggleTurf();   // U009
                 else if (mouse != null && !Scripted) Sheet.Update(Controls.Mouse, mouse.leftButton.isPressed, mouse.rightButton.isPressed, mouse.scroll.ReadValue().y);
                 return;
             }

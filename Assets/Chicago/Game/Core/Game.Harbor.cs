@@ -171,7 +171,8 @@ namespace Chicago
             foreach (var c in Docks.Crates)
                 if (c.State == "car" && crateCar.TryGetValue(c.Id, out var car))
                 { if (car == null || !car.Active) { c.State = "ground"; c.Room = ""; crateCar.Remove(c.Id); } else (c.X, c.Y) = (car.Pos.x, car.Pos.y); }
-            if (near && outside) HarborSounds(dt);
+            scape.DockWork = near && outside && NowAbs >= Docks.Quiet && Docks.Ships.Any(s => s.Stage == "alongside") ? Mathf.Clamp01(1.1f - Mathf.Max(0, 4400 - Player.Pos.x) / 900f) * (Clock.Hour is >= 6.5f and < 18.5f ? 1 : .45f) : 0;
+            if (near && Player.Pos.x > 3000 && outside) HarborSounds(dt);
         }
 
         void Tell(List<Mercer.Report> news)

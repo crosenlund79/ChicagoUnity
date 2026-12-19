@@ -27,7 +27,7 @@ namespace Chicago.Simulation
             {
                 "u_brody" => Brody(step), "u_lorenz" => Lorenz(step, x), "u_lyle" => Lyle(step), "u_beck" => Beck(step, x), "u_ruzicka" => Ruzicka(step), "u_oakes" => Oakes(step),
                 "u_moe" => Moe(step), "u_ingrid" => Ingrid(step), "u_hegarty" => Hegarty(step), "u_hanna" => Hanna(step), "u_keeler" => KeelerTalk(step), "u_polk" => Polk(step),
-                "u_teddy" or "u_jo" or "u_nils" or "u_pinky" or "u_ada" => Hand(who, step, x), "u_lean" => Lean(step), "u_post" => Post(step), "u_board" => Board(x), "u_timebook" => TimeBook(), "u_manifest" => ManifestPage(),
+                "u_teddy" or "u_jo" or "u_nils" or "u_pinky" or "u_ada" => Hand(who, step, x), "u_lean" => Lean(step), "u_post" => Post(step), "u_clerk" => Clerk(step), "u_board" => Board(x), "u_timebook" => TimeBook(), "u_manifest" => ManifestPage(),
                 _ => null
             };
             if (p != null && step == "hello") HarborChoices(who, step, p, x);
@@ -500,6 +500,14 @@ namespace Chicago.Simulation
             if (!ice.Done) Insert(p, C("u_ice", ice.Step == 0 ? "I'm looking for work that pays." : "Tell me again about Keeler's cases."));
             return p;
         }
+
+        Page Clerk(string step) => step switch
+        {
+            "u_stock" => Tell("u_clerk", $"\"{Docks.Stored(Harbor.Solberg).Where(l => !l.Illicit).Sum(l => l.InStore)} pieces on the floor, all paid for.\" He turns a page so that it faces the other way. \"And herring.\""),
+            "u_boss" => Tell("u_clerk", "\"Mrs. Solberg is upstairs. She knows you're here.\" He hasn't moved, or rung anything."),
+            "hello" => Tell("u_clerk", "\"Solberg Storage. Storage by the week, by the month, or by arrangement.\"", C("u_stock", "What have you got in?"), C("u_boss", "Is Mrs. Solberg about?")),
+            _ => null
+        };
 
         Page Hegarty(string step) => step switch
         {

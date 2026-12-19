@@ -236,6 +236,83 @@ namespace Chicago
                 Docks.Crates.Add(new Harbor.Crate { Id = Docks.NextCrate++, Lot = l?.Id ?? 0, Name = job.Way, Kind = "goods", Owner = l?.Owner ?? "Brandt's department store", Value = 700, State = "ground", X = StrayAt.x + i * 30, Y = StrayAt.y, Night = job.Night });
         }
 
+        // ------------------------------------------------------------------ the harbor's cases
+
+        void HarborSheets(List<CaseEntry> into)
+        {
+            if (!HarborMap.On || !Rackets.Mercer.Started) return;
+            var m = Rackets.Mercer;
+            CaseEntry Sheet(string id, string title, string giver)
+            {
+                if (!m.Jobs.TryGetValue(id, out var w) || w.Step == 0 && !w.Done) return null;
+                if (w.Done && Rackets.Night - w.Night > 8) return null;
+                var c = new CaseEntry { Id = "harbor_" + id, Title = title, Giver = giver, Kind = CaseEntry.Kinds.Errand, State = w.Outcome == "lost" ? CaseEntry.States.Failed : w.Done ? CaseEntry.States.Done : CaseEntry.States.Active };
+                into.Add(c);
+                return c;
+            }
+            void To(CaseEntry c, string words, string who, string place = null) { c.Objective = words; CaseMark(c, (place != null ? DoorOf(place) : null) ?? WhereIs(who), words); }
+            if (Sheet("furs", "Something off a ship", "Moe Tillery") is { } furs)
+            {
+                var w = m.Job("furs"); var prize = Docks.Prize();
+                furs.Things.Add("Three crates of the good stuff"); furs.Persons.Add("Moe Tillery, at the Anchor - buys, and asks nothing");
+                if (w.Done) furs.Known.Add(w.Outcome == "told" ? "You told Inspector Beck instead. Moe won't forget it." : "Three crates sold. They are looking for them.");
+                else if (prize == null || !prize.Known) { To(furs, "Find out what is due, and where it's kept. The shipping office has the board.", "u_lorenz", Harbor.Office); furs.Unknown.Add("Which ship, and which shed."); }
+                else
+                {
+                    To(furs, $"{Organizations.Capital(prize.Name)}: {prize.Where()}. Get three crates to somebody who buys.", "u_beck", prize.Store);
+                    furs.Known.Add($"{Organizations.Capital(prize.Name)}, consigned to {prize.Owner}."); furs.Leads.Add("The cage's watchman walks round at the hours and sits at the halves."); furs.Leads.Add("Or wait for the truck."); furs.Known.Add($"Sold so far: {w.Count} of 3.");
+                }
+            }
+            if (Sheet("lean", "The collection on the dock", "Mike Brody") is { } lean)
+            {
+                lean.Persons.Add("Two of Wrobel's men, by Union Transit of an evening");
+                if (m.Job("lean").Done) lean.Known.Add(m.Job("lean").Outcome switch { "lost" => "They put you on your back. The dock pays.", "bought" => "You paid them to stay away.", "talked" => "You talked them off the dock.", _ => "You put them off the dock." });
+                else { lean.Objective = "See the two men by Union Transit, after five in the evening."; CaseMark(lean, Corners["northdock"], "Water Street"); lean.Leads.Add("Talk, money or fists. The dock will remember which."); }
+            }
+            if (Sheet("dispute", "Two cents an hour", "Anna Ruzicka") is { } pay)
+            {
+                var w = m.Job("dispute");
+                pay.Persons.Add("Anna Ruzicka, for the men"); pay.Persons.Add("Arthur Lyle, for Union Transit");
+                if (w.Done) pay.Known.Add(w.Outcome switch { "fair" => "Back pay and three cents. The company's own book did it.", "forced" => "Five cents, signed with a shaking hand.", _ => "Two cents, and the pilfering stops." });
+                else if (w.Step == 1) To(pay, "Hear the other side: Arthur Lyle, over Union Transit's floor.", "u_lyle", Harbor.Union);
+                else { To(pay, "Bring Lyle an offer both can live with.", "u_lyle", Harbor.Union); if (w.Way != "book") pay.Unknown.Add("What is in the company's time book."); }
+            }
+            if (Sheet("stray", "Radio sets", "Arthur Lyle") is { } stray)
+            {
+                var w = m.Job("stray");
+                stray.Things.Add("Three cases of radio sets");
+                if (w.Done) stray.Known.Add(w.Outcome == "returned" ? "Back where they belong. Lyle was pathetically generous." : "You kept them. Lyle paid.");
+                else if (w.Step == 1) { stray.Objective = "Ask Otto Polk what he saw from his garage."; CaseMark(stray, new Vector2(1420, 5560), "Polk's garage"); }
+                else { stray.Objective = "Behind the empty warehouse at the Dorsey end. Take them back to Lyle, or to somebody who pays."; CaseMark(stray, StrayAt, "Foundry Street, the Dorsey end"); }
+            }
+            if (Sheet("ice", "Two cases for Keeler", "Ingrid Solberg") is { } ice)
+            {
+                if (m.Job("ice").Done) ice.Known.Add("Carried through the tunnel, and paid for.");
+                else if (m.Job("ice").Step == 2) To(ice, "Tell Keeler they are in his cellar.", "u_keeler", Harbor.Keeler);
+                else { To(ice, "Solberg's cellar to Keeler's, by the freight tunnel.", "u_ingrid", Harbor.Solberg); ice.Known.Add($"{m.Job("ice").Count} of 2 carried."); ice.Leads.Add("There is a customs car outside Keeler's. Not by the street."); }
+            }
+            foreach (var l in m.Leads.Where(l => l.Open(Rackets.Night)).Take(4))
+            {
+                var c = new CaseEntry { Id = "lead_" + l.Id, Title = "Word: " + (l.Kind switch { "shed" => "freight lying about", "truck" => "a truck worth stopping", _ => "somebody wanted on the dock" }), Giver = "", Kind = CaseEntry.Kinds.Lead, State = CaseEntry.States.Hunch, Objective = l.Text };
+                c.Unknown.Add("Whether it will still be so tomorrow.");
+                into.Add(c);
+            }
+        }
+
+        // ------------------------------------------------------------------ for the smoke run
+
+        internal List<string> HandNames => hands.Where(h => h.Body.Active && !h.Leaving).Select(h => h.Name).ToList();
+        internal Vector2? TruckAt => freight.Count > 0 ? freight[0].Truck.Pos : null;
+        internal bool TruckLoading => freight.Any(f => f.Phase == "load");
+        internal Vector2? HelperAt => Beside is { Body: { Active: true } } h ? h.Body.Pos : null;
+        internal List<string> CaseTitles => Cases().Select(c => c.Title).ToList();
+        internal List<string> Organization => OrganizationLines();
+        /// <summary>As if he had just come: those who belong there may be put in view.</summary>
+        internal void Stay() => arrivedAt = Time.time;
+        internal void OpenJournal() { Mode = Modes.Paused; Pause(true); journal.Show(Cases(), PeopleLines, NotebookLines, OrganizationLines); }
+        internal void ShowOrganization() => journal.Keys(false, false, false, 4);
+        internal void CloseJournal() { journal.Hide(); Resume(); }
+
         // ------------------------------------------------------------------ the organization page
 
         /// <summary>The journal's fourth page: what is Danny's, who works for him, what it brings, what is pending.</summary>

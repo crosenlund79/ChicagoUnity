@@ -11,7 +11,7 @@ namespace Chicago
     /// layout). Drag to look round, the wheel to come closer, a click on a badge or in the index to be shown the way there.
     /// Time stands still meanwhile. Nothing is laid out again unless the sheet is moved or something is picked.
     /// </summary>
-    public class CityMap
+    public partial class CityMap
     {
         public const float SheetMargin = 300f, PlaceSize = 42f, JobSize = 46f, DannySize = 44f, CarSize = 52f;
         const float Margin = 22f, KeyWidth = 292f, Closest = 2f, Step = 1.2f, ClickSlack = 5f;
@@ -105,6 +105,7 @@ namespace Chicago
             tagText = UiKit.Label(tag, "", 16, InkBrown, UiKit.SerifBold, TextAnchor.MiddleCenter).Fill();
             UiKit.Rim(frame).Fill();
             Key();
+            MakeTurf();
             root.gameObject.SetActive(false);
         }
 
@@ -197,10 +198,11 @@ namespace Chicago
 
             // from the bottom up: the keys, the buttons, where he is going
             UiKit.Label(key, "Drag  look round     Wheel  closer, farther\nClick  go to a place     Right click  to a spot", 12, Faded, UiKit.Serif, TextAnchor.MiddleCenter).At(Vector2.zero, new Vector2(left, -9), new Vector2(wide, 30));
-            float third = wide / 3f;
+            float third = wide / 4f;
             Small("R  You", 0, Recentre);
             Small("C  City", 1, ShowCity);
             clear = Small("X  Clear", 2, ClearGoal);
+            Small("T  Turf", 3, ToggleTurf);
             goingFar = UiKit.Label(key, "", 14, Faded, UiKit.Serif, TextAnchor.MiddleCenter).At(Vector2.zero, new Vector2(left, -68), new Vector2(wide, 18));
             going = UiKit.Label(key, "", 17, Red, UiKit.SerifBold, TextAnchor.MiddleCenter).At(Vector2.zero, new Vector2(left, -86), new Vector2(wide, 20));
 
@@ -219,8 +221,9 @@ namespace Chicago
         // ------------------------------------------------------------------ open, moved and shut
 
         /// <param name="jobs">The cases; those with somewhere to go are marked.</param>
-        public void Show(Vector2 at, float heading, Car mine, float minute, IReadOnlyList<CaseEntry> jobs, string followed)
+        public void Show(Vector2 at, float heading, Car mine, float minute, IReadOnlyList<CaseEntry> jobs, string followed, Chicago.Simulation.Organizations orgs = null, int night = 1)
         {
+            turf = orgs; turfNight = night;
             this.minute = minute;
             root.gameObject.SetActive(true);
             Canvas.ForceUpdateCanvases();
@@ -404,6 +407,7 @@ namespace Chicago
 
         void Paint(MapInk s)
         {
+            if (TurfOn) PaintTurf(s);   // U009
             Underground(s);
             if (scale < 9f)
                 foreach (var r in rooms.Places)
@@ -557,6 +561,7 @@ namespace Chicago
                 if (b.Place.Id == chosen) picked = b;
             }
             Names();
+            TurfNames();
             halo.gameObject.SetActive(picked != null);
             if (picked != null) halo.anchoredPosition = picked.At;
             danny.anchoredPosition = Inside(Pin(home), DannySize * .5f);

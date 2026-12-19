@@ -63,7 +63,8 @@ namespace Chicago.Simulation
             ["copper_owl"] = "Rourke's people", ["golden_lantern"] = "Kaz Wrobel's people", ["bohemia"] = "Madame Lavigne's house",
             ["pawnshop"] = "Abe Feld", ["hatch/garrity"] = "Kaz Wrobel's people", ["hatch/outfall"] = "the river boats",
             ["hatch/alley"] = "the Marlowe Avenue crowd", ["station_marlowe"] = "pickpockets", ["station_halloran"] = "pickpockets",
-            ["station_market"] = "the market's sneak thieves", ["ledger"] = "the pressroom's bootleggers"
+            ["station_market"] = "the market's sneak thieves", ["ledger"] = "the pressroom's bootleggers",
+            [Harbor.Solberg] = "the Solberg firm", [Harbor.Keeler] = "Keeler, or somebody who pays him", [Harbor.Union] = "thieves among the dockers", [Harbor.Customs] = "persons unknown", ["market/26"] = "Kaz Wrobel's people"
         };
 
         /// <summary>Somebody saw something at a place: weight is how much it would worry a desk sergeant; danny, if it was him.</summary>

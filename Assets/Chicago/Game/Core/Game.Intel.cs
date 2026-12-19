@@ -124,6 +124,7 @@ namespace Chicago
         (string name, string district) PlaceInfo(string place)
         {
             if (place.StartsWith("street:")) return (place.Substring(7), whole.At(Where).name);
+            if (place.StartsWith("zone/") && Rackets.Orgs.Area(place[5..]) is { } zone) return (Organizations.Capital(zone.Name), whole.At(zone.Middle()).name);   // U009
             if (place.StartsWith("hatch/"))
                 foreach (var n in Below.Networks) foreach (var h in n.hatches) if (h.id == place) return ($"the manhole on {city.PlaceName(h.pos)}", whole.At(h.pos).name);
             if (Rooms.PlaceOf(place) is { } p) return (p.Plan.name, whole.At(Below.Up(p.Plan.room.center)).name);
@@ -177,6 +178,7 @@ namespace Chicago
         {
             var pl = place == null ? null : Rooms.PlaceOf(place);
             if (pl != null) foreach (var d in pl.Plan.doors) if (!d.inner) return Room.Outside(pl.Plan, d, 0);
+            if (place != null && place.StartsWith("zone/")) return Corners.TryGetValue(place[5..], out var corner) ? corner : null;   // U009
             return null;
         }
 
@@ -311,7 +313,8 @@ namespace Chicago
             var c = Rackets.Intel.Cases.Find(x => x.Id == op.Data.Case);
             // what they find depends on who really uses the place, not on who they think does
             bool found = c != null && !c.Wrong && (Draw.Hash(op.Data.Place, Rackets.Night) & 3) != 0;
-            string what = op.Data.Place switch { "copper_owl" => "cases of rye in the cellar", "golden_lantern" => "a back room full of slot machines", "bohemia" => "a cellar of French brandy", "pawnshop" => "unlicensed pistols", "market/26" or "freight_shed" => "the parts of stolen cars", _ => "bootleg liquor" };
+            if (Rackets.Orgs.Fronts.Find(f => f.Place == op.Data.Place) is { } front) found = Rackets.Orgs.Raided(Rackets, front, Rackets.Night);   // U009
+            string what = op.Data.Place switch { Harbor.Solberg => "a cellar of Canadian rye marked HERRING", Harbor.Keeler => "stolen furs among the butter", "yards/14" => "cases under the coal", "copper_owl" => "cases of rye in the cellar", "golden_lantern" => "a back room full of slot machines", "bohemia" => "a cellar of French brandy", "pawnshop" => "unlicensed pistols", "market/26" or "freight_shed" => "the parts of stolen cars", _ => "bootleg liquor" };
             Rackets.Intel.Raided(op.Data, found, what);
             op.Data.Known = true;
             Rackets.Rumours.Start("raid", op.Data.Place, Rackets.Night, found ? $"The police raided {op.Data.Name} last night and carried out {what}." : $"The police raided {op.Data.Name} last night and found nothing but customers.");

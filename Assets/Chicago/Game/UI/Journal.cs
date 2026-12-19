@@ -12,12 +12,12 @@ namespace Chicago
     /// </summary>
     public class Journal
     {
-        public enum Pages { Cases, People, Notebook }
+        public enum Pages { Cases, People, Notebook, Organization }
         readonly RectTransform root, list, sheet;
         readonly Text heading;
         readonly List<GameObject> made = new();
         List<CaseEntry> cases = new();
-        Func<List<string>> people = () => new(), notebook = () => new();
+        Func<List<string>> people = () => new(), notebook = () => new(), organization = () => new();
         Pages page;
         int selected;
         public string Followed = "";
@@ -30,11 +30,12 @@ namespace Chicago
             root = UiKit.Node(canvas.transform, "Journal").Fill();
             UiKit.Box(root, UiKit.Fade(UiKit.Hex("120e0b"), .94f)).Fill();
             heading = UiKit.Label(root, "", 26, UiKit.Copper, UiKit.SerifBold, TextAnchor.MiddleLeft).At(new Vector2(0, 1), new Vector2(60, 30), new Vector2(900, 40));
-            var tabs = UiKit.Row(root, 4).At(new Vector2(1, 1), new Vector2(-60, 30), new Vector2(560, 40));
+            var tabs = UiKit.Row(root, 4).At(new Vector2(1, 1), new Vector2(-60, 30), new Vector2(740, 40));
             tabs.pivot = new Vector2(1, 1);
             UiKit.Button(tabs, "1  Cases", 17, () => Show(Pages.Cases));
             UiKit.Button(tabs, "2  People", 17, () => Show(Pages.People));
             UiKit.Button(tabs, "3  Notebook", 17, () => Show(Pages.Notebook));
+            UiKit.Button(tabs, "4  Organization", 17, () => Show(Pages.Organization));
             list = UiKit.Node(root, "List");
             list.anchorMin = new Vector2(0, 0); list.anchorMax = new Vector2(.36f, 1);
             list.offsetMin = new Vector2(60, 70); list.offsetMax = new Vector2(-10, -86);
@@ -43,13 +44,14 @@ namespace Chicago
             sheet.anchorMin = new Vector2(.36f, 0); sheet.anchorMax = new Vector2(1, 1);
             sheet.offsetMin = new Vector2(20, 70); sheet.offsetMax = new Vector2(-60, -86);
             var sv = UiKit.Stack(sheet, 6, 0); sv.childForceExpandWidth = true; sv.GetComponent<ContentSizeFitter>().enabled = false;
-            UiKit.Label(root, "Up / Down   choose      F   follow      1 2 3   pages      J or Esc   close", 14, UiKit.Dim, null, TextAnchor.MiddleCenter)
+            UiKit.Label(root, "Up / Down   choose      F   follow      1 2 3 4   pages      J or Esc   close", 14, UiKit.Dim, null, TextAnchor.MiddleCenter)
                 .At(new Vector2(.5f, 0), new Vector2(0, -30), new Vector2(1200, 30));
             root.gameObject.SetActive(false);
         }
 
-        public void Show(List<CaseEntry> all, Func<List<string>> people, Func<List<string>> notebook)
+        public void Show(List<CaseEntry> all, Func<List<string>> people, Func<List<string>> notebook, Func<List<string>> organization = null)
         {
+            if (organization != null) this.organization = organization;
             cases = Order(all);
             this.people = people;
             this.notebook = notebook;
@@ -74,7 +76,7 @@ namespace Chicago
         /// <summary>Keys while it is open: the arrows, F, the page numbers.</summary>
         public void Keys(bool up, bool down, bool follow, int number)
         {
-            if (number is >= 1 and <= 3) Show((Pages)(number - 1));
+            if (number is >= 1 and <= 4) Show((Pages)(number - 1));
             if (page != Pages.Cases || cases.Count == 0) return;
             if (up) { selected = (selected + cases.Count - 1) % cases.Count; Show(Pages.Cases); }
             if (down) { selected = (selected + 1) % cases.Count; Show(Pages.Cases); }
@@ -130,6 +132,17 @@ namespace Chicago
                 case Pages.Notebook:
                     heading.text = "NOTEBOOK";
                     foreach (var l in notebook()) Line(sheet, l, 16, l.StartsWith("  ") ? UiKit.Dim : UiKit.Cream);
+                    break;
+                case Pages.Organization:
+                    // U009: two columns, so that it all stands on one page
+                    heading.text = "ORGANIZATION";
+                    bool right = false;
+                    foreach (var l in organization())
+                    {
+                        bool head = l.StartsWith("# ");
+                        if (l is "# Pending" or "# The others") right = true;
+                        Line(right ? sheet : list, head ? l[2..].ToUpperInvariant() : l, head ? 15 : 14, head ? UiKit.Copper : UiKit.Cream);
+                    }
                     break;
             }
         }

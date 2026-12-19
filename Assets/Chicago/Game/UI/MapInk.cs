@@ -31,6 +31,14 @@ namespace Chicago
             }
         }
 
+        /// <summary>U009: a patch of ground, cut off at the edge of the sheet's frame by the mask.</summary>
+        public void Patch(Vector2 a, Vector2 b, Color32 c)
+        {
+            int n = mesh.currentVertCount;
+            mesh.AddVert(new Vector3(a.x, a.y), c, Vector4.zero); mesh.AddVert(new Vector3(b.x, a.y), c, Vector4.zero); mesh.AddVert(new Vector3(b.x, b.y), c, Vector4.zero); mesh.AddVert(new Vector3(a.x, b.y), c, Vector4.zero);
+            mesh.AddTriangle(n, n + 1, n + 2); mesh.AddTriangle(n, n + 2, n + 3);
+        }
+
         public void Dot(Vector2 p, float radius, Color32 c)
         {
             int n = mesh.currentVertCount;
