@@ -3,6 +3,21 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U011: The City Has a Price
+
+- **57 new places**, 55 before, 112 now: `Docs/POI_U011.md` lists them and says what was counted. `Resources/Data/venues.txt` is the rooms,
+  hours and people; `Game/Core/Venues.cs` puts them into houses that had nothing in them, before the streets are widened.
+  `python Tools/city/venues.py out.png` draws them and checks doors, overlaps and reach; `Tools/city/signs.py` letters their roofs.
+- **The script** (`Resources/Data/affairs.txt`, `Simulation/Affairs.cs`): what the new people say, eight stories, what the city does by
+  itself night after night, and the headlines. Conditions and effects use the ledgers that were there: memories, respect, heat,
+  trust, weight, Mercer's influence. A story starts its clock when Danny has come into it and ends without him if he stays away.
+- **Hours**: most places shut; people keep hours, and some keep them in two places.
+- **The map** (`CityMap.cs`, `MapPlaces.cs`): five drawers in the index; new places show from near, or at any distance with their
+  drawer out; places without a sign only when Danny knows of them. The little map follows the same rule.
+- **The calendar**: night 1 is taken for Friday, December 2, 1932, so that the real winter's news falls on its days.
+- `-smoke <folder> u011` (count, every talk, every story by every road, the paper, map, older saves) and `u011doors1` to `4` (in and out
+  of each place on foot).
+
 ## U010.5: Streets, Stories & Developer Tools
 
 - **E means what one would expect** (`Game.Interaction.cs`): work of the story first, then people, cars and doors, then things, and
@@ -459,7 +474,7 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. Whatever people find when they play U010.5 (`Docs/PLAYTEST_U0105.md`, with `Docs/PLAYTEST_U010.md` for the longer evenings).
+1. Whatever people find when they play U011 (`Docs/PLAYTEST_U011.md`, with `Docs/PLAYTEST_U0105.md` and `Docs/PLAYTEST_U010.md`).
 2. The city's new name, when it is decided (`Simulation/CityIdentity.cs`); new gesture frames from the baker (U008.5 brought
    it into this project); faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios,
    the jukebox); more recorded lines for the street scenes and the people under it.

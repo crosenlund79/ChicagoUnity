@@ -51,3 +51,6 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-19 | A singer for the hidden speakeasies, and voices for their people, need paid generation and the owner's approval. | U010.5 audio |
 | 2026-12-19 | The telephone's bell (`phone/ring`) is made but nobody rings Danny yet: calls to him would need a place he can be reached at. | U010.5 telephones |
 | 2026-12-19 | Danny himself standing before a crew's truck can hold it up: it backs off and turns out round him when there is room, and waits when there is none. | U010.5 crews |
+| 2026-12-19 | The people of the 57 new places have no recorded voices; that needs paid generation and the owner's approval. | U011 audio |
+| 2026-12-19 | The larger stories of Danny's mother, his former girlfriend, Rourke's daughter, Adele Winter, Corrigan after the badge and the Morrows are openings only. They wait for the narrative project's approved material. | U011 narrative |
+| 2026-12-19 | The printed map does not colour the houses of the new places red as it does the older ones: that is in the baked sheet (`Tools/map`). Their badges are there. | U011 map |

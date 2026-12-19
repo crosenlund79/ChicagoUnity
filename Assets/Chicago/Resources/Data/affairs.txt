@@ -704,10 +704,13 @@
 + retain ?$15&!f.retainer | I want a lawyer ($15).
 * hello | "Do come in. The first five minutes are free, and you've had two."
 + retain ?$15&!f.retainer | I want a lawyer ($15).
++ owed ?f.crane_owes&!f.retainer | You owe me something, for those plates.
 + doing ?f.retainer | Still my lawyer?
 + trade | Whose side are you on, generally?
 * retain | He puts the money in a drawer that has other people's money in it. "If they take you in, you say one word, and the word's Crane. It'll be half the fine, and you'll keep your bottles."
 ! pay 15; f.retainer; deal crane
+* owed | "I paid you," says Crane, quite gently. Then he writes your name on a card anyway, and puts it where the others are. "One arrest. I dislike being asked twice."
+! -f.crane_owes; f.retainer
 * doing | "Until the retainer's used. After that I'm somebody else's lawyer, and I might be very good."
 * trade | "The side with a telephone." He smiles; it's a good one, it's been in front of juries.
 * plates | "Nobody wants a blind judge. Several people want his chair. A sighted man could be sitting in it by the end of the week, one who reads what he's given."

@@ -59,17 +59,33 @@ namespace Chicago
             };
             foreach (var way in new[] { "hand:law", "hand:sold", "hand:print", "ward:clean", "ward:print", "ward:quilty", "fight:win", "fight:dive", "fight:run", "neg:returned", "neg:sold", "strike:settled", "strike:broken", "queer:law", "queer:abel", "queer:in", "soup:kept", "soup:squeezed", "soup:told", "widow:torn", "widow:lost", "widow:paid", "widow:crane" })
                 states.Add((way, r => { r.Money = 50000; Affairs.Do($"{way}; {way.Substring(0, way.IndexOf(':'))}=9 over", r); for (int i = 0; i < 3; i++) r.EndNight(); }));
+            // and each of them as their own lines ask: every step of a story they speak of, every thing they wait for, met and not met
+            var own = new Dictionary<string, List<(string name, System.Action<Rackets> set)>>();
+            foreach (var p in Affairs.Script.People.Values)
+            {
+                var atoms = p.Nodes.Select(n => n.When).Concat(p.Nodes.SelectMany(n => n.Choices.Select(c => c.When))).SelectMany(w => (w ?? "").Split('&')).Select(a => a.Trim().TrimStart('!')).Distinct().ToList();
+                var mine = own[p.Id] = new List<(string, System.Action<Rackets>)>();
+                void Ledgers(Rackets r) { r.Money = 50000; r.Night = 17; r.Name.Fear = 5; r.Name.Respect = 6; r.Underworld.Heat = 3; r.Affairs.Know("number8"); }
+                var flags = atoms.Where(a => a.StartsWith("f.")).ToList();
+                foreach (var s in Affairs.Script.Sheets.Values.Where(s => atoms.Any(a => a.StartsWith(s.Id))))
+                    foreach (int at in s.Steps.Select(t => t.At).Append(1).Append(9).Distinct())
+                        mine.Add(($"{s.Id}={at}", r => { Ledgers(r); Affairs.Do($"{s.Id}={at}", r); }));
+                foreach (var f in flags) mine.Add((f, r => { Ledgers(r); Affairs.Do(f, r); }));
+                foreach (var f in flags) foreach (var w in atoms.Where(a => a.IndexOf(':') > 0)) mine.Add(($"{f} {w}", r => { Ledgers(r); Affairs.Do($"{w}; {w.Substring(0, w.IndexOf(':'))}=9 over; {f}", r); }));
+                if (atoms.Contains("new")) mine.Add(("new", r => { Ledgers(r); }));
+            }
             int pages = 0, most = 0;
             var seen = new HashSet<string>();
             var bad = new List<string>();
-            foreach (var (name, set) in states)
-                foreach (var p in Affairs.Script.People.Values)
+            foreach (var p in Affairs.Script.People.Values)
+                foreach (var (name, set) in states.Concat(own[p.Id]))
                 {
                     var r = Copy(game.Rackets);
                     string at = name + ": " + p.Id;
                     try
                     {
                         set(r);
+                        bool first = name == "new" || name == "at first";
                         var from = JsonConvert.SerializeObject(r);
                         var todo = new Queue<List<string>>();
                         todo.Enqueue(new List<string>());
@@ -80,7 +96,7 @@ namespace Chicago
                             at = $"{name}: {p.Id} {string.Join(">", road)}";
                             var now = JsonConvert.DeserializeObject<Rackets>(from);
                             var words = new Conversations(now);
-                            var x = new TalkContext { Clock = new GameClock(), Friends = new List<string>(Affairs.Script.People.Keys), New = false };
+                            var x = new TalkContext { Clock = new GameClock(), Friends = new List<string>(Affairs.Script.People.Keys), New = first };
                             var page = p.Guest ? words.Choose(p.Id, "u11." + p.Nodes.First(n => n.Id != "hello").Id, x) : words.Open(p.Id, x);
                             foreach (var step in road) page = words.Choose(p.Id, step, x);
                             pages++;
@@ -88,14 +104,14 @@ namespace Chicago
                             most = Mathf.Max(most, page.Choices.Count);
                             if (page.Choices.Count > 4) bad.Add($"{at}: {page.Choices.Count} answers");
                             if (now.Money < 0) bad.Add(at + ": below nothing");
-                            seen.Add(p.Id + "/" + (road.Count > 0 ? road[^1] : "hello"));
+                            seen.Add(p.Id + "/" + (road.Count > 0 ? road[^1] : "hello").Replace("u11.", ""));
                             foreach (var c in page.Choices) if (c.Id != "bye" && road.Count < 4 && been.Add((road.Count > 0 ? road[^1] : "") + ">" + c.Id)) todo.Enqueue(road.Append(c.Id).ToList());
                         }
                     }
                     catch (System.Exception e) { bad.Add($"{at}: {e.GetType().Name} {e.Message}"); }
                 }
             foreach (var b in bad.Distinct().Take(20)) Note("     " + b);
-            Check("T: every talk can be had", bad.Count == 0, $"{pages} pages opened in {states.Count} states of the city, {seen.Count} different, at most {most} answers");
+            Check("T: every talk can be had", bad.Count == 0, $"{pages} pages opened in {states.Count} states of the city and {own.Values.Sum(o => o.Count)} of single people, {seen.Count} different, at most {most} answers");
             var never = Affairs.Script.People.Values.Where(p => !p.Guest).SelectMany(p => p.Nodes.Select(n => p.Id + "/" + n.Id).Distinct()).Where(k => !seen.Contains(k)).ToList();
             Note($"     not come to in these: {string.Join(", ", never)}");
             Check("T: nearly all of it is come to", never.Count < 12, $"{never.Count}");

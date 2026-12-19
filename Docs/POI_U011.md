@@ -20,7 +20,7 @@ Made by `Tools/city/inventory.py` from the game's own data (`Resources/Data/venu
 
 **The count before** is generous on purpose: where it was arguable (a shop with little to it, a church that is only open), it was counted, because a higher starting number makes doubling harder. A strict count would be nearer 40. None of the 55 was taken away or counted again; the ordinary rooms that the new places replaced were never in it.
 
-The smoke run (`-smoke <folder> u011`, `u011doors1` to `3`) goes into every new place by its street door, checks that everybody in it can be reached and answers, and goes out again.
+The smoke run (`-smoke <folder> u011`, `u011doors1` to `4`) goes into every new place by its street door, checks that everybody in it can be reached and answers, and goes out again.
 
 ### The 55 from before
 
@@ -143,7 +143,7 @@ A frosted door, a bottle in the file under B, and a woman who used to be a Pinke
 - People: Roz Tierney
 - Connections: Society husbands, the alderman, the Clarion's editor.
 - Influence: Her own.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **A. Belka, Shoes Mended** (`belka`, trade)  
 Anton Belka knows everybody by their heels. Who leans, who runs, who has started walking on the other side of the street.
@@ -153,7 +153,7 @@ Anton Belka knows everybody by their heels. Who leans, who runs, who has started
 - People: Anton Belka
 - Connections: The safe flat, the boarding house, the strikers.
 - Influence: Himself. He has been neutral since Galicia.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Fitz's Penny Arcade** (`arcade`, leisure)  
 Eleven machines, nine of them working. Fitz left an arm at Belleau Wood and his tent at Anacostia Flats, and gives a free go to anybody with a bonus certificate.
@@ -163,7 +163,7 @@ Eleven machines, nine of them working. Fitz left an arm at Belleau Wood and his 
 - People: Fitz
 - Connections: The men's hotel, the Bonus marchers, the relief station.
 - Influence: Honest. He pays Rourke's man a dollar and calls it "reparations".
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Madame Zora** (`zora`, leisure)  
 Beads, incense, a glass ball, and Bessie Klump of Peoria, who has never seen the future but is seldom wrong about the past.
@@ -173,7 +173,7 @@ Beads, incense, a glass ball, and Bessie Klump of Peoria, who has never seen the
 - People: Madame Zora
 - Connections: Half the wives in the ward, and one or two of the husbands.
 - Influence: Everybody's secrets, hardly any of their money.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **The Empty Flat** (`safeflat`, crook)  
 A bed, a chair, a can of coffee. No name on the bell. Somebody pays the rent in stamps, three months ahead.
@@ -255,7 +255,7 @@ He buys what people owe for ten cents on the dollar, and collects the dollar. Al
 - People: Leopold Krantz, Moose Dugan (9 am to 6:30 pm)
 - Connections: Weil, Mrs. Dunphy, Crane, half the Canal Market.
 - Influence: Pays Wrobel for the right to lean on people in the Market.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **The Halloran Clarion** (`clarion`, politics)  
 Eight pages, every Friday, twelve hundred copies. Ida Bergstrom writes it, sets it, prints it and is sued for it.
@@ -285,7 +285,7 @@ Six acts nightly, and a seventh if the dog is sober. Vaudeville has been dying o
 - People: Dolly Fontaine, The Great Bellini, Pearl, in the box
 - Connections: Feeney at the Bijou, the Woodshed, Krantz, who holds the curtain.
 - Influence: Hock-deep.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **G. Moss, Second-hand Books** (`moss`, trade)  
 Nine thousand books, and Gideon Moss has read the ones worth stealing. What the customs men burn comes in by the back and goes out in plain wrappers.
@@ -295,7 +295,7 @@ Nine thousand books, and Gideon Moss has read the ones worth stealing. What the 
 - People: Gideon Moss
 - Connections: Professor Amsel, Abel the clockmaker, the library's discards.
 - Influence: Honest, by his own lights, which are not the Customs'.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Halloran Square Merchants' Association** (`merchants`, politics)  
 Thirty-one shopkeepers with one lawyer. Every month they vote on whether to go on paying, and every month Clement Goodwin counts the hands and goes on paying.
@@ -305,14 +305,14 @@ Thirty-one shopkeepers with one lawyer. Every month they vote on whether to go o
 - People: Clement Goodwin
 - Connections: Wrobel, the Regulars, the League's campaign.
 - Influence: Paying. Wanting not to.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 ### Riverfront Yards
 
 **Harmon Machine Works** (`harmon`, industry)  
 Lathes, belts, and a whistle. Augustus Harmon cut the wage in March, in July and in October, and has promised himself he is sorry.
 
-- For: The strike.
+- For: The strike: what Harmon can afford, and who gets through his gate.
 - Open: 7 am to 2 am
 - People: Augustus Harmon (10 am to 1 am), Big Nels Thorson
 - Connections: Local 9, Tobin's trucks, Van Doren's bank.
@@ -362,7 +362,7 @@ Gasoline, kerosene, and a stove in the corner that everybody begs Hattie Marquis
 **Acme Novelty Storage** (`acme`, crook)  
 Papier-maché heads, a carnival's worth of dust, and behind them a hand press that prints Andrew Jackson's less careful brother.
 
-- For: Queer money.
+- For: The press that prints the bad tens, if you can find the way in.
 - Open: 7 pm to 5 am
 - People: Rudy Stahl (7 pm to 5 am)
 - Connections: Abel the clockmaker, the bank, the Treasury's man, Krantz.
@@ -377,7 +377,7 @@ Near beer, one half of one per cent, by permission of the government. Otto Prant
 - People: Otto Prantl
 - Connections: Every cellar in the city; Brennan's ice; a vote in Washington.
 - Influence: The label is legal. Vat three is for friends.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Tobin Haulage** (`tobin`, industry)  
 Nine trucks, no union, and no questions about what is in the back. Mick Tobin will move anything, including, this winter, men.
@@ -387,7 +387,7 @@ Nine trucks, no union, and no questions about what is in the back. Mick Tobin wi
 - People: Mick Tobin, Mooney (5 am to 8 pm)
 - Connections: Harmon, Local 9, Hegarty's docks.
 - Influence: Whoever has work. He hates himself on Fridays.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **The Unclaimed Freight Rooms** (`unclaimed`, trade)  
 What the railways lost and nobody came for, sold by the box and unseen. Barnaby Stokes has a gavel, a waistcoat and no idea what's in any of them.
@@ -397,7 +397,7 @@ What the railways lost and nobody came for, sold by the box and unseen. Barnaby 
 - People: Barnaby Stokes, A lady with a list (2 pm to 10 pm)
 - Connections: The railway, Feld, people who have lost things they'd rather not describe.
 - Influence: Straight, and cheerfully useless.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Magyar Workers' Hall** (`magyar`, politics)  
 A dance floor, a stage, and eleven portraits of Kossuth. Since the notice went up at Harmon's there's been soup on the stove, and a list by the door.
@@ -439,7 +439,7 @@ Two hundred canaries and one parrot who used to belong to a bookmaker. The miner
 - People: Jakub Cantor
 - Connections: Bootleggers' cellars, old ladies, a bookmaker who'd like his parrot back.
 - Influence: Honest. Feathered.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Smiling Lou's** (`smiling`, crook)  
 Dice, behind a shop front that has sold the same three umbrellas since 1928. Lou Santangelo smiles because of the scar.
@@ -459,7 +459,7 @@ Dead men's overcoats, brides' second thoughts. Bathsheba Roth can dress a man so
 - People: Bathsheba Roth
 - Connections: Weil, the Orpheus's wardrobe, anyone in a hurry to be somebody else.
 - Influence: Honest, no questions, no receipts.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Teatr Lalek** (`marionettes`, leisure)  
 Marionettes, in Polish. The villain has Mr. Capone's hat, and the children have been told he is in Atlanta and can't see them laughing.
@@ -469,7 +469,7 @@ Marionettes, in Polish. The villain has Mr. Capone's hat, and the children have 
 - People: Old Kasimir
 - Connections: The whole Market, which comes to see who is in it this week.
 - Influence: None. He has been offered money to leave the alderman out.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **M. Abel, Clocks** (`abel`, trade)  
 A shop one clock wide. Mendel Abel engraved banknotes for the Emperor of Austria-Hungary, and his hands have not forgotten.
@@ -479,7 +479,7 @@ A shop one clock wide. Mendel Abel engraved banknotes for the Emperor of Austria
 - People: Mendel Abel (10 am to 11 pm)
 - Connections: Stahl, Moss, the Treasury.
 - Influence: Frightened.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Mrs. Perl, Introductions** (`perl`, trade)  
 Seventy-one marriages and one duel. Mrs. Perl has a photograph of every unmarried person between the canal and Halsted Street.
@@ -499,7 +499,7 @@ Halina Duda has delivered four thousand babies, a third of them to people who co
 - People: Halina Duda
 - Connections: Danny's own mother, the doctor who shouldn't be, a cradle by the stove.
 - Influence: Nobody's. Everyone is afraid of what she knows.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Canal Settlement Night School** (`nightschool`, civic)  
 Bricklayers, seamstresses and one alderman's bodyguard learning the past tense. Edith Hale has been paid in scrip since spring, and the grocer won't take it.
@@ -509,7 +509,7 @@ Bricklayers, seamstresses and one alderman's bodyguard learning the past tense. 
 - People: Edith Hale, Adele Winter (8:30 pm to 11 pm)
 - Connections: City Hall, Adele Winter, the Magyar hall.
 - Influence: None. That's the trouble.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **The Blue Samovar** (`samovar`, social)  
 Tea in glasses, served by a cavalry captain. Every third customer is a prince and every second one is a chauffeur, and they are the same men.
@@ -519,7 +519,7 @@ Tea in glasses, served by a cavalry captain. Every third customer is a prince an
 - People: Princess Vera, Captain Dragunov
 - Connections: The Terrace, whose cars these men drive.
 - Influence: Exiled.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Lipska's Apteka** (`lipski`, trade)  
 Jars to the ceiling. On a doctor's slip and by leave of the United States, a pint of whiskey every ten days; Wanda Lipska has never seen so many sick men.
@@ -529,7 +529,7 @@ Jars to the ceiling. On a doctor's slip and by leave of the United States, a pin
 - People: Wanda Lipska
 - Connections: Dr. Fell's handwriting, the morgue, the Treasury's man.
 - Influence: Clean, and stubborn about it.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 ### Lincoln Terrace
 
@@ -551,7 +551,7 @@ In 1929 there were forty clerks in this room. Now there is Alden Prentiss, a tic
 - People: Alden Prentiss
 - Connections: The Merchants & Drovers, Van Doren, small people's savings.
 - Influence: Ruined, politely.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **The Lakeshore Telephone Exchange** (`exchange9`, civic)  
 Six positions, two thousand lines. The girls are forbidden to listen. They are also forbidden to chew gum.
@@ -591,7 +591,7 @@ A charity with letterhead. Mrs. Van Doren raises eleven thousand dollars a seaso
 - People: Cora Van Doren (11 am to 7 pm), Eileen Rourke (11 am to 7:30 pm)
 - Connections: Van Doren, the relief station, the kitchen, Rourke's daughter.
 - Influence: Respectable money, some of it from places that aren't.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 **Number Eight** (`number8`, crook)  
 A bell, a peephole, a sitting room with good lamps. Miss Delacroix sells conversation by the hour, and has never been heard to call it anything else.
@@ -611,7 +611,7 @@ Old masters, new frames. Hugo Ravenel has sold the same Corot four times, and ea
 - People: Hugo Ravenel
 - Connections: The Calumet's walls, Feld, the trunk from the freight rooms.
 - Influence: Crooked, with exquisite manners.
-- Map: on every map from the start
+- Map: put on the map when Danny comes past its sign, hears of it or goes in
 
 ## Stories that can be played now
 

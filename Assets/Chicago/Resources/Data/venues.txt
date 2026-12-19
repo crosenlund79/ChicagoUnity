@@ -228,7 +228,7 @@ x The bronze doors are shut. BANKING HOURS NINE TO NINE, WHILE CONFIDENCE LASTS,
 w Confidence; a run on it; queer tens across the counter.
 c Van Doren, the brokers, the man from the Treasury.
 i Respectable, and frightened.
-t fff6e0 1
+t f0dcb8 .5
 f bank_counter 84,70; bank_counter 276,70; vault_door 60,14; desk 180,38; chair 180,14; column 40,140; column 320,140; palm 20,200; palm 340,200; bench 110,160; tall_clock 290,10; safe 110,16; rug 190,160
 p pike clerk 276,46 s 58
 p boyle patron_man 180,14 s 68 | 9-19
