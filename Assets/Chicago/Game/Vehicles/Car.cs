@@ -106,12 +106,12 @@ namespace Chicago
             if (overlay != null) details = new CarDetails(view, overlay, Z.Order(Z.Actor, 4));
             riders = new CarRiders(view, type, Mathf.Abs((int)(pos.x * 7f + pos.y * 13f)), Z.Order(Z.Actor, 3));
             Damage.Struck += (zone, heavy) => { dirty = true; burst = true; lastZone = zone; lastHeavy = heavy; Hurt?.Invoke(this, zone, heavy); };
-            ignorePassing = c => (passing.Count > 0 && ActorLink.OwnerOf(c) is Person p && passing.ContainsKey(p)) || (Through != null && ReferenceEquals(ActorLink.OwnerOf(c), Through));
+            ignorePassing = c => (passing.Count > 0 && ActorLink.OwnerOf(c) is Person p && passing.ContainsKey(p)) || (Through.Count > 0 && ActorLink.OwnerOf(c) is Car by && Through.Contains(by));
             Place(pos, heading);
         }
 
-        /// <summary>U010.5: a car this one squeezes past without touching: the last resort of a crew's truck hemmed in for good.</summary>
-        public Car Through;
+        /// <summary>U010.5: the cars this one squeezes past without touching: the last resort of a crew's truck hemmed in for good.</summary>
+        public readonly HashSet<Car> Through = new();
 
         public bool Active
         {

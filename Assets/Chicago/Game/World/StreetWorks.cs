@@ -41,6 +41,7 @@ namespace Chicago
             public float Linger;
             /// <summary>U010.5: how long it has been about one spot, and where that is.</summary>
             public float Hemmed, Jam, Squeeze;
+            public bool Creep;
             public Vector2 Spot;
             public Vector2 Goal, Last, Hook, LoadFrom;
             public float GoalHeading, LoadHeading;
@@ -333,7 +334,7 @@ namespace Chicago
             if (u.Passing != null) ahead.RemoveAll(o => o.Owner == u.Passing);
             Squeeze(u, dt);
             u.Route.Decide(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead, car, false, out car.Steer, out car.Throttle, out car.Brake);
-            if ((u.Passing != null || car.Through != null) && car.Speed > (car.Through != null ? 45f : 80f) * TrafficDriver.Pace) car.Throttle = false;
+            if ((u.Passing != null || car.Through.Count > 0 || u.Creep) && car.Speed > (u.Creep ? 22f : car.Through.Count > 0 ? 45f : 80f) * TrafficDriver.Pace) car.Throttle = false;
             if (u.Back > 0) { car.Throttle = false; car.Brake = true; car.Steer = -car.Steer; }
             bool last = u.Route.Next >= u.End || u.Route.Next == 0;
             float left = (car.Pos - goal).magnitude;
@@ -380,38 +381,53 @@ namespace Chicago
 
         /// <summary>
         /// U010.5: the last resort. A truck that has been about one spot for most of a minute, whatever it tried, and whoever was
-        /// asked to make room, creeps past the car before it without touching it. It is never left standing in the street for good.
+        /// asked to make room, creeps past the cars before it without touching it. It is never left standing in the street for good.
         /// </summary>
         void Squeeze(Unit u, float dt)
         {
             var c = u.Truck;
             if ((c.Pos - u.Spot).sqrMagnitude > 130f * 130f) { u.Spot = c.Pos; u.Hemmed = 0; }
             else u.Hemmed += dt;
-            if (c.Through != null)
+            Vector2 f = MapMath.FromAngle(c.Heading), s = MapMath.Orthogonal(f);
+            // Danny before its nose, watching: it turns out round him at a walk, and stops if there is no room for that
+            u.Creep = false;
+            if (u.Hemmed > 10f)
+                foreach (var o in ahead)
+                    if (o.Owner is Person { Id: "danny" } && Vector2.Dot(o.Pos - c.Pos, f) > c.Type.size.x * .5f + 26f) u.Creep = true;
+            if (u.Creep) ahead.RemoveAll(o => o.Owner is Person { Id: "danny" });
+            u.Squeeze -= dt;
+            u.Jam -= dt;
+            if (c.Through.Count > 0)
             {
-                if ((u.Squeeze -= dt) <= 0 || (c.Through.Pos - c.Pos).sqrMagnitude > 190f * 190f || c.Through.Destroyed) c.Through = null;
-                else ahead.RemoveAll(o => o.Owner == c.Through);
+                // let go only once it is clear of them, or they would be pushed apart
+                c.Through.RemoveWhere(k => k.Destroyed || !k.Active || (u.Squeeze <= 0 && (k.Pos - c.Pos).sqrMagnitude > 125f * 125f) || (k.Pos - c.Pos).sqrMagnitude > 240f * 240f);
+                if (u.Squeeze > 0) Within();
+                ahead.RemoveAll(o => o.Owner is Car k && c.Through.Contains(k));
             }
             // two crews nose to nose (the engine going home, the tow truck coming) would wait for each other: they give way in a few
             // seconds; and one that has just got out of a jam does not begin its wait afresh behind the next car of it
-            u.Jam -= dt;
-            if (c.Through != null || u.Hemmed < 7f || u.Stuck < 2f) return;
-            float patience = u.Jam > 0 ? 12f : 30f;
-            Vector2 f = MapMath.FromAngle(c.Heading), s = MapMath.Orthogonal(f);
-            float near = 230f;
-            foreach (var o in ahead)
-            {
-                if (o.Owner is not Car k || k == c || k == u.Load || k.Owner == "danny") continue;
-                float along = Vector2.Dot(o.Pos - c.Pos, f);
-                if (u.Hemmed < patience && !Units.Exists(x => x.Truck == k && x.Phase != "work")) continue;
-                if (along > 0 && along < near && Mathf.Abs(Vector2.Dot(o.Pos - c.Pos, s)) < o.Radius + TrafficDriver.Clearance) { near = along; c.Through = k; }
-            }
-            if (c.Through == null) return;
+            if (u.Squeeze > 0 || u.Hemmed < 7f || u.Stuck < 2f) return;
+            if (u.Hemmed < (u.Jam > 0 ? 12f : 30f) && !ahead.Exists(o => o.Owner is Car k && k != c && InWay(o) && Units.Exists(x => x.Truck == k && x.Phase != "work"))) return;
+            Within();
+            if (c.Through.Count == 0) return;
             u.Squeeze = 9f;
             u.Jam = 45f;
             u.Back = 0;
-            ahead.RemoveAll(o => o.Owner == c.Through);
+            ahead.RemoveAll(o => o.Owner is Car k && c.Through.Contains(k));
             Did?.Invoke(u, "squeezing past");
+
+            bool InWay(Obstacle o)
+            {
+                float along = Vector2.Dot(o.Pos - c.Pos, f);
+                return along > 0 && along < 230f && Mathf.Abs(Vector2.Dot(o.Pos - c.Pos, s)) < o.Radius + TrafficDriver.Clearance;
+            }
+
+            // all of the jam before it, not only the first car: the second stopped it again on the spot. Never Danny's, nor one he is in
+            void Within()
+            {
+                foreach (var o in ahead)
+                    if (o.Owner is Car k && k != c && k != u.Load && k.Owner != "danny" && k.Occupant?.Id != "danny" && InWay(o)) c.Through.Add(k);
+            }
         }
 
         /// <summary>
