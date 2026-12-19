@@ -396,7 +396,7 @@ namespace Chicago
                     if (o.Owner is Person { Id: "danny" } && InWay(o))
                     {
                         if (Vector2.Dot(o.Pos - c.Pos, f) > c.Type.size.x * .5f + 26f) u.Creep = true;
-                        else if (u.Back <= 0 && u.Waited > 2f && Room(c, c.Pos - f * c.Type.size.x * .5f, -f, 70f, null)) { u.Passing = null; u.Waited = 0; u.Back = 1.8f; }   // right at its bumper: back a little first
+                        else if (u.Back <= 0 && u.Stuck > 3f && Room(c, c.Pos - f * c.Type.size.x * .5f, -f, 70f, null)) { u.Passing = null; u.Waited = 0; u.Back = 1.8f; }   // right at its bumper: back a little first
                     }
             if (u.Creep) ahead.RemoveAll(o => o.Owner is Person { Id: "danny" });
             u.Squeeze -= dt;
