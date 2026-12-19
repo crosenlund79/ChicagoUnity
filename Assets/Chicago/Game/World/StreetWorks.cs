@@ -393,14 +393,18 @@ namespace Chicago
             u.Creep = false;
             if (u.Hemmed > 10f)
                 foreach (var o in ahead)
-                    if (o.Owner is Person { Id: "danny" } && Vector2.Dot(o.Pos - c.Pos, f) > c.Type.size.x * .5f + 26f) u.Creep = true;
+                    if (o.Owner is Person { Id: "danny" } && InWay(o))
+                    {
+                        if (Vector2.Dot(o.Pos - c.Pos, f) > c.Type.size.x * .5f + 26f) u.Creep = true;
+                        else if (u.Back <= 0 && u.Waited > 2f && Room(c, c.Pos - f * c.Type.size.x * .5f, -f, 70f, null)) { u.Passing = null; u.Waited = 0; u.Back = 1.8f; }   // right at its bumper: back a little first
+                    }
             if (u.Creep) ahead.RemoveAll(o => o.Owner is Person { Id: "danny" });
             u.Squeeze -= dt;
             u.Jam -= dt;
             if (c.Through.Count > 0)
             {
                 // let go only once it is clear of them, or they would be pushed apart
-                c.Through.RemoveWhere(k => k.Destroyed || !k.Active || (u.Squeeze <= 0 && (k.Pos - c.Pos).sqrMagnitude > 125f * 125f) || (k.Pos - c.Pos).sqrMagnitude > 240f * 240f);
+                c.Through.RemoveWhere(k => k.Destroyed || !k.Active || (u.Squeeze <= 0 && (k.Pos - c.Pos).sqrMagnitude > 150f * 150f) || (k.Pos - c.Pos).sqrMagnitude > 240f * 240f);
                 if (u.Squeeze > 0) Within();
                 ahead.RemoveAll(o => o.Owner is Car k && c.Through.Contains(k));
             }
@@ -427,6 +431,9 @@ namespace Chicago
             {
                 foreach (var o in ahead)
                     if (o.Owner is Car k && k != c && k != u.Load && k.Owner != "danny" && k.Occupant?.Id != "danny" && InWay(o)) c.Through.Add(k);
+                // and what it stands flank to flank with: that holds it as surely as a car in front
+                foreach (var k in life.Cars())
+                    if (k != c && k != u.Load && k.Active && k.Owner != "danny" && k.Occupant?.Id != "danny" && (k.Pos - c.Pos).sqrMagnitude < 150f * 150f) c.Through.Add(k);
             }
         }
 
