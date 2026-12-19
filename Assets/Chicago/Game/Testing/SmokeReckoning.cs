@@ -42,9 +42,9 @@ namespace Chicago
 
         IEnumerator U010Books()
         {
+            game.Stage(new Vector2(1420, 5520), 12 * 60, "clear"); yield return Wait(.5f);   // a new game: what follows is set up in it
             var r = game.Rackets; r.Money = 90000; Own.Influence = 40;
             foreach (var p in Own.People) { if (Own.DutyOf(p.Id) is { } d) Own.Recall(d, r); p.State = "known"; p.Back = -1; p.Hired = -1; }
-            game.Stage(new Vector2(1420, 5520), 12 * 60, "clear"); yield return Wait(.5f);
             var teddy = Own.Of("u_teddy"); var f = Turf.Business("polk");
             float was = Own.Influence;
             yield return Say("u_teddy", "u9_hire"); yield return Over();
@@ -94,13 +94,14 @@ namespace Chicago
 
         IEnumerator U010Riders()
         {
+            var street = new Vector2(3900, 5000);
+            game.Stage(street + new Vector2(60, 60), 12 * 60, "clear"); yield return Wait(.8f);
             var r = game.Rackets; var nils = Own.Of("u_nils"); nils.State = "with";
             foreach (var d in Own.Duties.Where(d => d.Who == nils.Id && d.Outcome == "").ToList()) Own.Recall(d, r);
             Own.Give(nils, "help", "", "you", 0, 600, r.Night);
-            var street = new Vector2(3900, 5000);
             foreach (var (type, body) in new[] { ("coupe", (string)null), ("sedan", "cars/sedan_maroon"), ("taxi", null), ("freight_truck", null), ("lefty", null) })
             {
-                game.Stage(street + new Vector2(60, 60), 12 * 60, "clear"); yield return Wait(.8f);
+                yield return OnStreet(street + new Vector2(0, 60)); yield return Wait(.5f);
                 var car = new Car(null, game.Vehicles[type], 0, street, type == "taxi" ? .7f : 0, "smoke", body);
                 game.Player.Cars.Add(car); game.Life.Extra.Add(car);
                 yield return Wait(.2f);
