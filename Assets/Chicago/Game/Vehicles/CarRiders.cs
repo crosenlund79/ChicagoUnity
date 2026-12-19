@@ -12,15 +12,15 @@ namespace Chicago
     {
         class Place { public Vector2 Seat; public bool Open; }
 
-        /// <summary>Where the front seats are, in the car's own frame: ahead of its middle, and out to the right (the left is the same the other way).</summary>
+        /// <summary>Where the front seats are, in the car's own frame as the data has it (the streets' widening makes both larger): ahead of its middle, and out to the right (the left is the same the other way).</summary>
         static Place Of(string type) => type switch
         {
             "coupe" => new Place { Seat = new(-9.5f, 5.6f), Open = true },
             "sedan" or "taxi" or "police" => new Place { Seat = new(1f, 11.2f) },
-            "lefty" => new Place { Seat = new(-9f, 8.6f) },
+            "lefty" => new Place { Seat = new(-8f, 8.4f) },
             "bakery_van" => new Place { Seat = new(12f, 14.5f) },
-            "dump_truck" or "freight_truck" => new Place { Seat = new(16f, 14.2f) },
-            "tow_truck" or "works_truck" => new Place { Seat = new(8f, 14.2f) },
+            "dump_truck" or "freight_truck" => new Place { Seat = new(20f, 14.8f) },
+            "tow_truck" or "works_truck" => new Place { Seat = new(11f, 14.8f) },
             _ => null   // the cabriolet's four are in its picture; nobody is seen in the bus and the engines
         };
         /// <summary>A sleeve in the seated figure's cell, turned to the right: left, top, width, height.</summary>
@@ -77,7 +77,7 @@ namespace Chicago
             // a person's size stays a person's, whatever size the cars are drawn in; a little smaller, sitting low
             float k = Visuals.ArtPixel * (place.Open ? .8f : .9f) / Mathf.Max(drawn, .01f) * Map.Unit;
             s.transform.localScale = new Vector3(k, k, 1);
-            s.transform.localPosition = Map.ToUnity(new Vector2(place.Seat.x, side == 0 ? -place.Seat.y : place.Seat.y), 0);
+            s.transform.localPosition = Map.ToUnity(new Vector2(place.Seat.x, side == 0 ? -place.Seat.y : place.Seat.y) * Widening.Cars, 0);
         }
 
         static Sprite Arm(string who, bool left)
