@@ -65,9 +65,10 @@ namespace Chicago
         /// <summary>
         /// The crossing ahead of somebody driving: the one at the end of the street they are in, the way they face. U010.5: by
         /// distance alone a long block gave a crossing of the next street, and trucks set off for it through the yards and stuck.
-        /// Off the streets it is the nearest one ahead (one behind costs them a long way round).
+        /// Off the streets it is the nearest one ahead. For trucks that keep to their way once it is planned; crews and squad cars
+        /// plan anew every few seconds and turn in the street, so they take the nearest (Ahead): with this one it is always the next.
         /// </summary>
-        public int Ahead(Vector2 p, float heading)
+        public int EndOfStreet(Vector2 p, float heading)
         {
             int best = -1;
             float bestCost = float.MaxValue;
@@ -80,7 +81,15 @@ namespace Chicago
                     if (off > 130f || Vector2.Dot(Nodes[m] - p, dir) < 30f) continue;
                     if (cost < bestCost) { bestCost = cost; best = m; }
                 }
-            if (best >= 0) return best;
+            return best >= 0 ? best : Ahead(p, heading);
+        }
+
+        /// <summary>The nearest crossing ahead of somebody driving (one behind costs them a long way round).</summary>
+        public int Ahead(Vector2 p, float heading)
+        {
+            int best = -1;
+            float bestCost = float.MaxValue;
+            Vector2 f = MapMath.FromAngle(heading);
             for (int i = 0; i < Nodes.Length; i++)
             {
                 if (links[i].Count == 0) continue;
@@ -157,11 +166,11 @@ namespace Chicago
         }
 
         /// <summary>A crossing-to-crossing path as points a driver can follow, in the right-hand lane round every corner.</summary>
-        public Vector2[] Lanes(Vector2 start, List<int> path)
+        public Vector2[] Lanes(Vector2 start, List<int> path, bool intoLane = false)
         {
             var points = new List<Vector2> { start };
-            // U010.5: from off the street into its lane first, not straight across whatever lies between
-            if (path.Count > 0)
+            // U010.5: a truck from off the street goes into its lane first, not straight across whatever lies between
+            if (intoLane && path.Count > 0)
             {
                 Vector2 nearest = start;
                 float off = float.MaxValue, street = float.MaxValue;
@@ -376,20 +385,12 @@ namespace Chicago
                         if (d < best) { best = d; a = i; b = j; }
                     }
                 if (a < 0) return;
-                // U010.5: in that street already, the right way and short of the mark: straight on past, not round the block to come again
-                Vector2 on = (roads.Nodes[b] - roads.Nodes[a]).normalized, me = c.Car.Pos;
-                bool along = from == b && Vector2.Dot(on, MapMath.FromAngle(c.Car.Heading)) > .7f && Vector2.Dot(t - me, on) > 0
-                    && (MapMath.ClosestOnSegment(me, roads.Nodes[a], roads.Nodes[b]) - me).magnitude < 130f;
-                if (along) path = new List<int> { b, roads.Onward(a, b, rng) };
-                else path = from == a ? new List<int> { a } : roads.Path(from, a, c.Last);
-                if (!along && (path == null || (path.Count > 1 && path[1] == b && from != a))) path = roads.Path(from, a);
+                path = from == a ? new List<int> { a } : roads.Path(from, a, c.Last);
+                if (path == null || (path.Count > 1 && path[1] == b && from != a)) path = roads.Path(from, a);
                 if (path == null) return;
-                if (!along)
-                {
-                    if (path[^1] != a) path.Add(a);
-                    path.Add(b);
-                    path.Add(roads.Onward(a, b, rng));
-                }
+                if (path[^1] != a) path.Add(a);
+                path.Add(b);
+                path.Add(roads.Onward(a, b, rng));
             }
             else
             {

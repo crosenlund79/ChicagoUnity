@@ -228,7 +228,7 @@ namespace Chicago
         void Plan(Unit u, Vector2 to)
         {
             u.Plan = 4f;
-            int from = roads.Ahead(u.Truck.Pos, u.Truck.Heading), end = roads.Nearest(to);
+            int from = roads.EndOfStreet(u.Truck.Pos, u.Truck.Heading), end = roads.Nearest(to);
             var path = from == end ? new List<int> { end } : roads.Path(from, end);
             if (path == null) { u.Route = null; return; }
             // the last crossing before the place, so the truck comes down the street the right way
@@ -249,7 +249,7 @@ namespace Chicago
                     if (path == null) return;
                 }
             }
-            var points = new List<Vector2>(roads.Lanes(u.Truck.Pos, path));
+            var points = new List<Vector2>(roads.Lanes(u.Truck.Pos, path, true));
             if (u.Phase != "home") points.Add(to);
             u.Route = new TrafficDriver(points.ToArray(), 0);
             u.End = points.Count - 1;
@@ -505,7 +505,7 @@ namespace Chicago
         /// <summary>Home, or near it: on to a crossing well out of sight, where the clock takes it again.</summary>
         void Away(Unit u, Rect seen)
         {
-            int from = roads.Ahead(u.Truck.Pos, u.Truck.Heading), best = -1;
+            int from = roads.EndOfStreet(u.Truck.Pos, u.Truck.Heading), best = -1;
             Vector2 f = MapMath.FromAngle(u.Truck.Heading);
             float bestScore = float.MinValue;
             for (int i = 0; i < roads.Nodes.Length; i++)
@@ -518,7 +518,7 @@ namespace Chicago
             }
             var path = best < 0 ? null : from == best ? new List<int> { best } : roads.Path(from, best, u.Tries < 3 ? Behind(from, u.Truck.Pos) : -1) ?? roads.Path(from, best);
             if (path == null) { u.Route = null; u.Plan = 3f; return; }
-            u.Route = new TrafficDriver(roads.Lanes(u.Truck.Pos, path), 0);
+            u.Route = new TrafficDriver(roads.Lanes(u.Truck.Pos, path, true), 0);
             u.End = u.Route.Route.Length - 1;
         }
 

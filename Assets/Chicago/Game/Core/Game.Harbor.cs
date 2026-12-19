@@ -426,12 +426,12 @@ namespace Chicago
                     if ((f.Plan -= dt) > 0) continue;
                     f.Plan = 3;
                     var roads = Crews.Roads;
-                    int from = roads.Ahead(car.Pos, car.Heading), goal = -1; float score = float.MinValue;
+                    int from = roads.EndOfStreet(car.Pos, car.Heading), goal = -1; float score = float.MinValue;
                     for (int i = 0; i < roads.Nodes.Length; i++)
                     { if (roads.Links(i) == 0) continue; float s = -Mathf.Abs((roads.Nodes[i] - car.Pos).magnitude - 2300); if (s > score) { score = s; goal = i; } }
                     var path = goal < 0 || goal == from ? null : roads.Path(from, goal);
                     if (path == null) continue;
-                    f.Route = new TrafficDriver(roads.Lanes(car.Pos, path), 0); f.End = f.Route.Route.Length - 1;
+                    f.Route = new TrafficDriver(roads.Lanes(car.Pos, path, true), 0); f.End = f.Route.Route.Length - 1;
                 }
                 Life.Obstacles(car.Pos, car.Heading, car.Model.ForwardSpeed, truckAhead);
                 f.Route.Decide(car.Pos, car.Heading, car.Model.ForwardSpeed, truckAhead, car, false, out car.Steer, out car.Throttle, out car.Brake);
