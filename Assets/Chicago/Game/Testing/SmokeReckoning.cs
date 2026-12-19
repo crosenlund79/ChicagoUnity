@@ -23,7 +23,7 @@ namespace Chicago
 
         IEnumerator U010Save()
         {
-            foreach (var name in new[] { "u009", "u0085" })
+            foreach (var name in new[] { "u009", "u0085", "u007", "u005" })
             {
                 string file = System.IO.Path.Combine(folder, "..", name + "-save.json");
                 if (!System.IO.File.Exists(file)) { Note($"SKIPPED: no {name} save beside the run's folder"); continue; }
