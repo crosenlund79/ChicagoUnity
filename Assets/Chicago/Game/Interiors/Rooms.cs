@@ -132,6 +132,7 @@ namespace Chicago
                 if (o.Room != null || o.Plan.level != p.Plan.level) continue;
                 o.Room = new Room(o.Plan, o.Record, BuildingOf(o.Plan.building), o.Floor, o.Fills, parent) { Dark = Dark.Contains(o.Plan.id) };
                 o.Room.SetHere(o.Plan.level == LevelOf(o.Plan.building));
+                o.Open = o.Opens(minute);   // U010.5: not as it was when somebody last passed
                 All.Add(o.Room);
             }
             Doors(p, true);
@@ -152,6 +153,9 @@ namespace Chicago
             foreach (var p in r.People) p.Value.Active = !Away.Contains(p.Key);
             Made(r);
         }
+
+        /// <summary>U010.5: locked or unlocked by the game's clock: seen to at once, whatever else is being built.</summary>
+        public void Lock(Place p, bool on) { if (p.Locked == on) return; p.Locked = on; if (p.Room != null) Doors(p); }
 
         void Doors(Place p, bool force = false)
         {
@@ -323,7 +327,7 @@ namespace Chicago
             {
                 if (!r.Here || !r.Contains(p, Room.Wall + 10f)) continue;
                 if (r.Contains(p)) return r;
-                if (by == null) foreach (var d in r.Data.doors) if ((p - r.DoorCentre(d)).sqrMagnitude <= (Room.Wall + 10f) * (Room.Wall + 10f)) by = r;
+                if (by == null && !r.Barred) foreach (var d in r.Data.doors) if ((p - r.DoorCentre(d)).sqrMagnitude <= (Room.Wall + 10f) * (Room.Wall + 10f)) by = r;
             }
             return by;
         }

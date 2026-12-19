@@ -268,7 +268,8 @@ namespace Chicago
 
         /// <summary>
         /// Two drivers at a crossing can each wait for the other for ever, or one can be shoved out of their lane and stand
-        /// against a wall. Whoever loses patience first backs up a little and makes room; nobody in a queue does.
+        /// against a wall. Whoever loses patience first backs up a little and makes room; nobody in a queue does. U010.5: for the
+        /// crews' trucks too: nobody made room for a fire engine turning for home, and the two stood nose to nose for good.
         /// </summary>
         bool BacksUp(Motor m, float dt)
         {
@@ -278,7 +279,7 @@ namespace Chicago
             {
                 m.Waited = 0;
                 var other = InTheWay(c, 1f, 170f * TrafficDriver.Size);
-                if (other == null || OffLane(m) || (other.Owner == "traffic" && other.Speed < 5f && Mathf.Abs(MapMath.AngleDifference(c.Heading, other.Heading)) > .5f)) m.Back = 1.6f;
+                if (other == null || OffLane(m) || (other.Owner is "traffic" or "works" && other.Speed < 5f && Mathf.Abs(MapMath.AngleDifference(c.Heading, other.Heading)) > .5f)) m.Back = 1.6f;
             }
             if (m.Back <= 0) return false;
             m.Back -= dt;

@@ -75,7 +75,7 @@ namespace Chicago
             var harbor = game.DevPlaces().First(p => p.Name.StartsWith("The harbor"));
             string went = game.DevGo(harbor); Check("T: at the harbor", (Danny.Pos - harbor.At).magnitude < 300 && game.Rooms.Level == 0, went);
             Tool(w, DevDesk.World, "The clock", "11 PM"); Check("T: 11 PM", Mathf.Abs(game.Clock.Hour - 23f) < .05f, game.Clock.Text);
-            game.DevGo(game.DevPlaces().First(p => p.Group == "Districts")); yield return Steps(1);
+            game.DevGo(game.DevPlaces().First(p => p.Group == "Districts")); yield return null;
             Tool(w, DevDesk.Crime, "Wanted", "3: armed police"); Check("T: armed police after him", game.Police.Wanted == 3, $"{game.Police.Wanted}");
             w.Hide(); yield return Wait(1.2f); yield return Shot("u0105_wanted"); w.Show();
             Tool(w, DevDesk.Crime, "Wanted", "Clear"); Check("T: nobody after him", game.Police.Wanted == 0 && r.Underworld.Heat == 0, $"{game.Police.Wanted}, {r.Underworld.Heat}");
@@ -194,20 +194,19 @@ namespace Chicago
 
         IEnumerator OnTheStreets()
         {
-            yield return U0105Engine();
-            yield return U0105Doyle();
             yield return U0105Phones();
             yield return U0105Arrow();
             yield return U0105Shards();
         }
 
         /// <summary>The playtester's fire engine: a car burning in view, Danny standing there all through it, in three places.</summary>
-        IEnumerator U0105Engine()
+        IEnumerator U0105Engine(int only = 0)
         {
             int scene = 0;
             foreach (var near in new[] { Corner, Widening.Point(1500, 900), Widening.Point(-300, 500) })
             {
                 scene++;
+                if (only > 0 && scene != only) continue;
                 game.Stage(near, 1290, "clear"); yield return Wait(.8f);
                 var roads = game.Crews.Roads;
                 int a = roads.Nearest(Danny.Pos), b = Enumerable.Range(0, roads.Links(a)).Select(k => roads.Neighbour(a, k)).OrderBy(n => (roads.Nodes[n] - Danny.Pos).sqrMagnitude).First();
@@ -220,6 +219,7 @@ namespace Chicago
                 {
                     yield return Scaled(3, .25f);
                     engine ??= game.StreetCrews.Units.FirstOrDefault(u => u.Crew.Service == Works.Fire);
+                    if (t % 8 == 0 && engine != null) foreach (var u in game.StreetCrews.Units) Note($"     {t * 3:0} s {u.Crew.Service}: {game.StreetCrews.Held(u)}");
                     if (engine == null) continue;
                     bool there = game.StreetCrews.Units.Contains(engine) && engine.Truck != null && !engine.Truck.Destroyed;
                     if (engine.Phase == "work") worked = true;
@@ -253,6 +253,7 @@ namespace Chicago
             for (float t = 0; t < 70 && game.Doyle.Stage != ""; t += .25f)
             {
                 yield return Scaled(3, .25f);
+                if (t % 8 == 0) foreach (var k in game.StreetCrews.Units) Note($"     {t * 3:0} s {k.Crew.Service}: {game.StreetCrews.Held(k)}");
                 var u = game.StreetCrews.Units.FirstOrDefault(x => x.Crew.Service == Works.Mechanic); seen |= u?.Truck != null && game.View.View.Contains(u.Truck.Pos);
                 if (!shot && u is { Phase: "work", Step: > 0 }) { shot = true; yield return Wait(.6f); yield return Shot("u0105_mechanic"); }
             }
@@ -267,15 +268,17 @@ namespace Chicago
             for (float t = 0; t < 100 && game.Doyle.Stage is "called" or "towing"; t += .25f)
             {
                 yield return Scaled(3, .25f);
+                if (t % 8 == 0) foreach (var k in game.StreetCrews.Units) Note($"     {t * 3:0} s {k.Crew.Service}: {game.StreetCrews.Held(k)}");
                 var u = game.StreetCrews.Units.FirstOrDefault(x => x.Load == car); hooked |= u != null;
                 if (u != null && !shot) { shot = true; yield return Wait(.5f); yield return Shot("u0105_towed"); }
                 if (t > 100) break;
             }
             Check("D: hooked up before his eyes and taken to Doyle's", hooked && game.Doyle.Stage is "shop" or "ready", game.Doyle.Stage);
-            Check("D: on the tab, his last dollar left him or taken towards it", game.Doyle.Tab > 0 && r.Money >= 0, $"tab {Rackets.Dollars(game.Doyle.Tab)}, {Rackets.Dollars(r.Money)} left");
             game.PassHours(400); yield return Wait(3f); game.DevGo(game.MyCar.Pos + new Vector2(0, 60), null, "Doyle's"); yield return Wait(.6f); yield return Shot("u0105_doyles");
             Check("D: the same car, mended, at Doyle's kerb", game.MyCar == car && car.Active && !car.Damage.Any, game.DevCarWords(car));
-            Danny.Enter(car); yield return Wait(.4f); Check("D: his again", Danny.Car == car && game.Doyle.Stage == "", game.Doyle.Stage); Danny.StepOut(car.Pos + new Vector2(0, 60), 0);
+            Danny.Enter(car); yield return Wait(.4f); Check("D: his again", Danny.Car == car && game.Doyle.Stage == "", game.Doyle.Stage);
+            Check("D: the bill on the tab when he takes it, his last dollar towards it", game.Doyle.Tab > 0 && r.Money >= 0, $"bill {Rackets.Dollars(game.Doyle.Bill)}, tab {Rackets.Dollars(game.Doyle.Tab)}, {Rackets.Dollars(r.Money)} left");
+            Danny.StepOut(car.Pos + new Vector2(0, 60), 0);
         }
 
         IEnumerator U0105Phones()
@@ -357,8 +360,10 @@ namespace Chicago
                 Check("N: saved and loaded in it, and still known at the door", game.Rooms.Current?.Data.id == h.Hall && game.Rackets.Doors.Contains(h.Id), game.Rooms.Current?.Data.id);
                 // noon: shut
                 game.Stage(Corner, 12 * 60, "clear"); game.DevGo(h.Entrance + h.Out * 60f, null, "the door"); yield return Wait(2.5f);
+                var bar = Physics2D.OverlapPoint(Map.ToUnity(h.Entrance, 0), PhysicsLayers.WorldMask);
+                Note($"     before: {game.Rooms.Current?.Data.id ?? "outside"}, {(Danny.Pos - h.Entrance).magnitude:0} px from the door, locked {game.Rooms.PlaceOf(h.Door).Locked}, open {game.Rooms.PlaceOf(h.Door).Open}, at the sill: {(bar == null ? "nothing" : bar.transform.parent.name + "/" + bar.name)}");
                 Keys.Move = -h.Out; yield return Wait(.9f); Keys.Move = Vector2.zero; yield return Wait(.2f);
-                Check("N: shut at noon", game.Rooms.Current == null, game.Rooms.Current?.Data.id);
+                Check("N: shut at noon", game.Rooms.Current == null, $"{game.Rooms.Current?.Data.id}; locked {game.Rooms.PlaceOf(h.Door).Locked}, open {game.Rooms.PlaceOf(h.Door).Open}, room {game.Rooms.PlaceOf(h.Door).Room != null}, {game.Clock.Text}, {game.Mode}");
             }
             foreach (var (id, from) in new[] { ("copper_owl", 22), ("paradise", 22) })
             {

@@ -12,6 +12,8 @@ namespace Chicago
         public Shader shader;
         Material material;
         NoirPass pass;
+        /// <summary>U010.5: a camera the effect is not for (the smoke run draws the panels with one of its own).</summary>
+        public static Camera Without;
 
         public override void Create()
         {
@@ -22,6 +24,7 @@ namespace Chicago
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
         {
+            if (Without != null && data.cameraData.camera == Without) return;
             if (material == null || data.cameraData.cameraType != CameraType.Game || !Application.isPlaying) return;
             pass.Material = material;
             renderer.EnqueuePass(pass);

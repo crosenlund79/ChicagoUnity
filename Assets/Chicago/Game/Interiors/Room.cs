@@ -106,6 +106,7 @@ namespace Chicago
         }
         Transform bars;
         bool barred;
+        public bool Barred => barred;
 
         public void Destroy() => MeshBatch.Destroy(root);
 

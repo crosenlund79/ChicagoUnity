@@ -302,7 +302,7 @@ namespace Chicago
             return people == 0 && cars == 0 ? "As many people and cars as the hour calls for." : $"Streets filled: {(people == 0 ? "the ordinary crowd" : people + " people round the view")}, {(cars == 0 ? "ordinary traffic" : cars + " cars in the ward")}.";
         }
 
-        internal List<string> DevWorks() => CityWorks.Crews.Select(c => { var j = CityWorks.Jobs.Find(x => CityWorks.CrewOf(x) == c); return $"{c.Name}: {(j == null ? "free" : $"{j.Words()}, {j.Place}, {j.Stage}")}{(streetWorks.Of(c) is { } u ? $"; in the street, {u.Phase}" : "")}"; })
+        internal List<string> DevWorks() => CityWorks.Crews.Select(c => { var j = CityWorks.Jobs.Find(x => CityWorks.CrewOf(x) == c); return $"{c.Name}: {(j == null ? "free" : $"{j.Words()}, {j.Place}, {j.Stage}")}{(streetWorks.Of(c) is { } u ? $"; in the street, {streetWorks.Held(u)}" : "")}"; })
             .Concat(CityWorks.Jobs.Where(j => CityWorks.CrewOf(j) == null).Select(j => $"Waiting: {j.Words()}, {j.Place}")).ToList();
 
         internal string DevOrdinary()

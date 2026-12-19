@@ -62,12 +62,25 @@ namespace Chicago
         public int Links(int node) => links[node].Count;
         public int Neighbour(int node, int k) => links[node][k].to;
 
-        /// <summary>The nearest crossing ahead of somebody driving (one behind costs them a long way round).</summary>
+        /// <summary>
+        /// The crossing ahead of somebody driving: the one at the end of the street they are in, the way they face. U010.5: by
+        /// distance alone a long block gave a crossing of the next street, and trucks set off for it through the yards and stuck.
+        /// Off the streets it is the nearest one ahead (one behind costs them a long way round).
+        /// </summary>
         public int Ahead(Vector2 p, float heading)
         {
             int best = -1;
             float bestCost = float.MaxValue;
             Vector2 f = MapMath.FromAngle(heading);
+            for (int i = 0; i < Nodes.Length; i++)
+                foreach (var (m, lane) in links[i])
+                {
+                    Vector2 dir = (Nodes[m] - Nodes[i]).normalized, side = Right(dir) * lane;
+                    float off = (MapMath.ClosestOnSegment(p, Nodes[i] + side, Nodes[m] + side) - p).magnitude, cost = off + (1f - Vector2.Dot(dir, f)) * 130f;
+                    if (off > 130f || Vector2.Dot(Nodes[m] - p, dir) < 30f) continue;
+                    if (cost < bestCost) { bestCost = cost; best = m; }
+                }
+            if (best >= 0) return best;
             for (int i = 0; i < Nodes.Length; i++)
             {
                 if (links[i].Count == 0) continue;
@@ -147,10 +160,24 @@ namespace Chicago
         public Vector2[] Lanes(Vector2 start, List<int> path)
         {
             var points = new List<Vector2> { start };
+            // U010.5: from off the street into its lane first, not straight across whatever lies between
+            if (path.Count > 0)
+            {
+                Vector2 nearest = start;
+                float off = float.MaxValue;
+                foreach (var (m, _) in links[path[0]])
+                {
+                    Vector2 dir = (Nodes[path[0]] - Nodes[m]).normalized, side = Right(dir) * LaneOf(m, path[0]);
+                    Vector2 c = MapMath.ClosestOnSegment(start, Nodes[m] + side, Nodes[path[0]] + side - dir * 60f);
+                    float d = (c - start).magnitude;
+                    if (d < off) { off = d; nearest = c + dir * Mathf.Min(d, 60f); }
+                }
+                if (off > 75f && off < 900f) points.Add(nearest);
+            }
             for (int k = 0; k < path.Count; k++)
             {
                 Vector2 node = Nodes[path[k]];
-                Vector2 into = (node - (k == 0 ? start : Nodes[path[k - 1]])).normalized;
+                Vector2 into = (node - (k == 0 ? points[^1] : Nodes[path[k - 1]])).normalized;
                 float laneIn = k == 0 ? (path.Count > 1 ? LaneOf(path[0], path[1]) : 40f) : LaneOf(path[k - 1], path[k]);
                 if (k == path.Count - 1) { points.Add(node + Right(into) * laneIn); break; }
                 Vector2 outof = (Nodes[path[k + 1]] - node).normalized;

@@ -5,7 +5,14 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-(none: U010 is delivered, the next milestone is the owner's to approve)
+### U010.5 - Streets, Stories & Developer Tools
+- Status: In progress (2026-12-19), branch `claude/chicago-unity-u0105-streets-and-tools` from the delivered U010 (`bc3f6ef`),
+  never to be merged without approval.
+- Scope (the owner's brief of 2026-12-19): what E chooses; actions while seated; Doyle's mechanic, towing and repair; the fire
+  engine's way home; damage fragments without changing the cars' size; vehicle sounds; a steady destination arrow; a zoom for the
+  little map; hidden speakeasies; live jazz; telephone booths; the Developer Tools window (F10 with `-dev`).
+- Out of scope: paid audio generation, changes to other repositories, Unity or package upgrades, merging to `main`.
+- Build required: yes (Win64), GitHub pre-release `u0105`, `Chicago1932-U0105-Windows.zip`.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>

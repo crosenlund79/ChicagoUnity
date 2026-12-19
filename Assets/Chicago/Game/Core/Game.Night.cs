@@ -30,7 +30,7 @@ namespace Chicago
             if ((nightDue -= dt) > 0) return;
             nightDue = 2f;
             foreach (var h in Speakeasies.All)
-                if (Rooms.PlaceOf(h.Door) is { } p) { p.Locked = !Speakeasies.OpenAt(Clock.Hour) && Rooms.Current?.Data.building != p.Plan.building; if (Rooms.PlaceOf(h.Stair) is { } s) s.Locked = p.Locked; }
+                if (Rooms.PlaceOf(h.Door) is { } p) { Rooms.Lock(p, !Speakeasies.OpenAt(Clock.Hour) && Rooms.Current?.Data.building != p.Plan.building); if (Rooms.PlaceOf(h.Stair) is { } s) Rooms.Lock(s, p.Locked); }
         }
 
         /// <summary>The burning car nearest the ear, if one is near enough to be heard.</summary>

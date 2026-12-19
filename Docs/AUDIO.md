@@ -119,3 +119,16 @@ No voice was cloned, and no voice ID was guessed from a name: each ID was read f
 - **Still without a voice:** the street scenes' quieter lines (asides, the women's gossip, the monte mark), the paper's
   district-specific stories, and the Owl's departing guests. Pages without a recording play silent, with the words on
   screen.
+
+## U010.5 (2026-12-19)
+
+Everything here was synthesised on this machine by the scripts named (NumPy, ffmpeg). No recordings, samples, generators,
+credits or other people's music were used.
+
+- **Four tunes for the hidden speakeasies**, written for this game: `music/back_number`, `music/starch_room`,
+  `music/top_cushion`, `music/hothouse` (two and a half to three minutes each, looped whole), by `Tools/audio/u0105_jazz.py`:
+  piano, bass, drums, clarinet, trumpet and saxophone as each house has them. They are instrumentals. A singer would need a paid
+  generator and the owner's approval; the Bird at the Copper Owl is unchanged.
+- **Cars**, by `Tools/audio/u0105_cars.py`: starter, gear change, brakes, rolling on dry and wet streets, scraping, a rough
+  engine, knocks and crashes in three sizes, a wreck, a car burning. The engine loops of earlier builds are kept.
+- **Telephones**, same script: lifting the receiver, the coin, the bell.

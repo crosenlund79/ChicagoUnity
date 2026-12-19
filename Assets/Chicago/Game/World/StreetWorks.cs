@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Chicago.Simulation;
 using UnityEngine;
 
@@ -38,6 +39,9 @@ namespace Chicago
             public Car Passing;
             /// <summary>U010.5: the men wait about this much longer before they go (Danny may ride along).</summary>
             public float Linger;
+            /// <summary>U010.5: how long it has been about one spot, and where that is.</summary>
+            public float Hemmed, Squeeze;
+            public Vector2 Spot;
             public Vector2 Goal, Last, Hook, LoadFrom;
             public float GoalHeading, LoadHeading;
         }
@@ -209,7 +213,8 @@ namespace Chicago
             float half = type.size.x * .5f, room = Cars.TryGetValue(j.Id, out var car) && car != null ? car.Type.size.x * .5f : 40f;
             Vector2 at = j.Service switch
             {
-                Simulation.Works.Tow or Simulation.Works.Recover or Simulation.Works.Mechanic => q + f * (room + half + 16f),
+                Simulation.Works.Tow or Simulation.Works.Recover => q + f * (room + half + 50f),   // U010.5: far enough on to be back in its lane
+                Simulation.Works.Mechanic => q - f * (room + half + 34f),
                 Simulation.Works.Fire => q - f * (half + 72f),
                 _ => q - f * (half * .3f) + RoadGraph.Right(f) * 8f
             };
@@ -318,12 +323,17 @@ namespace Chicago
             life.Obstacles(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead);
             if (u.Load != null) ahead.RemoveAll(o => o.Owner == u.Load);
             // the car it has come for is where it means to stop, not something in its way (the fire engine draws up close behind it)
-            if (!home && u.Job != null && Cars.TryGetValue(u.Job.Id, out var wanted) && wanted != null && (car.Pos - goal).sqrMagnitude < 260f * 260f)
-                ahead.RemoveAll(o => o.Owner == wanted);
+            bool tows = u.Crew.Service is Simulation.Works.Tow or Simulation.Works.Recover;
+            if (!home && u.Job != null && Cars.TryGetValue(u.Job.Id, out var wanted) && wanted != null)
+            {
+                if (tows) Round(u, wanted);
+                else if ((car.Pos - goal).sqrMagnitude < 260f * 260f) ahead.RemoveAll(o => o.Owner == wanted);
+            }
             GetBy(u, dt, home || (car.Pos - goal).sqrMagnitude > 420f * 420f);
             if (u.Passing != null) ahead.RemoveAll(o => o.Owner == u.Passing);
+            Squeeze(u, dt);
             u.Route.Decide(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead, car, false, out car.Steer, out car.Throttle, out car.Brake);
-            if (u.Passing != null && car.Speed > 80f * TrafficDriver.Pace) car.Throttle = false;
+            if ((u.Passing != null || car.Through != null) && car.Speed > (car.Through != null ? 45f : 80f) * TrafficDriver.Pace) car.Throttle = false;
             if (u.Back > 0) { car.Throttle = false; car.Brake = true; car.Steer = -car.Steer; }
             bool last = u.Route.Next >= u.End || u.Route.Next == 0;
             float left = (car.Pos - goal).magnitude;
@@ -333,7 +343,11 @@ namespace Chicago
             else u.Stuck += dt;
             if (!home)
             {
-                bool there = (last && left < Arrive) || Reached(u, car, left);
+                // U010.5: past the end of its way. Near enough is there; further off it comes round again by the streets. Its route used
+                // to begin afresh, and the truck turned in over the pavement toward where it had come from until something held it
+                bool over = u.Route.Next == 0;
+                bool there = (last && left < Arrive) || (over && left < 130f) || Reached(u, car, left);
+                if (over && !there) { Plan(u, goal); return; }
                 if (there) { car.Hold(); Begin(u, false); return; }
                 // a truck that cannot get through goes on where nobody is looking
                 if (u.Stuck > 14f && !seen.Contains(car.Pos))
@@ -349,6 +363,49 @@ namespace Chicago
             // U010.5: and one that cannot get on going home tries another way (handed to the clock once it is out of the picture: Attend)
             if (home && u.Stuck > 16f) { u.Stuck = 0; u.Tries++; u.Passing = null; Away(u, seen); return; }
             if (home && (u.Route.Next == 0 || (u.Route.Next >= u.End && (car.Pos - u.Route.Route[u.End]).magnitude < 80f))) Away(u, seen);
+        }
+
+        /// <summary>U010.5: a tow truck goes round the wreck it has come for and stops ahead of it, once the other lane is clear.</summary>
+        void Round(Unit u, Car wreck)
+        {
+            var c = u.Truck;
+            Vector2 f = MapMath.FromAngle(c.Heading), left = new(f.y, -f.x), rel = wreck.Pos - c.Pos;
+            float along = Vector2.Dot(rel, f), half = c.Type.size.x * .5f;
+            if (u.Passing != null || u.Back > 0 || along < 0 || along > 330f || Mathf.Abs(Vector2.Dot(rel, left)) > 44f) return;
+            if (!Room(c, c.Pos + left * TrafficDriver.Overtake - f * 30f, f, along + wreck.Type.size.x + half + 60f, wreck)) return;
+            if (along < half + wreck.Type.size.x * .5f + 40f) { if (u.Stuck > 2f && Room(c, c.Pos - f * half, -f, 90f, null)) u.Back = 1.2f; return; }   // too close to swing out
+            u.Passing = wreck;
+            u.Over = 14f;
+        }
+
+        /// <summary>
+        /// U010.5: the last resort. A truck that has been about one spot for most of a minute, whatever it tried, and whoever was
+        /// asked to make room, creeps past the car before it without touching it. It is never left standing in the street for good.
+        /// </summary>
+        void Squeeze(Unit u, float dt)
+        {
+            var c = u.Truck;
+            if ((c.Pos - u.Spot).sqrMagnitude > 130f * 130f) { u.Spot = c.Pos; u.Hemmed = 0; }
+            else u.Hemmed += dt;
+            if (c.Through != null)
+            {
+                if ((u.Squeeze -= dt) <= 0 || (c.Through.Pos - c.Pos).sqrMagnitude > 190f * 190f || c.Through.Destroyed) c.Through = null;
+                else ahead.RemoveAll(o => o.Owner == c.Through);
+            }
+            if (c.Through != null || u.Hemmed < 38f || u.Stuck < 2f) return;
+            Vector2 f = MapMath.FromAngle(c.Heading), s = MapMath.Orthogonal(f);
+            float near = 230f;
+            foreach (var o in ahead)
+            {
+                if (o.Owner is not Car k || k == c || k == u.Load || k.Owner == "danny") continue;
+                float along = Vector2.Dot(o.Pos - c.Pos, f);
+                if (along > 0 && along < near && Mathf.Abs(Vector2.Dot(o.Pos - c.Pos, s)) < o.Radius + TrafficDriver.Clearance) { near = along; c.Through = k; }
+            }
+            if (c.Through == null) return;
+            u.Squeeze = 9f;
+            u.Back = 0;
+            ahead.RemoveAll(o => o.Owner == c.Through);
+            Did?.Invoke(u, "squeezing past");
         }
 
         /// <summary>
@@ -380,16 +437,44 @@ namespace Chicago
                 float along = Vector2.Dot(rel, f);
                 if (along > 0 && along < near && Mathf.Abs(Vector2.Dot(rel, left)) < o.Radius + TrafficDriver.Clearance) { near = along; blocker = k; }
             }
+            Aside(c, f, half);
             if (blocker == null || blocker.Speed > 4f) { if (u.Waited > 9f) { u.Waited = 0; u.Back = 1.6f; } return; }
             // a driver waiting in a queue goes on in a moment; after a good while they are gone round too
             if (blocker.Driven && !blocker.Damage.EngineDead && u.Waited < 9f) return;
-            if (near - blocker.Type.size.y * .5f - half < 95f && u.Tries < 4 && Room(c, c.Pos - f * half, -f, 110f, null)) { u.Tries++; u.Waited = 1f; u.Back = 1.5f; return; }
+            if (near - blocker.Type.size.y * .5f - half < 95f && u.Tries % 6 < 4 && Room(c, c.Pos - f * half, -f, 110f, null)) { u.Tries++; u.Waited = 1f; u.Back = 1.5f; return; }
             float reach = near + blocker.Type.size.x + 120f;
             if (!Room(c, c.Pos + left * TrafficDriver.Overtake - f * 30f, f, reach, blocker)) return;
             u.Passing = blocker;
             u.Over = 12f;
             u.Waited = 0;
             u.Tries = 0;
+        }
+
+        /// <summary>For the developer tools and the smoke run: how a truck is getting on, and what stands in its way.</summary>
+        public string Held(Unit u)
+        {
+            var c = u.Truck;
+            life.Obstacles(c.Pos, c.Heading, 0, ahead);
+            Vector2 f = MapMath.FromAngle(c.Heading), s = MapMath.Orthogonal(f);
+            var by = ahead.Where(o => o.Owner != c && Vector2.Dot(o.Pos - c.Pos, f) > 0 && Mathf.Abs(Vector2.Dot(o.Pos - c.Pos, s)) < o.Radius + TrafficDriver.Clearance).OrderBy(o => (o.Pos - c.Pos).sqrMagnitude)
+                .Select(o => $"{(o.Owner is Car k ? $"{k.Type.id} ({k.Owner}{(k.Driven ? ", driven" : "")}{(k == u.Load ? ", its load" : "")})" : o.Owner is Person p ? "somebody on foot, " + p.Id : "something")} {(o.Pos - c.Pos).magnitude:0}").Distinct().Take(3);
+            return $"{u.Phase}/{u.Step} at ({c.Pos.x:0}, {c.Pos.y:0}) facing {c.Heading:0.0}, speed {c.Speed:0}, still {u.Stuck:0} s, tries {u.Tries}, back {u.Back:0.0}, passing {(u.Passing != null ? u.Passing.Type.id : "nothing")}, {(u.Route == null ? "no way" : $"way {u.Route.Next}/{u.End} to {u.Route.Route[u.Route.Next]}")}, goal {(u.Phase == "home" ? "home" : $"{(u.Goal - c.Pos).magnitude:0} px")}; ahead: {string.Join(", ", by.DefaultIfEmpty("nothing"))}";
+        }
+
+        /// <summary>U010.5: people standing before a truck that wants to be off (they came to look) step out of its way.</summary>
+        void Aside(Car c, Vector2 f, float half)
+        {
+            Vector2 s = MapMath.Orthogonal(f);
+            bool any = false;
+            foreach (var o in ahead)
+            {
+                if (o.Owner is not Person who) continue;
+                Vector2 rel = o.Pos - c.Pos;
+                float along = Vector2.Dot(rel, f), off = Vector2.Dot(rel, s);
+                if (along < 0 || along > half + 120f || Mathf.Abs(off) > o.Radius + TrafficDriver.Clearance) continue;
+                foreach (var p in life.Everyone()) if (p.Body == who) { p.Brain.Aside(s * (off < 0 ? -1f : 1f), c.Pos); any = true; break; }
+            }
+            if (any) sounds.PlayAt("emergency/bell", c.Pos, -12f, 1f, 900f);
         }
 
         /// <summary>No car in a strip of street as wide as a lane, from a place this far one way.</summary>
@@ -414,7 +499,7 @@ namespace Chicago
         {
             if (u.Job == null || car.Speed >= 6f) return false;
             float d = (car.Pos - u.Job.At()).magnitude;
-            return u.Crew.Service == Simulation.Works.Fire ? u.Stuck > 3f && d < 340f + Mathf.Clamp((u.Stuck - 8f) * 40f, 0f, 260f) : d < 150f + car.Type.size.x * .5f && u.Stuck > 1.5f && left < 220f;
+            return u.Crew.Service == Simulation.Works.Fire ? u.Stuck > 3f && d < 340f + Mathf.Clamp((u.Stuck - 8f) * 40f, 0f, 260f) : d < 170f + car.Type.size.x * .5f && u.Stuck > (u.Crew.Service is Simulation.Works.Tow or Simulation.Works.Recover && left > 120f ? 9f : 1.5f) && left < 360f;
         }
 
         /// <summary>Home, or near it: on to a crossing well out of sight, where the clock takes it again.</summary>

@@ -61,6 +61,18 @@ namespace Chicago.Simulation
             return true;
         }
 
+        /// <summary>U010.5: asked to make room: a few quick steps that way, and they look at what asked them.</summary>
+        public void Aside(Vector2 to, Vector2 from)
+        {
+            if (State is States.Flee or States.Dodge) return;
+            State = States.Dodge;
+            away = to;
+            watch = from;
+            chased = 0;
+            wallTurned = false;
+            timer = .8f;
+        }
+
         struct Threat { public bool Any; public Vector2 Pos, Vel, Miss; public float T; }
 
         static Threat Danger(Vector2 me, List<MovingCar> cars)

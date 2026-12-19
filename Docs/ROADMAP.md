@@ -3,6 +3,23 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U010.5: Streets, Stories & Developer Tools
+
+- **E means what one would expect** (`Game.Interaction.cs`): work of the story first, then people, cars and doors, then things, and
+  a seat last. Ctrl and the wheel (or Q) choose another; the choice holds while it is in reach. Seated, Danny can order, talk and play.
+- **Doyle's** (`Simulation/Garage.cs`, `Game.Garage.cs`): a mechanic who drives out and mends Danny's car in the street, a tow
+  truck for a wreck, a price by the damage, a tab with consequences. Always the same car, never a new one.
+- **Telephones** (`Phones.cs`, `Game.Phones.cs`, `PhoneTalk.cs`): booths, walls and desks; whom to ring is a list that can grow.
+- **The fire engine goes home** (`World/StreetWorks.cs`): it waits for a gap, backs out, goes round, and is never taken away in view.
+- **The way** (`Guide.cs`, `Hud.cs`): the arrow points straight at the place, or at the stairs first. The little map has a zoom of its own.
+- **Four hidden speakeasies** (`Speakeasies.cs`, `Game.Night.cs`, `NightTalk.cs`) and **bands that play** (`Interiors/Band.cs`),
+  there and at the Copper Owl and the Paradise.
+- **Cars**: smaller bits of glass and paint that fly the right way and lie a while (`CarFx.cs`); starter, gears, brakes, tyres, knocks,
+  wrecks and fire to be heard (`CarAudio.cs`). The cars' size is unchanged.
+- **Developer Tools**, F10 with `-dev`: `Docs/DEVELOPER_TOOLS.md`.
+- `-smoke <folder> u0105`, `u0105streets` and `u0105night` check all this. With `-batchmode` (no display) the pictures are drawn
+  into a texture (`SmokePicture.cs`). Older saves beside the run's folder are loaded, `u010-save.json` among them.
+
 ## U010: The Reckoning
 
 No new systems; what U001-U009 have, put right where reading and running it showed a fault. No human playtest yet.
@@ -457,7 +474,7 @@ Purchased Asset Store packages never go into this repository while it is public;
   `living` (the people and cars round a drive), `crowd` (fifty rounds of coming and going), and since U002.5 `compare`
   (four street pictures; add `-narrow` for the original's widths), `damage` and `driveby`, `underworld` (U003), `u004`, and since U005 `u005` (facing, E, Q and clicks, the
   rooms, the police), `u005map` and `u005views`; `u006` walks every staircase, floor, save and resident, and `u007` goes under the streets (manholes, doors, stations, a train, the runs, the police's cases, a chase down a manhole, a save on a platform, frame times); `u008` the city's crews and crimes; `u0085` the new look (every figure, prop and car's details, the car sizes, turning, the framing, the zoom, the look ahead, the keys, pictures for the release, frame times). Its saves stay in that folder.
-- `-dev`: F9 a crew comes for Danny, F10 for somebody on the pavement, F11 two crews (one after a car), F12 the incidents.
+- `-dev`: F10 the Developer Tools (U010.5, `Docs/DEVELOPER_TOOLS.md`), F9 a crew comes for Danny, F11 two crews (one after a car), F12 the incidents.
   F4 (U008.5) the old painted look from the next start; `-oldlook` starts with it.
 - The new look's art: `Chicago > Art > Bake pixel people (raw)` (or `-executeMethod Chicago.EditorTools.PixelBaker.Bake`,
   with graphics) then `python Tools/art/pixel_people.py`; `python Tools/art/pixel_props.py`; `python -B Tools/art/hybrid_cars.py --workers 2`.
