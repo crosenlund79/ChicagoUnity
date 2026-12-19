@@ -13,7 +13,7 @@ namespace Chicago
     {
         public class Target { public string Id = "", Name = ""; public float X, Y; }
 
-        const float Every = .5f, Moved = 110f, Close = 560f, OnFoot = 58f, ByCar = 190f;
+        const float Every = .5f, Moved = 110f, OnFoot = 58f, ByCar = 190f;
         readonly RoadGraph roads;
         readonly List<Vector2> way = new();
         Target followed;
@@ -24,8 +24,12 @@ namespace Chicago
         public Target Now => Chosen ?? followed;
         /// <summary>The corners still to come, and the door at the end (empty when he goes nowhere).</summary>
         public IReadOnlyList<Vector2> Way => way;
-        /// <summary>Where the arrow points, and how far it is along the streets (map px).</summary>
-        public Vector2 Next { get; private set; }
+        /// <summary>
+        /// U010.5: where the arrow points: the place itself, as the crow flies. (It used to point at the next corner of the way
+        /// and swung to another whenever the way was looked up again; the way itself is on the map.)
+        /// </summary>
+        public Vector2 Goal => Now is { } t ? new Vector2(t.X, t.Y) : Vector2.zero;
+        /// <summary>How far it is along the streets (map px).</summary>
         public float Distance { get; private set; }
         public event Action<Target> Arrived;
 
@@ -72,7 +76,6 @@ namespace Chicago
             // a corner reached is behind him
             float reached = driving ? 230f : 130f;
             while (way.Count > 1 && (way[0] - danny).sqrMagnitude < reached * reached) way.RemoveAt(0);
-            Next = straight < Close && !driving ? at : way[0];
             Measure(danny);
         }
 
@@ -134,6 +137,10 @@ namespace Chicago
             }
             return into;
         }
+
+        static readonly string[] Points = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" };
+        /// <summary>U010.5: which way that is, by the compass.</summary>
+        public static string Compass(Vector2 d) => Points[((Mathf.RoundToInt(Mathf.Atan2(d.y, d.x) / (Mathf.PI / 4f)) % 8) + 8) % 8];
 
         /// <summary>A quarter of a foot to the pixel, in yards as a man would say it.</summary>
         public static string Words(float px)

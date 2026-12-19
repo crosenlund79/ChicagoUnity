@@ -51,7 +51,16 @@ namespace Chicago.Simulation
         public string Scene = "";
         /// <summary>U009: the crates within reach: in his arms, beside him, in a car left close by.</summary>
         public List<Harbor.Crate> Near = new();
+        /// <summary>U010.5: Danny's car for Doyle's; who he can telephone; the work in hand, as it can be talked over on the telephone.</summary>
+        public CarCase Car = new();
+        public List<Callee> Callees = new();
+        public List<Matter> Matters = new();
     }
+
+    /// <summary>U010.5: somebody with a telephone by them: whether they are there, where that is, and what the place says when they are not.</summary>
+    public class Callee { public string Id, Name, Place, Away = ""; public bool There = true, With; }
+    /// <summary>U010.5: a case or an errand whose people can be rung up about it.</summary>
+    public class Matter { public string Id, Title, Giver, Objective, Hint, Where; public bool HasPlace; }
 
     /// <summary>The people's words and what Danny can answer, carried over from the original game. No scene dependencies.</summary>
     public partial class Conversations
@@ -68,6 +77,7 @@ namespace Chicago.Simulation
             ["pratt"] = "Ellery Pratt", ["ruby"] = "Ruby Marchetti", ["bandleader"] = "The bandleader", ["kaz"] = "Kaz Wrobel", ["hall_board"] = "The noticeboard",
             ["belvedere_lift"] = "The lift", ["odette"] = "Madame Lavigne", ["lottie"] = "Lottie Sayers", ["mae"] = "Mae", ["gus"] = "Gus", ["clara"] = "Clara Voss",
             ["malloy"] = "Sgt. Malloy", ["nell"] = "Nell Brannigan", ["lefty"] = "Lefty Moran",
+            ["stan"] = "Stan O'Dea", ["phone"] = "The telephone",
             ["home_photos"] = "The photographs", ["home_paper"] = "The Tribune",
             // U009: the harbor
             ["u_brody"] = "Mike Brody", ["u_lorenz"] = "Edith Lorenz", ["u_lyle"] = "Arthur Lyle", ["u_beck"] = "Inspector Beck", ["u_ruzicka"] = "Anna Ruzicka",
@@ -196,6 +206,8 @@ namespace Chicago.Simulation
                 case "lindqvist": return Lindqvist(step);
                 case "eddie": return Eddie(step, x);
                 case "lefty": return Lefty(step, x);
+                case "stan": return Stan(step, x);
+                case "phone": return Phone(step, x);
                 case "bed": return Bed(step, x);
                 case "newsstand": return Newsstand(step, x);
                 default: return who.StartsWith("scene:") ? Scene(who, step, x) : who.StartsWith("beat:") ? Beat(who.Substring(5), step) : who.StartsWith("arrest:") ? Arrest(who.Substring(7), step) : Elsewhere(who, step, x);

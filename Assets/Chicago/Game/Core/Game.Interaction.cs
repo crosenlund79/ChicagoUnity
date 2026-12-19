@@ -13,7 +13,7 @@ namespace Chicago
     /// </summary>
     public partial class Game
     {
-        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train, Crime }
+        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train, Crime, Phone, Guest, Mechanic }
 
         public struct Target
         {
@@ -29,7 +29,7 @@ namespace Chicago
         const float Around = 120f, ClickNear = 36f;
         readonly List<Target> targets = new();
         readonly List<(Vector2 at, bool inReach)> rings = new();
-        object wanted;
+        object wanted, usual;
         int gathered;
 
         /// <summary>Everything near him, the ones in reach first by how sensible they are (for the smoke checks).</summary>
@@ -49,10 +49,11 @@ namespace Chicago
         {
             gathered = Time.frameCount;
             targets.Clear();
-            if (!MayAct || sitting) return;
+            if (!MayAct) return;
+            if (sitting) { FromHisSeat(Player.Danny.Pos); Rank(Player.Danny.Pos); return; }   // U010.5
             Vector2 me = Player.Danny.Pos;
             var room = Rooms.Current;
-            if (Subway.Riding != null) { Trains(me); return; }   // U007: aboard, only the doors
+            if (Subway.Riding != null) { Trains(me); Rank(me); return; }   // U007: aboard, only the doors
             if (room != null)
             {
                 foreach (var s in room.Data.spots)
@@ -79,6 +80,7 @@ namespace Chicago
                 }
                 Furnishings(room, me);
                 LootTargets(room, me);   // U008
+                RoomPhones(room, me);   // U010.5
                 HarborTargets(room, me);   // U009
                 if (room.Network) Trains(me);
                 foreach (var d in room.Data.doors)
@@ -100,6 +102,8 @@ namespace Chicago
                 if (!Lefty.Down && !Lefty.Hostile && Lefty.Body.Active) Add(TargetKind.Lefty, Lefty, Lefty.Body.Pos, (Lefty.Body.Pos - me).magnitude, 46f, 0, "Talk to Lefty Moran");
                 Hatches(me);
                 Graveside(me);   // U008
+                PhoneTargets(me);   // U010.5
+                MechanicTargets(me);
                 HarborTargets(null, me);   // U009
                 foreach (var o in Police.Officers)
                     if (!o.Down && !o.Brain.Hunting && o.Body.Active) Add(TargetKind.Officer, o, o.Body.Pos, (o.Body.Pos - me).magnitude, 46f, 0, Rooms.Say("Talk to ", o.Name));
@@ -117,6 +121,38 @@ namespace Chicago
                     string words = c.Owner == "danny" ? "Get in your car" : Rooms.Say("Take the ", c.Type.id is "coupe" or "sedan" ? c.Type.id : c.Type.id == "police" ? "police car" : "car");
                     targets.Add(new Target { Kind = TargetKind.Car, What = c, At = me + (c.Pos - me).normalized * (d + 9f), InReach = true, Score = .35f + d / 26f, Prompt = words });
                 }
+            Rank(me);
+        }
+
+        /// <summary>
+        /// U010.5: what it is comes before how near it is, within reason. A story matter first, then people, then what is
+        /// particular to the place, cars and doors, ordinary things, and a seat or a light switch last: standing before a
+        /// barkeeper with stools all round, E speaks to him. Distance still counts, and so does the way Danny faces, so a man
+        /// by his own car door gets in though somebody stands a few steps off.
+        /// </summary>
+        float Weigh(in Target t, Vector2 me)
+        {
+            float tier = t.Kind switch
+            {
+                TargetKind.Mission => -.5f,
+                TargetKind.Train => 0,
+                TargetKind.Contact or TargetKind.Scene or TargetKind.Lefty or TargetKind.Officer or TargetKind.Tenant or TargetKind.Mechanic => 0,
+                TargetKind.Spot => t.What is SpotData s && Rooms.Current is { } r && r.People.ContainsKey(s.id) ? 0 : ((SpotData)t.What).id.StartsWith("lights/") ? .5f : .2f,
+                TargetKind.Crime => t.Prompt.StartsWith("Talk") ? 0 : .15f,
+                TargetKind.Stand or TargetKind.Hatch or TargetKind.Link or TargetKind.Phone => .2f,
+                TargetKind.Door or TargetKind.Car or TargetKind.Knock => .2f,
+                TargetKind.Guest => .6f,
+                TargetKind.Furniture => t.What is FurnitureData f && SitOn.Contains(KindOf(f)) ? .9f : .35f,
+                _ => .2f
+            };
+            Vector2 to = t.At - me;
+            float faced = to.sqrMagnitude < 16f ? .5f : Mathf.Max(0, Vector2.Dot(to.normalized, MapMath.FromAngle(Player.Danny.Facing)));
+            return t.Score + tier - .2f * faced;
+        }
+
+        void Rank(Vector2 me)
+        {
+            for (int i = 0; i < targets.Count; i++) { var t = targets[i]; t.Score = Weigh(t, me); targets[i] = t; }
             targets.Sort((a, b) => a.InReach != b.InReach ? (a.InReach ? -1 : 1) : a.Score.CompareTo(b.Score));
         }
 
@@ -138,37 +174,56 @@ namespace Chicago
             return false;
         }
 
-        /// <summary>The one E would use: what Q went to, as long as it stays in reach, or else the most sensible.</summary>
+        /// <summary>
+        /// The one E would use: what Q (or the wheel) went to, as long as it stays in reach, or else the most sensible. U010.5:
+        /// that one stays until another is clearly more so, so it does not go back and forth between two as he takes a step.
+        /// </summary>
         Target? Best()
         {
-            if (targets.Count == 0 || !targets[0].InReach) { wanted = null; return null; }
+            if (targets.Count == 0 || !targets[0].InReach) { wanted = usual = null; return null; }
             if (wanted != null)
             {
                 foreach (var t in targets) if (t.InReach && Equals(t.What, wanted)) return t;
                 wanted = null;
             }
+            if (usual != null && !Equals(usual, targets[0].What))
+                foreach (var t in targets) if (t.InReach && Equals(t.What, usual) && t.Score < targets[0].Score + .12f) return t;
+            usual = targets[0].What;
             return targets[0];
         }
 
-        Target? After(Target t)
+        /// <summary>How many are in reach, and which of them this is.</summary>
+        int InReach(Target t, out int at)
         {
-            int n = 0, at = 0;
+            int n = 0;
+            at = 0;
             foreach (var x in targets) { if (!x.InReach) break; if (Equals(x.What, t.What)) at = n; n++; }
-            return n < 2 ? null : targets[(at + 1) % n];
+            return n;
         }
 
-        /// <summary>Q: the next of those in reach.</summary>
-        void NextTarget()
+        Target? After(Target t, int step = 1)
+        {
+            int n = InReach(t, out int at);
+            return n < 2 ? null : targets[((at + step) % n + n) % n];
+        }
+
+        /// <summary>Q: the next of those in reach. U010.5: and the wheel, with its key held, either way.</summary>
+        void NextTarget(int step = 1)
         {
             Gather();
-            if (Best() is { } now && After(now) is { } next) { wanted = next.What; sounds.Play("cues/light_switch", -20f); }
+            if (Best() is { } now && After(now, step) is { } next) { wanted = next.What; sounds.Play("cues/light_switch", -20f); }
         }
 
         /// <summary>E. Cars are the Player's own business (false).</summary>
         bool Interact()
         {
             Gather();
-            return Best() is { } t && t.Kind != TargetKind.Car && Do(t);
+            if (Best() is not { } t) return false;
+            if (t.Kind != TargetKind.Car) return Do(t);
+            if (!Player.CanEnter((Car)t.What, out _)) return false;
+            wanted = usual = null;
+            Player.Enter((Car)t.What);   // U010.5: the one that is ringed, when two stand side by side
+            return true;
         }
 
         /// <summary>A click with empty hands, on something in reach.</summary>
@@ -196,7 +251,7 @@ namespace Chicago
 
         bool Do(Target t)
         {
-            wanted = null;
+            wanted = usual = null;
             if (t.Kind is TargetKind.Tenant or TargetKind.Contact or TargetKind.Scene or TargetKind.Lefty or TargetKind.Officer or TargetKind.Stand or TargetKind.Spot && (t.At - Player.Danny.Pos).sqrMagnitude > 16f) Player.Danny.AimPoint = t.At;
             switch (t.Kind)
             {
@@ -215,6 +270,9 @@ namespace Chicago
                 case TargetKind.Furniture: return UseFurniture((FurnitureData)t.What);
                 case TargetKind.Door: return Through(t.Door);
                 case TargetKind.Crime: return Crime((CrimeAct)t.What);
+                case TargetKind.Phone: return UsePhone(t.What);
+                case TargetKind.Guest: return Chat((Person)t.What);
+                case TargetKind.Mechanic: return UseMechanic();
             }
             return false;
         }
@@ -232,6 +290,7 @@ namespace Chicago
         // ------------------------------------------------------------------ what is shown
 
         string promptShown = "", promptOne = "", promptTwo = "", promptKeys = "";
+        int promptCount;
 
         /// <summary>The words for E (and Q), put together only when they change; the rings; the door he stands at.</summary>
         string Prompt(out Vector2? ring, out Room atDoor)
@@ -239,7 +298,6 @@ namespace Chicago
             ring = null;
             atDoor = null;
             if (!MayAct) { targets.Clear(); rings.Clear(); return ""; }
-            if (sitting) { rings.Clear(); return "Move   Get up"; }
             if (Time.frameCount - gathered >= 4 || gathered > Time.frameCount) Gather();
             return Words(out ring, out atDoor);
         }
@@ -257,18 +315,21 @@ namespace Chicago
                 bool small = t.Kind is TargetKind.Furniture or TargetKind.Knock || t.Kind == TargetKind.Spot && ((SpotData)t.What).id.StartsWith("lights/");
                 if (t.InReach || !small) rings.Add((t.At, t.InReach));
             }
-            if (best is not { } now) return "";
+            if (best is not { } now) return sitting ? "Move   Get up" : "";
             ring = now.At;
             if (now.Kind == TargetKind.Door && now.Door.Outside) atDoor = now.Door.Room;
             string one = now.Prompt, two = After(now)?.Prompt ?? "";
-            string keys = Bindings.Name(Act.Interact) + "|" + Bindings.Name(Act.Next);
-            if (one != promptOne || two != promptTwo || keys != promptKeys)
+            string keys = Bindings.Name(Act.Interact) + "|" + Bindings.Name(Act.Next) + "|" + Bindings.Name(Act.Pick);
+            int n = InReach(now, out int nth), count = n * 100 + nth + (sitting ? 10000 : 0);
+            if (count != promptCount || one != promptOne || two != promptTwo || keys != promptKeys)
             {
                 promptOne = one;
                 promptTwo = two;
                 promptKeys = keys;
+                promptCount = count;
                 string e = Bindings.Name(Act.Interact), q = Bindings.Name(Act.Next);
-                promptShown = two == "" ? e + "   " + one : $"{e}   {one}\n<size=15><color=#b9a884>{q}   or: {two}</color></size>";
+                promptShown = two == "" ? e + "   " + one : $"{e}   {one}\n<size=15><color=#b9a884>{q}   or: {two}{(n > 2 ? $"      {nth + 1} of {n}   ({Bindings.Name(Act.Pick)} + wheel)" : "")}</color></size>";
+                if (sitting) promptShown += "\n<size=15><color=#b9a884>Move   Get up</color></size>";
             }
             return promptShown;
         }

@@ -156,6 +156,12 @@ namespace Chicago
 
         public void Release() { Steer = 0; Throttle = Brake = Handbrake = false; }
 
+        /// <summary>
+        /// U010.5: stops and stands where it is, somebody at the wheel. Both pedals: the brake alone, once a car stands, is its
+        /// reverse gear, and trucks whose men were at work crept backwards down the street till they met something.
+        /// </summary>
+        public void Hold() { Release(); Throttle = Brake = true; }
+
         int lastZone, pairStep = -1;
         bool lastHeavy;
         Car pairWith;

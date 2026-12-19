@@ -25,6 +25,8 @@ namespace Chicago
         public bool LookAhead;
         /// <summary>U008.5: notches of zoom asked for since the view last took them (in +, out -).</summary>
         public int Zoom;
+        /// <summary>U010.5: notches through the things in reach (the wheel with its key held, which then does not zoom), and of the little map's own zoom.</summary>
+        public int Pick, MapZoom;
 
         /// <summary>Once per frame. U008.5: through the player's own bindings (Bindings), except the number keys.</summary>
         public void Sample()
@@ -48,8 +50,19 @@ namespace Chicago
             Switch |= Bindings.Pressed(Act.Switch);
             Next |= Bindings.Pressed(Act.Next);
             LookAhead = Bindings.Held(Act.LookAhead);
-            if (Bindings.Pressed(Act.ZoomIn)) Zoom++;
-            if (Bindings.Pressed(Act.ZoomOut)) Zoom--;
+            if (Bindings.Held(Act.Pick))
+            {
+                float y = m == null ? 0 : m.scroll.ReadValue().y;
+                if (y > .01f) Pick--;
+                else if (y < -.01f) Pick++;
+            }
+            else
+            {
+                if (Bindings.Pressed(Act.ZoomIn)) Zoom++;
+                if (Bindings.Pressed(Act.ZoomOut)) Zoom--;
+            }
+            if (Bindings.Pressed(Act.MapIn)) MapZoom++;
+            if (Bindings.Pressed(Act.MapOut)) MapZoom--;
             if (k == null) return;
             for (int i = 0; i <= 9; i++) if (Number(k, i)) Slot = i;
         }
@@ -62,6 +75,7 @@ namespace Chicago
         {
             Interact = FirePressed = Reload = Switch = Next = EnterExit = false;
             Slot = -1;
+            Pick = 0;
         }
 
         /// <summary>Nothing pressed or held reaches the game (a menu is open, or it just closed).</summary>
@@ -70,7 +84,7 @@ namespace Chicago
             Used();
             Move = Vector2.zero;
             Sprint = Handbrake = Fire = LookAhead = false;
-            Zoom = 0;
+            Zoom = MapZoom = 0;
         }
 
         public static bool Pressed(Key key) => Keyboard.current != null && Keyboard.current[key].wasPressedThisFrame;

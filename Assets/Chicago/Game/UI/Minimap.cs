@@ -20,6 +20,20 @@ namespace Chicago
         readonly List<Place> places = new();
         readonly List<Street> streets = new();
         float zoom = ZoomFoot;
+
+        /// <summary>U010.5: the player's own zoom of it: from half as wide to two and a half times, each notch a fifth.</summary>
+        public const float Closest = .5f, Widest = 2.5f;
+        public float Wide { get; private set; } = 1f;
+        readonly Text scale;
+        float scaleLeft;
+
+        public float Zoom(float from, int notches)
+        {
+            float to = Mathf.Clamp(from * Mathf.Pow(1.2f, -notches), Closest, Widest);
+            if (Mathf.Abs(to - 1f) < .08f) to = 1f;
+            if (notches != 0) { scaleLeft = 1.4f; scale.text = to >= Widest ? "widest" : to <= Closest ? "closest" : to == 1f ? "as usual" : to > 1f ? $"{to:0.0} x wider" : $"{1f / to:0.0} x closer"; }
+            return Wide = to;
+        }
         Vector2 centre;
 
         public Minimap(Transform parent, City city)
@@ -60,6 +74,9 @@ namespace Chicago
             var n = UiKit.Label(north.transform, "N", 11, UiKit.Hex("d9a050"));
             n.alignment = TextAnchor.MiddleCenter;
             n.rectTransform.Fill();
+            scale = UiKit.Label(box.transform, "", 13, UiKit.Cream, UiKit.SerifBold, TextAnchor.MiddleCenter).At(new Vector2(.5f, 0), new Vector2(0, -12), new Vector2(150, 20));
+            UiKit.Outline(scale);
+            scale.enabled = false;
         }
 
         Vector2 ToMap(Vector2 p) => Vector2.one * Size * .5f + (p - centre) / zoom;
@@ -73,7 +90,11 @@ namespace Chicago
         public void Update(Vector2 at, float heading, float speed, Guide.Target target, float dt)
         {
             centre = at;
-            zoom = Mathf.Lerp(zoom, Mathf.Lerp(ZoomFoot, ZoomFast, Mathf.Clamp01(speed)), 1f - Mathf.Exp(-dt * 2f));
+            zoom = Mathf.Lerp(zoom, Mathf.Lerp(ZoomFoot, ZoomFast, Mathf.Clamp01(speed)) * Wide, 1f - Mathf.Exp(-dt * (scaleLeft > 0 ? 9f : 2f)));
+            scaleLeft -= dt;
+            if (scale.enabled != scaleLeft > 0) scale.enabled = scaleLeft > 0;
+            // wider, the badges shrink a little and only the avenues keep their names, so it still reads
+            badge = Mathf.Lerp(1f, .68f, Mathf.InverseLerp(1.15f, Widest, Wide));
             Rect b = data.bounds;
             Vector2 span = Vector2.one * Size * zoom, corner = centre - span * .5f;
             map.uvRect = new Rect((corner.x - b.xMin) / b.width, 1f - (corner.y + span.y - b.yMin) / b.height, span.x / b.width, span.y / b.height);
@@ -84,12 +105,16 @@ namespace Chicago
             foreach (var p in places)
             {
                 if (p.Image.enabled != p.On) p.Image.enabled = p.On;
-                if (p.On) Put(p.Image.rectTransform, Keep(p.At, Icon));
+                if (!p.On) continue;
+                p.Image.rectTransform.sizeDelta = Vector2.one * Icon * badge;
+                Put(p.Image.rectTransform, Keep(p.At, Icon * badge));
             }
             Always(goal, tracked);
             Always(chosen, target == null ? null : new Vector2(target.X, target.Y));
             foreach (var s in streets) Name(s, corner, span);
         }
+
+        float badge = 1f;
 
         static bool Within(Vector2 at, float margin) => at.x > Border - margin && at.y > Border - margin && at.x < Size - Border + margin && at.y < Size - Border + margin;
         /// <summary>The whole badge inside the rim, never half under it.</summary>
@@ -111,7 +136,7 @@ namespace Chicago
         /// <summary>Two doors side by side: their badges lie beside one another, not on top.</summary>
         void Spread()
         {
-            const float apart = Icon - 1f;
+            float apart = Icon * badge - 1f;
             for (int turn = 0; turn < 6; turn++)
                 for (int i = 0; i < places.Count; i++)
                 {
@@ -134,7 +159,7 @@ namespace Chicago
         void Name(Street s, Vector2 corner, Vector2 span)
         {
             Rect r = s.Data.rect;
-            bool seen = r.Overlaps(new Rect(corner, span));
+            bool seen = r.Overlaps(new Rect(corner, span)) && (Wide < 1.4f || s.Data.avenue);
             if (!seen) { if (s.Label.enabled) s.Label.enabled = false; return; }
             Vector2 at;
             if (s.Flat)

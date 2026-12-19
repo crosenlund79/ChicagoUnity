@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Chicago.Simulation;
 using Newtonsoft.Json;
@@ -329,6 +330,8 @@ namespace Chicago
             a.crowd_lanes = Of(d => d.crowd_lanes); a.crowd_chunks = Of(d => d.crowd_chunks); a.crowd_doors = Of(d => d.crowd_doors);
             a.fences = Of(d => d.fences); a.landmarks = Of(d => d.landmarks); a.smoke = Of(d => d.smoke); a.locked_doors = Of(d => d.locked_doors); a.rooms = Of(d => d.rooms);
             foreach (var d in districts) if (d.el_line is { Length: 2 }) a.el_line = d.el_line;
+            a.props = a.props.Concat(Phones.Street(a)).ToArray();   // U010.5: last, so nothing else is counted differently
+            Phones.Indoors(a);
             AddThroughTraffic(a);
             a.crowd_turns = Crossings(a, LaneOf(districts));
         }

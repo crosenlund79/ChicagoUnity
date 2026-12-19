@@ -698,7 +698,7 @@ namespace Chicago
                 Plan(roads, Leaving ? car.Pos + MapMath.FromAngle(car.Heading) * 2500f : Goal);
             }
             if (Leaving && life > 40f && !Map.Grow(police.View(), 150f).Contains(car.Pos)) { Gone = true; return; }
-            if (route == null) { car.Release(); car.Brake = true; return; }
+            if (route == null) { car.Hold(); return; }
             streets.Obstacles(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead);
             if (Pursuing) ahead.RemoveAll(x => x.Owner == player.Car);
             route.Decide(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead, car, false, out car.Steer, out car.Throttle, out car.Brake);

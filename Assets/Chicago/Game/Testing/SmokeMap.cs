@@ -107,7 +107,7 @@ namespace Chicago
             string seen = "";
             while (guide.Chosen != null && hops++ < 120)
             {
-                Vector2 d = guide.Next - car.Pos;
+                Vector2 d = guide.Way[0] - car.Pos;   // U010.5: the arrow points at the place itself; the way is what is on the map
                 car.Place(car.Pos + Vector2.ClampMagnitude(d, 400f), MapMath.Angle(d));
                 yield return new WaitForFixedUpdate();
                 yield return new WaitForFixedUpdate();

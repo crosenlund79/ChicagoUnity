@@ -134,11 +134,13 @@ namespace Chicago
             MakeCrime();
             MakeCemetery();
             MakeHarbor(actors);   // U009
+            MakeGarage();   // U010.5
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
             View.Bias = Mathf.Clamp(Options.Zoom, CityCamera.BiasMin, CityCamera.BiasMax);
             Visuals.CarSize = Options.CarSize;
+            hud.ZoomMap(Options.MapZoom, 0);
             Physics2D.SyncTransforms();
             StartCoroutine(Art.Warm(data));
             ToTitle();
@@ -256,6 +258,7 @@ namespace Chicago
             Life.Reset(minute, Weather.Rain);
             BeginWorks();
             BeginHarbor();
+            BeginGarage();
             BeginCrime();
             BeginCemetery();
             BeginJoyride();
@@ -325,6 +328,7 @@ namespace Chicago
             Life.Lose(s.Fallen);
             foreach (var w in s.Wrecks ?? new List<SaveGame.WreckState>())
                 if (w.Type != null && vehicles.TryGetValue(w.Type, out var type)) Restored(Life.Restore(type, w.Paint, new Vector2(w.X, w.Y), w.Heading, w.Damage), w);
+            RestoreGarage();   // U010.5: before the jobs look for their cars
             Orphans();
             if (s.Driving >= 0 && s.Driving < Parked.Count) Player.Enter(Parked[s.Driving]);
             Rooms.Follow(Player.Pos, Player.OnFoot, true);
@@ -420,6 +424,7 @@ namespace Chicago
         {
             if (spot.id.StartsWith("lights/")) { Rooms.Switch(room); sounds.Play("cues/light_switch", -6f); return; }
             if (UseGaming(spot)) return;
+            if (spot.id == "occ/riverside/34/0") { Talk.With("stan", room); return; }   // U010.5: he has more to say than most shopkeepers
             switch (spot.id)
             {
                 case Refit.RopedStairs: hud.Notice("A rope across the bottom step. Whoever lives up there isn't expecting you."); return;
@@ -468,6 +473,7 @@ namespace Chicago
             NewNightGaming();
             NewNightWorks();
             NewNightHarbor();
+            NewNightGarage();
         }
 
         void PassTime(float dt)
@@ -510,6 +516,7 @@ namespace Chicago
                 bool busy = Talk.Going || hud.Covered || LawBusy || GamingBusy;
                 if (Talk.Going) Talk.Tick(Controls);
                 else if (Controls.Next && !busy) NextTarget();
+                else if (Controls.Pick != 0 && !busy && Player.OnFoot) NextTarget(Controls.Pick > 0 ? 1 : -1);   // U010.5
                 Player.Tick(Controls, aim, busy || Talk.Going, dt);
             }
             else Controls.Used();
@@ -537,6 +544,7 @@ namespace Chicago
             TickCemetery(dt, playing);
             TickHarbor(dt, playing);
             TickJoyride(dt, playing);
+            if (playing) { TickGarage(dt); TickPhones(); }
             Meter.City.End();
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
@@ -705,6 +713,8 @@ namespace Chicago
                     bool playing = Mode == Modes.Playing;   // (the smoke run plays by its own GameInput, which is this one)
                     if (playing && Controls.Zoom != 0) { View.ZoomBy(Controls.Zoom); Options.Zoom = View.Bias; zoomSaveIn = 1.5f; }
                     Controls.Zoom = 0;
+                    if (playing && Controls.MapZoom != 0) { Options.MapZoom = hud.ZoomMap(Options.MapZoom, Controls.MapZoom); zoomSaveIn = 1.5f; }   // U010.5
+                    Controls.MapZoom = 0;
                     if (zoomSaveIn > 0 && (zoomSaveIn -= Time.unscaledDeltaTime) <= 0) Options.Save();
                     View.Ahead = playing && Controls.LookAhead ? (Controls.Mouse - new Vector2(Screen.width, Screen.height) * .5f) / (Screen.height * .5f) : Vector2.zero;
                     View.AheadScale = Rooms.Current != null ? .45f : 1f;

@@ -416,13 +416,13 @@ namespace Chicago
                 if ((car.Pos - Player.Pos).magnitude > 2000 || !playing && Mode == Modes.Title) { f.Trip.End = NowAbs + 20; Remove(f); continue; }
                 if (f.Phase == "load")
                 {
-                    car.Release(); car.Brake = true;
+                    car.Hold();
                     if ((f.T += dt) > 22) { f.Phase = "out"; f.Route = null; f.Plan = 0; }
                     continue;
                 }
                 if (f.Route == null)
                 {
-                    car.Release(); car.Brake = true;
+                    car.Hold();
                     if ((f.Plan -= dt) > 0) continue;
                     f.Plan = 3;
                     var roads = Crews.Roads;
@@ -441,7 +441,7 @@ namespace Chicago
                 if (f.Phase == "in")
                 {
                     if (last && left < 150 && car.Speed > 60) { car.Throttle = false; car.Brake = true; }
-                    if (last && left < 70 || f.Stuck > 6 && left < 260) { f.Phase = "load"; f.T = 0; car.Release(); car.Brake = true; }
+                    if (last && left < 70 || f.Stuck > 6 && left < 260) { f.Phase = "load"; f.T = 0; car.Hold(); }
                     else if (f.Stuck > 30 && !View.View.Contains(car.Pos)) Remove(f);
                 }
                 else if (last && left < 120 || f.Stuck > 40 && !View.View.Contains(car.Pos)) Remove(f);

@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace Chicago
 {
     /// <summary>U008.5: the player's actions, each of which can be put on keys or mouse buttons of the player's choice.</summary>
-    public enum Act { Up, Down, Left, Right, Sprint, Handbrake, Fire, Interact, EnterExit, Next, Reload, Switch, Map, Journal, Status, Help, Pause, ZoomIn, ZoomOut, LookAhead }
+    public enum Act { Up, Down, Left, Right, Sprint, Handbrake, Fire, Interact, EnterExit, Next, Reload, Switch, Map, Journal, Status, Help, Pause, ZoomIn, ZoomOut, LookAhead, Pick, MapIn, MapOut }
 
     /// <summary>
     /// U008.5: what each action is on: two keys or buttons each, the player's own, kept with the options (not in the saves,
@@ -49,6 +49,10 @@ namespace Chicago
             new() { Act = Act.ZoomIn, Name = "Zoom in", Defaults = new[] { "Wheel Up", "Equals" } },
             new() { Act = Act.ZoomOut, Name = "Zoom out", Defaults = new[] { "Wheel Down", "Minus" } },
             new() { Act = Act.LookAhead, Name = "Look ahead (hold)", Defaults = new[] { "Mouse Middle", "" } },
+            // U010.5
+            new() { Act = Act.Pick, Name = "Choose with the wheel (hold)", Where = Where.OnFoot, Defaults = new[] { "LeftCtrl", "" } },
+            new() { Act = Act.MapIn, Name = "Little map: closer", Defaults = new[] { "PageUp", "RightBracket" } },
+            new() { Act = Act.MapOut, Name = "Little map: wider", Defaults = new[] { "PageDown", "LeftBracket" } },
         };
 
         /// <summary>Actions that are one press anyway: E talks to somebody or gets Danny into the car beside him.</summary>

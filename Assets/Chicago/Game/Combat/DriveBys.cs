@@ -450,7 +450,7 @@ namespace Chicago
                 if (c.State == States.Escaping && c.Route != null && c.Route.Next >= c.End) c.State = States.Gone;
                 else Plan(c);
             }
-            if (c.Route == null) { car.Release(); car.Brake = true; return; }
+            if (c.Route == null) { car.Hold(); return; }
             life.Obstacles(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead);
             if (c.State == States.Escaping) ahead.RemoveAll(o => o.Owner is Person);   // they do not stop for people now
             c.Route.Decide(car.Pos, car.Heading, car.Model.ForwardSpeed, ahead, car, false, out car.Steer, out car.Throttle, out car.Brake);

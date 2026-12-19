@@ -1636,6 +1636,8 @@ import u009_pieces  # noqa: E402
 u009_pieces.register(piece, crate_at)
 import u010_pieces  # noqa: E402
 u010_pieces.register(piece)
+import u0105_pieces  # noqa: E402
+u0105_pieces.register(piece)
 
 
 def low_priority():

@@ -52,6 +52,15 @@ namespace Chicago
         public int Guests => guests.Count(g => g.Stage <= 2);
         public int Dancing => guests.Count(g => g.Stage == 2 && g.Seat.Floor);
 
+        /// <summary>U010.5: the guest nearest a place who has sat down and is not at something, for a word across the table.</summary>
+        public Person Beside(Vector2 p, float reach)
+        {
+            Person best = null;
+            foreach (var g in guests)
+                if (g.Stage == 2 && !g.Seat.Floor && !g.Body.Down && (g.Body.Pos - p).magnitude is var d && d < reach && d > 4f) { reach = d; best = g.Body; }
+            return best;
+        }
+
         public static bool Has(string roomId) => Profiles.ContainsKey(roomId);
 
         class Seat { public Vector2 Pos; public float Facing; public bool Taken; public bool Floor; }

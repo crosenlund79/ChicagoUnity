@@ -236,6 +236,9 @@ namespace Chicago
             sounds.Play("places/door", -14f, .8f);
         }
 
+        /// <summary>U010.5: he is somewhere else altogether.</summary>
+        public void StepOff(Person danny) { if (Riding == null) return; Riding = null; danny.Active = true; }
+
         /// <summary>Off at the platform the train stands at, by the door he got on at.</summary>
         public Vector2? Alight(Person danny, Room platform)
         {

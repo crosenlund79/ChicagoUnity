@@ -75,6 +75,7 @@ namespace Chicago
             foreach (var r in city.Data.rooms) if (r.plan != null && !string.IsNullOrEmpty(r.template)) Add(r.plan, r);
             // U007: and under the streets
             Below.Load();
+            Phones.Underground();   // U010.5
             foreach (var n in Below.Networks) foreach (var d in n.rooms) Add(d, null);
             foreach (var p in Places)
                 foreach (var l in p.Plan.links)

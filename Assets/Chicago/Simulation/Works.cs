@@ -17,6 +17,8 @@ namespace Chicago.Simulation
     {
         public const string Reported = "reported", Queued = "queued", Dispatched = "dispatched", Responding = "responding", Resolved = "resolved";
         public const string Tow = "tow", Fire = "fire", Repair = "repair";
+        /// <summary>U010.5: Doyle's man with his tools, and Doyle's own tow truck: they come for Danny's car when he telephones.</summary>
+        public const string Mechanic = "mechanic", Recover = "recover";
         /// <summary>Crews idle at the depot, on the way out, at work, on the way back.</summary>
         public const string Idle = "idle", Out = "out", Working = "working", Back = "back";
         /// <summary>How fast a crew covers the streets out of sight (map px a game minute), and how long each kind of work takes.</summary>
@@ -49,6 +51,8 @@ namespace Chicago.Simulation
             /// <summary>The U002.5 incident it came from (0: none). The incident stays when the street is cleared.</summary>
             public int Incident;
             public string Note = "";
+            /// <summary>U010.5: how long this one takes, if it says so itself.</summary>
+            public float Minutes;
             public Vector2 At() => new(X, Y);
             public bool IsOpen() => Stage != Resolved;
             public string Words() => Kind switch
@@ -60,6 +64,8 @@ namespace Chicago.Simulation
                 "burning" => $"a {Name(Vehicle)} on fire",
                 "hydrant" => "a broken hydrant",
                 "lamp" => "a street lamp out",
+                "service" => "your car, waiting for Doyle's man",
+                "recover" => "your car, waiting for Doyle's tow truck",
                 _ => "something in the road"
             };
             static string Name(string v) => string.IsNullOrEmpty(v) ? "car" : v.Replace('_', ' ');
@@ -92,7 +98,7 @@ namespace Chicago.Simulation
 
         public static double Now(int night, float minute) => (night - 1) * 1440.0 + minute;
 
-        public static float WorkTime(Job j) => j.Kind switch
+        public static float WorkTime(Job j) => j.Minutes > 0 ? j.Minutes : j.Kind switch
         {
             "burning" => 30f,
             "hydrant" => 34f,
@@ -107,9 +113,9 @@ namespace Chicago.Simulation
         /// <summary>The crews and where they keep their trucks, once (a save from before U008 has none).</summary>
         public void Staff(IEnumerable<(string service, string name, string depot, Vector2 home)> crews)
         {
-            if (Crews.Count > 0) return;
+            // U010.5: by name, so a save from before a crew was taken on gets it after the ones it knows
             foreach (var (service, name, depot, home) in crews)
-                Crews.Add(new Crew { Service = service, Name = name, Depot = depot, X = home.x, Y = home.y, HomeX = home.x, HomeY = home.y });
+                if (!Crews.Exists(c => c.Name == name)) Crews.Add(new Crew { Service = service, Name = name, Depot = depot, X = home.x, Y = home.y, HomeX = home.x, HomeY = home.y });
         }
 
         /// <summary>Something wrong in the street. Somebody calls it in after <paramref name="delay"/> minutes.</summary>
@@ -233,7 +239,7 @@ namespace Chicago.Simulation
         {
             var closed = new List<Job>();
             foreach (var j in Jobs.ToList())
-                if (now - j.Found > 360) { closed.Add(j); Close(j, now, "cleared by the day shift"); }
+                if (now - j.Found > 360 && j.Service is not (Mechanic or Recover)) { closed.Add(j); Close(j, now, "cleared by the day shift"); }
             foreach (var c in Crews) if (c.Job < 0 && c.Stage == Back && now >= c.Due && !c.Here) { c.Stage = Idle; c.Put(c.Home()); }
             Tonight = 0;
             return closed;

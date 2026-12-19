@@ -217,6 +217,8 @@ namespace Chicago.Simulation
         public Intel Intel = new();
         /// <summary>U008: what has gone wrong in the street and the city's crews sent to it (tow trucks, engines, the repair gangs).</summary>
         public Works Works = new();
+        /// <summary>U010.5: Danny's car and Doyle's Garage.</summary>
+        public Garage Garage = new();
         /// <summary>U008: the underworld's view of Danny, the cars the chop shops want, the homes he broke into and what he carries from them, the Bohemia.</summary>
         public Reputation Name = new();
         public ChopShop Chop = new();

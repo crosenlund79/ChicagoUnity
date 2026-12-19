@@ -98,13 +98,15 @@ namespace Chicago
             yield return (Works.Fire, "Engine 12's second rig", "Engine Company 12", At(-2650, 1500));
             yield return (Works.Repair, "the Bureau of Streets' first gang", "Bureau of Streets yard", At(3300, 1230));
             yield return (Works.Repair, "the Bureau of Streets' second gang", "Bureau of Streets yard", At(3300, 1230));
+            yield return (Works.Mechanic, "Doyle's service truck", "Doyle's Garage", At(1308, 1490));   // U010.5
+            yield return (Works.Recover, "Doyle's tow truck", "Doyle's Garage", At(1308, 1490));
         }
 
         // ------------------------------------------------------------------ what goes wrong
 
         Works.Job JobOf(Car c)
         {
-            foreach (var (id, car) in streetWorks.Cars) if (car == c && CityWorks.Get(id) is { } j && j.Service == Works.Tow) return j;
+            foreach (var (id, car) in streetWorks.Cars) if (car == c && CityWorks.Get(id) is { } j && j.Service is Works.Tow or Works.Recover or Works.Mechanic) return j;
             return null;
         }
 
@@ -220,6 +222,7 @@ namespace Chicago
         {
             if (c == null || c == Player.Car) return;
             lastHad.Remove(c);
+            if (c.Owner == "danny") { ToShop(c); return; }   // U010.5: whoever hauled it, it goes to Doyle's
             int parked = Parked.IndexOf(c);
             if (parked >= 0 && parked < data.cars.Length)
             {
@@ -244,6 +247,12 @@ namespace Chicago
             streetWorks.Cars.Remove(j.Id);
             if (Gone(c)) return;
             if (j.Service == Works.Fire) { c.Damage.Doused = 1f; return; }
+            if (j.Service == Works.Mechanic)   // U010.5: out of his sight; one past mending waits for the tow
+            {
+                if (c.Damage.EngineDead) Doyle.Stage = ""; else Served(c);
+                return;
+            }
+            if (j.Service == Works.Recover) Doyle.Stage = "towing";
             if (Map.Grow(Life.View, 160f).Contains(c.Pos)) towLater.Add(c);
             else TowedAway(c);
             if (standing.TryGetValue(j.Id, out var men)) foreach (var m in men) m.Act("", 0);
@@ -510,6 +519,7 @@ namespace Chicago
             {
                 if (j.Vehicle == null || streetWorks.Cars.ContainsKey(j.Id)) continue;
                 var c = Parked.FirstOrDefault(p => p.Active && p.Type.id == j.Vehicle && (p.Pos - j.At()).sqrMagnitude < 40f * 40f);
+                if (j.Owner == "danny" && MyCar is { Active: true } mine) c = mine;
                 if (c != null) streetWorks.Cars[j.Id] = c;
                 else CityWorks.Close(j, NowAbs, "moved on");
             }
@@ -529,7 +539,7 @@ namespace Chicago
             // what is still open waits in the street as it was left, its fire long out
             foreach (var j in CityWorks.Jobs.ToList())
             {
-                if (j.Vehicle == null || j.Service != Works.Tow || streetWorks.Cars.ContainsKey(j.Id)) continue;
+                if (j.Vehicle == null || j.Service != Works.Tow || j.Owner == "danny" || streetWorks.Cars.ContainsKey(j.Id)) continue;
                 if (!vehicles.TryGetValue(j.Vehicle, out var type)) { CityWorks.Close(j, to, "moved on"); continue; }
                 var c = Life.Restore(type, j.Paint, j.At(), j.Heading, j.Damage ?? new[] { .9f, 0, 0, 0 });
                 c.Damage.Doused = 1f;

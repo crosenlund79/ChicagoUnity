@@ -20,9 +20,9 @@ namespace Chicago
             string inOut = Bindings.Get(Act.EnterExit, 0) == Bindings.Get(Act.Interact, 0) ? "" : $"      {K(Act.EnterExit)}   get in a car";
             return $"ON FOOT\n{walk}   walk      {K(Act.Sprint)}   run\nMouse   aim      {K(Act.LookAhead)} (hold)   look ahead\n1   draw the .45, or put it away      0   put it away\n" +
                 $"2   Eddie's Thompson (on loan)      {K(Act.Switch)}   the other gun\n{K(Act.Fire)}   shoot (hold: the Thompson)      {K(Act.Reload)}   reload\n" +
-                $"{K(Act.Interact)}   talk / go in, out / use / get in a car      {K(Act.Next)}   the next thing in reach{inOut}\n{K(Act.Fire)} (gun away)   on a ringed person or thing: use it\n1 - 4   answer (in a talk)\n\n" +
+                $"{K(Act.Interact)}   talk / go in, out / use / get in a car      {K(Act.Next)}   the next thing in reach (or {K(Act.Pick)} + wheel){inOut}\n{K(Act.Fire)} (gun away)   on a ringed person or thing: use it\n1 - 4   answer (in a talk)\n\n" +
                 $"DRIVING\n{K(Act.Up)}   accelerate\n{K(Act.Down)}   brake / reverse\n{K(Act.Left)}  {K(Act.Right)}   steer\n{K(Act.Handbrake)}   handbrake\n{K(Act.EnterExit)}   get out\n1   the .45 out of the window      Mouse   aim      {K(Act.Fire)}   shoot\n\n" +
-                $"{K(Act.ZoomIn)} / {K(Act.ZoomOut)}   zoom\n{K(Act.Map)}   the city map (click a place to be shown the way)\n{K(Act.Journal)}   the journal      {K(Act.Status)}   Danny's condition\n{K(Act.Help)}   this card      Esc   the menu (Options: Controls to change the keys)";
+                $"{K(Act.ZoomIn)} / {K(Act.ZoomOut)}   zoom      {K(Act.MapIn)} / {K(Act.MapOut)}   the little map's zoom\n{K(Act.Map)}   the city map (click a place to be shown the way)\n{K(Act.Journal)}   the journal      {K(Act.Status)}   Danny's condition\n{K(Act.Help)}   this card      Esc   the menu (Options: Controls to change the keys)";
         }
 
         public readonly Canvas Canvas;
@@ -41,7 +41,8 @@ namespace Chicago
         readonly RectTransform wayPanel, wayArrow, wayHand;
         readonly Image wayHandImage;
         readonly Text wayName, wayFar;
-        float wayShown;
+        float wayShown, wayAngle;
+        bool wayKnown;
         public event Action<int> Answered;
         public bool Talking => talkPanel.gameObject.activeSelf;
         public bool Covered => cardLeft > .6f;
@@ -208,29 +209,41 @@ namespace Chicago
             Set(storey, b.ToString());
         }
 
+        /// <summary>U010.5: the arrow's direction as drawn (degrees), for the smoke run.</summary>
+        internal float WayAngle => wayAngle;
+        internal float ZoomMap(float from, int notches) => minimap.Zoom(from, notches);
+
         /// <summary>Which way, and how far. Indoors both hands point to the door (<paramref name="door"/>).</summary>
         void Way(Guide guide, Vector2? door, int level, Player player, CityCamera camera, float dt)
         {
             var t = guide.Now;
             bool on = t != null && guide.Way.Count > 0;
             Show(wayPanel, on);
-            Vector2 at = player.DrawnPos, d = on ? (door ?? guide.Next) - at : Vector2.zero;
+            // U010.5: straight toward it, and down there to the stairs or the ladder; it turns smoothly and at once, and near the
+            // thing itself, where a step would swing it half round, it stays as it is
+            Vector2 at = player.DrawnPos, d = on ? (door ?? guide.Goal) - at : Vector2.zero;
             // near the place itself, in a talk or a fight the faint hand stays out of the way
             bool needed = on && !Talking && !player.GunOut && !player.Danny.Down && d.sqrMagnitude > 110f * 110f;
             wayShown = Mathf.MoveTowards(wayShown, needed ? 1f : 0f, dt * 4f);
             Show(wayHand, wayShown > .01f);
-            if (!on) return;
-            var turn = Quaternion.Euler(0, 0, Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg - 90f);
+            if (!on) { wayKnown = false; return; }
+            float angle = Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg - 90f;
+            if (!wayKnown) wayAngle = angle;
+            else if (d.sqrMagnitude > 24f * 24f) wayAngle = Mathf.LerpAngle(wayAngle, angle, 1f - Mathf.Exp(-14f * dt));
+            wayKnown = true;
+            var turn = Quaternion.Euler(0, 0, wayAngle);
             wayArrow.localRotation = turn;
-            int yards = Mathf.RoundToInt(guide.Distance / 120f);
-            if (Changed(4, HashCode.Combine(t, yards, door != null, level != 0)))
+            float straight = d.magnitude;
+            string way = Guide.Compass(d);
+            if (Changed(4, HashCode.Combine(t, Mathf.RoundToInt(straight / 60f), way, door != null, level)))
             {
                 Set(wayName, t.Name == "" ? "Your case" : t.Name);
-                Set(wayFar, door != null ? level != 0 ? "out by the stairs" : "out by the door" : Guide.Words(guide.Distance));
+                Set(wayFar, door != null ? level > 0 ? "first, down the stairs" : level < 0 ? "first, up to the street" : "first, out by the door"
+                    : straight < 180f ? "right here" : $"{Guide.Words(straight)} {way}");
             }
             if (wayShown <= .01f) return;
             Vector2 from = camera.Camera.WorldToScreenPoint(Map.ToUnity(at, 0));
-            wayHand.anchoredPosition = from / Canvas.scaleFactor + new Vector2(d.x, -d.y).normalized * (player.OnFoot ? 74f : 118f);
+            wayHand.anchoredPosition = from / Canvas.scaleFactor + (Vector2)(turn * Vector3.up) * (player.OnFoot ? 74f : 118f);
             wayHand.localRotation = turn;
             wayHandImage.color = new Color(1, 1, 1, .72f * wayShown);
         }

@@ -10,6 +10,8 @@ namespace Chicago
         /// <summary>U008.5: the player's zoom (1: the game's own framing) and how large the cars are drawn (% of the lab's baseline; 150 is the game's).</summary>
         public float Zoom = 1f;
         public int CarSize = 150;
+        /// <summary>U010.5: how much wider (over 1) or closer the little map shows the streets, whatever the view's own zoom.</summary>
+        public float MapZoom = 1f;
 
         public static Options Load()
         {
