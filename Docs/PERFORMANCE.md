@@ -1,3 +1,10 @@
+# U010.5: not measured in a window
+
+The laptop's screen was locked again, so there is no valid frame rate to compare with U009 or U010. Without a display
+(`-batchmode`, **not comparable** with the tables below) the `u009` part gives medians of 1.2 to 1.5 ms and 533 MB reserved, the same
+memory as U010. The Developer Tools window is only built when it is first opened in a game started with `-dev`. To do, screen
+unlocked: `-smoke <folder>` and `-smoke <folder> u009`.
+
 # U010: not yet compared with U009
 
 The laptop's screen was locked while U010 was checked, which throttles a game in a window, so no valid frame rates came out of

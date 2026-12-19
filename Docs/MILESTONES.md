@@ -5,14 +5,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### U010.5 - Streets, Stories & Developer Tools
-- Status: In progress (2026-12-19), branch `claude/chicago-unity-u0105-streets-and-tools` from the delivered U010 (`bc3f6ef`),
-  never to be merged without approval.
-- Scope (the owner's brief of 2026-12-19): what E chooses; actions while seated; Doyle's mechanic, towing and repair; the fire
-  engine's way home; damage fragments without changing the cars' size; vehicle sounds; a steady destination arrow; a zoom for the
-  little map; hidden speakeasies; live jazz; telephone booths; the Developer Tools window (F10 with `-dev`).
-- Out of scope: paid audio generation, changes to other repositories, Unity or package upgrades, merging to `main`.
-- Build required: yes (Win64), GitHub pre-release `u0105`, `Chicago1932-U0105-Windows.zip`.
+None. The next one waits for the owner.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>
@@ -25,6 +18,20 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 -->
 
 ## History
+
+### U010.5 - Streets, Stories & Developer Tools
+- Status: Delivered (2026-12-19) as GitHub pre-release `u0105`, branch `claude/chicago-unity-u0105-streets-and-tools` from the
+  delivered U010 (`bc3f6ef`), not merged; build `cb0248d`. Build passed. All smoke parts passed on that build, 541 checks: `u0105`
+  43, `u0105night` 42, `u0105streets` 9, `u0105doyle` 8, `u0105engine1` to `3` 6, `u010` 32, `u009` 94, `u008` 60, `u007` 49, `u006` 65,
+  `u005` 42, `u0085` 23, the default run 39, `underworld` 21, `driveby` 8. `u008` ran 17 times, for the tow truck and the fire engine
+  that could meet nose to nose. All without a display, the screen being locked. Frame rate in a window not measured, and the
+  new sounds and tunes not listened to in play. EditMode tests not run: there are none.
+- **No human playtest of this build has taken place** (`Docs/PLAYTEST_U0105.md`).
+- Scope (the owner's brief of 2026-12-19): what E chooses; actions while seated; Doyle's mechanic, towing and repair; the fire
+  engine's way home; damage fragments without changing the cars' size; vehicle sounds; a steady destination arrow; a zoom for the
+  little map; hidden speakeasies; live jazz; telephone booths; the Developer Tools window (F10 with `-dev`).
+- Out of scope: paid audio generation, changes to other repositories, Unity or package upgrades, merging to `main`.
+- Build required: yes (Win64), GitHub pre-release `u0105`, `Chicago1932-U0105-Windows.zip`.
 
 ### U010 - The Reckoning
 - Status: Delivered (2026-12-19) as GitHub pre-release `u010`, branch `claude/chicago-unity-u010-the-reckoning` from the

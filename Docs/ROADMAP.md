@@ -459,7 +459,7 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. Whatever the first full playtest by people turns up (`Docs/PLAYTEST_U010.md`).
+1. Whatever people find when they play U010.5 (`Docs/PLAYTEST_U0105.md`, with `Docs/PLAYTEST_U010.md` for the longer evenings).
 2. The city's new name, when it is decided (`Simulation/CityIdentity.cs`); new gesture frames from the baker (U008.5 brought
    it into this project); faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios,
    the jukebox); more recorded lines for the street scenes and the people under it.
