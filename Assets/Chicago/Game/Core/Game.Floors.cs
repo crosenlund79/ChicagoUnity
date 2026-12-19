@@ -110,6 +110,7 @@ namespace Chicago
         {
             if (l.to == null) { sounds.Play("zone/industrial_clank", -16f); hud.Notice(l.text); return; }
             if (l.to == "street") { ClimbOut(l); return; }
+            if (l.kind == "speakeasy" && !MayPass(l)) return;   // U010.5
             Through(l);
         }
 

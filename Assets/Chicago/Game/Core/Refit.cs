@@ -29,6 +29,7 @@ namespace Chicago
                         case "back_room": BackRoom(r); break;
                         case "copper_owl": Owl(r); break;
                     }
+                foreach (var r in d.interiors) if (r.id == "paradise") Ballroom(r);   // U010.5
                 foreach (var r in d.interiors) Roped(r);
                 if (d.rooms != null) foreach (var r in d.rooms) if (r.plan != null) Roped(r.plan);
             }
@@ -54,6 +55,8 @@ namespace Chicago
                 walls.Add(new PartitionData { a = At(ax, ay), b = At(bx, by), door_at = door + from, shut_at = shut + from, door_width = width });
             }
             public void Person(string id, float x, float y, float facing) { var p = r.people.First(o => o.id == id); p.pos = At(x, y); p.facing = facing; }
+            /// <summary>U010.5: one of the band.</summary>
+            public void Player(string id, string look, float x, float y, float facing) => r.people = r.people.Append(new OccupantData { id = id, name = "", look = "characters/" + look, pos = At(x, y), facing = facing }).ToArray();
             public void Spot(string id, float x, float y, float radius) { var s = r.spots.First(o => o.id == id); s.pos = At(x, y); s.radius = radius; }
             public void Done()
             {
@@ -101,7 +104,7 @@ namespace Chicago
             p.Put("bar_counter", 98, 52, box: new Vector2(180, 24));
             for (int i = 0; i < 6; i++) p.Put("stool", 29 + 30 * i, 74);
             p.Put("bandstand", 242, 112);
-            p.Put("piano", 246, 83, West, new Vector2(50, 34), z: 1);
+            p.Put("piano", 246, 84, North, new Vector2(50, 34), z: 1);   // U010.5: its keys toward the room, for the man who plays it
             p.Put("microphone", 215, 140, z: 1);
             p.Put("table_club", 36, 152, radius: 17f);
             p.Put("table_club", 36, 226, .6f, radius: 17f);
@@ -119,10 +122,26 @@ namespace Chicago
             p.Person("patron_b", 57, 156, West);
             p.Person("rourke", 242, 238, 3.5416f);
             p.Person("bird", 233, 165, West);
+            p.Player("band/owl_piano", "patron_man", 246, 119, North);
+            p.Player("band/owl_bass", "worker", 264, 150, West);
+            p.Player("band/owl_trumpet", "clerk", 224, 108, West);
             p.Spot("augie", 89, 84, 34);
             p.Spot("rourke", 190, 214, 26);
             p.Spot("bird", 192, 168, 22);
             p.Done();
+        }
+
+        /// <summary>U010.5: the Paradise's band on its stand, round the leader who was there alone.</summary>
+        static void Ballroom(InteriorData r)
+        {
+            Vector2 c = r.building_rect.position;
+            var band = new (string id, string look, float x, float y, float facing)[]
+            {
+                ("band/par_piano", "patron_man", 195, 40, 0), ("band/par_bass", "worker", 262, 34, South), ("band/par_sax", "clerk", 278, 66, South),
+                ("band/par_trumpet", "patron_man", 340, 66, South), ("band/par_drums", "clerk", 352, 24, South)
+            };
+            r.people = r.people.Concat(band.Select(b => new OccupantData { id = b.id, name = "", look = "characters/" + b.look, pos = c + new Vector2(b.x, b.y), facing = b.facing })).ToArray();
+            r.furniture = r.furniture.Append(new FurnitureData { kind = "interiors/drum_kit", pos = c + new Vector2(352, 50), rot = South, z = 1 }).ToArray();
         }
 
         /// <summary>The wide stairs of a hallway have a rope across their foot. Danny can ask: he is told why not, instead of nothing.</summary>

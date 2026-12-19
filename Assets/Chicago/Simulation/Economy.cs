@@ -219,6 +219,8 @@ namespace Chicago.Simulation
         public Works Works = new();
         /// <summary>U010.5: Danny's car and Doyle's Garage.</summary>
         public Garage Garage = new();
+        /// <summary>U010.5: the doors without signs that know Danny's face.</summary>
+        public List<string> Doors = new();
         /// <summary>U008: the underworld's view of Danny, the cars the chop shops want, the homes he broke into and what he carries from them, the Bohemia.</summary>
         public Reputation Name = new();
         public ChopShop Chop = new();

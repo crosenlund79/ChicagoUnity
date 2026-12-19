@@ -11,6 +11,9 @@ namespace Chicago.Simulation
 
         public Dictionary<string, int> Damage = new();
 
+        /// <summary>U010.5: nothing hurts him (the developer tools; never saved).</summary>
+        public bool Safe;
+
         public BodyCondition() => HealAll();
         public void HealAll() { foreach (var r in Regions) Damage[r] = 0; }
 
@@ -28,6 +31,7 @@ namespace Chicago.Simulation
 
         public void Hurt(string region, float amount)
         {
+            if (Safe) return;
             int a = Mathf.Max(0, Mathf.RoundToInt(amount));
             if (a > 0) Dressed = false;
             Damage[region] = Mathf.Min(100, Damage[region] + a);

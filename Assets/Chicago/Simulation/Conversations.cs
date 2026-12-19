@@ -55,6 +55,8 @@ namespace Chicago.Simulation
         public CarCase Car = new();
         public List<Callee> Callees = new();
         public List<Matter> Matters = new();
+        /// <summary>U010.5: whom Danny has met, for a name to drop at a door.</summary>
+        public List<string> Friends = new();
     }
 
     /// <summary>U010.5: somebody with a telephone by them: whether they are there, where that is, and what the place says when they are not.</summary>
@@ -208,6 +210,7 @@ namespace Chicago.Simulation
                 case "lefty": return Lefty(step, x);
                 case "stan": return Stan(step, x);
                 case "phone": return Phone(step, x);
+                case var n when SpotOf(n) != null: return Nightly(n, step, x);
                 case "bed": return Bed(step, x);
                 case "newsstand": return Newsstand(step, x);
                 default: return who.StartsWith("scene:") ? Scene(who, step, x) : who.StartsWith("beat:") ? Beat(who.Substring(5), step) : who.StartsWith("arrest:") ? Arrest(who.Substring(7), step) : Elsewhere(who, step, x);

@@ -113,10 +113,11 @@ namespace Chicago
             string other = Below.Partner(l.id);
             LinkData m = null;
             foreach (var x in place.Plan.links) if (x.id == other) m = x;
+            if (m == null && Rooms.Current is { } from) foreach (var x in place.Plan.links) if (x.to == from.Data.id) m = x;   // U010.5: a door between two rooms of one house
             Vector2 at = m != null ? m.pos - m.side * 22f : place.Plan.room.center;
             float face = m != null ? MapMath.Angle(-m.side) : Player.Danny.Facing;
             Passed(Player.Pos, at, Rooms.Current, l.to);
-            sounds.Play(l.kind == "smuggling" ? "house/footsteps" : "places/door", -10f, .75f);
+            sounds.Play(l.kind == "smuggling" ? "house/footsteps" : "places/door", -10f, l.kind == "speakeasy" ? 1f : .75f);
             Rooms.Floor(l.to);
             Keep(at);
             Put(at, face);

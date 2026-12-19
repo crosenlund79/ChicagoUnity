@@ -128,6 +128,17 @@ namespace Chicago
         public float DrawnScale => view.localScale.x;
         public int DetailFrame => details?.Shown ?? -1;
 
+        /// <summary>U010.5: about the colour of its paint, for what is knocked off it.</summary>
+        public Color PaintColor => Type.id switch
+        {
+            "sedan" => Owner == "danny" ? new Color(.42f, .12f, .13f) : new Color(.16f, .17f, .2f), "taxi" => new Color(.85f, .62f, .16f), "fire_engine" => new Color(.66f, .13f, .1f),
+            "police" => new Color(.13f, .16f, .24f), "school_bus" => new Color(.8f, .58f, .15f), "bakery_van" => new Color(.78f, .72f, .58f),
+            _ => new[] { new Color(.2f, .28f, .24f), new Color(.34f, .2f, .16f), new Color(.2f, .24f, .34f) }[Mathf.Abs(Paint) % 3]
+        };
+
+        /// <summary>U010.5: there is fire in it (as CarFx shows it).</summary>
+        public bool Burning => active && Damage.Doused < 1f && (Damage.EngineDead ? Damage.DeadTime < 150f : Damage.Level[CarDamage.Front] >= 2);
+
         /// <summary>No part of it is further from its middle.</summary>
         public float Reach => Type.size.magnitude * .5f;
         public float Heading => Model.Heading;

@@ -375,6 +375,13 @@ namespace Chicago
                 case "work": tilt = Mathf.Sin(t * 2.3f) * 7f; lift = Mathf.Abs(Mathf.Sin(t * 2.3f)) * 1.2f; break;
                 case "sweep": tilt = Mathf.Sin(t * 3f) * 9f; break;
                 case "play": tilt = Mathf.Sin(t * 1.9f) * 5f; lift = Mathf.Abs(Mathf.Sin(t * 3.8f)) * .5f; break;
+                // U010.5: a band at work
+                case "keys": tilt = Mathf.Sin(t * 2.2f) * 3.5f + Mathf.Sin(t * 8.8f) * 1.5f; lift = Mathf.Abs(Mathf.Sin(t * 8.8f)) * .7f; break;
+                case "drum": tilt = Mathf.Sin(t * 8.8f) * 6f; lift = Mathf.Abs(Mathf.Sin(t * 8.8f)) * 1.1f; break;
+                case "pluck": tilt = Mathf.Sin(t * 4.4f) * 4.5f; lift = Mathf.Abs(Mathf.Sin(t * 4.4f)) * .6f; break;
+                case "blow": tilt = Mathf.Sin(t * 2.2f) * 4f; lift = Mathf.Abs(Mathf.Sin(t * 4.4f)) * .5f; break;
+                case "solo": tilt = Mathf.Sin(t * 2.2f) * 9f; lift = 1.5f + Mathf.Abs(Mathf.Sin(t * 4.4f)) * 1.6f; scale *= 1.03f; break;
+                case "sing": tilt = Mathf.Sin(t * 1.1f) * 6f; lift = Mathf.Abs(Mathf.Sin(t * 2.2f)) * .8f; break;
                 case "dance": tilt = Mathf.Sin(t * 4.2f) * 6f; lift = Mathf.Abs(Mathf.Sin(t * 4.2f)) * 1.6f; break;
                 case "cheer": lift = Mathf.Abs(Mathf.Sin(t * 9f)) * 3.5f * Mathf.Clamp01(1.5f - t * .5f); scale *= 1.03f; break;
                 case "slump": tilt = -4f; scale *= .96f; break;

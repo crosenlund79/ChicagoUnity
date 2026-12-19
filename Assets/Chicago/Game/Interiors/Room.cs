@@ -90,6 +90,23 @@ namespace Chicago
             foreach (var p in People.Values) p.Solid = on;
         }
 
+        /// <summary>U010.5: its street doors are locked although the house stands (another business in it is open).</summary>
+        public void Bar(bool on)
+        {
+            if (barred == on) return;
+            barred = on;
+            if (bars == null)
+            {
+                bars = new GameObject("Bars").transform;
+                bars.SetParent(solids, false);
+                foreach (var d in Data.doors)
+                    if (!d.inner && !d.arch) CityView.Box(bars, DoorCentre(d), d.side.y != 0 ? new Vector2(d.width, Wall) : new Vector2(Wall, d.width));
+            }
+            bars.gameObject.SetActive(on);
+        }
+        Transform bars;
+        bool barred;
+
         public void Destroy() => MeshBatch.Destroy(root);
 
         // ------------------------------------------------------------------ shape
@@ -537,6 +554,7 @@ namespace Chicago
             foreach (var l in Data.lamps) light.Add(l.pos, l.radius, l.color, l.energy * Alpha * (Dark ? .22f : 1f));
             foreach (var p in People.Values) { p.Show(true); p.Draw(city, camera, light); }
             if (lively) Life.Draw(city, camera, light);
+            Band?.Draw();
             foreach (var q in Data.quiet)
             {
                 if (!q.lit) continue;
@@ -563,6 +581,8 @@ namespace Chicago
         public void Tick(float dt)
         {
             foreach (var p in People.Values) p.Tick(dt);
+            if (Built && Here && Band == null && Band.Has(Data.id)) Band = new Band(this);   // U010.5
+            Band?.Tick(dt);
             Idle(dt);
             // U004: the public come and go (made the first time Danny looks in; filled to the hour each time he does)
             if (Built && Here && Life == null && Nightlife.Has(Data.id)) Life = new Nightlife(this, root);
@@ -575,6 +595,8 @@ namespace Chicago
 
         /// <summary>U004: the people who come and go here, if it is a place open to the public.</summary>
         public Nightlife Life { get; private set; }
+        /// <summary>U010.5: who plays here, if anybody does.</summary>
+        public Band Band { get; private set; }
         bool lively;
 
         // ------------------------------------------------------------------ U004: idle life
@@ -603,7 +625,7 @@ namespace Chicago
                 var p = kv.Value;
                 if (!p.Active || p.Down || p.Gesture != "" && p.GestureFor < 0) continue;
                 bool staff = Staff.Contains(kv.Key);
-                p.Smoker = !staff && p.MightSmoke && Data.id is "copper_owl" or "back_room" or "gaming_room" or "union_hall" or "pool_hall" or "poolroom" or "speakeasy";
+                p.Smoker = !staff && p.MightSmoke && Data.id is "copper_owl" or "back_room" or "gaming_room" or "union_hall" or "pool_hall" or "poolroom" or "backnumber" or "starchroom" or "topcushion";
                 if (!idleNext.TryGetValue(p, out float next)) idleNext[p] = next = idleClock + 1f + (Simulation.Draw.Hash(kv.Key, Data.id) & 0xff) / 40f;
                 if (idleClock < next || p.Gesture != "") continue;
                 int roll = Simulation.Draw.Hash(kv.Key, (int)(idleClock / 7f)) & 0xffff;

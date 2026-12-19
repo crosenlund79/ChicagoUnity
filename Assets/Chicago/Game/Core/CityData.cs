@@ -261,6 +261,7 @@ namespace Chicago
             // U002.5: wider streets and pavements, worked on the original layout before anything else reads it
             Storeys.Apply(districts);   // U006: the buildings with floors in them
             Refit.Apply(districts);
+            Speakeasies.Apply(districts);   // U010.5: behind, under and over other businesses
             Cemetery.Apply(districts);   // U008: Greenlawn, at the Terrace's western edge
             Viaducts.Apply(districts);   // U008: Dorsey and Kessler Streets go under the railway, as Wharf Street does
             Widening.Prepare(districts);
@@ -330,7 +331,7 @@ namespace Chicago
             a.crowd_lanes = Of(d => d.crowd_lanes); a.crowd_chunks = Of(d => d.crowd_chunks); a.crowd_doors = Of(d => d.crowd_doors);
             a.fences = Of(d => d.fences); a.landmarks = Of(d => d.landmarks); a.smoke = Of(d => d.smoke); a.locked_doors = Of(d => d.locked_doors); a.rooms = Of(d => d.rooms);
             foreach (var d in districts) if (d.el_line is { Length: 2 }) a.el_line = d.el_line;
-            a.props = a.props.Concat(Phones.Street(a)).ToArray();   // U010.5: last, so nothing else is counted differently
+            a.props = a.props.Concat(Phones.Street(a)).Concat(Speakeasies.Lanterns(a)).ToArray();   // U010.5: last, so nothing else is counted differently
             Phones.Indoors(a);
             AddThroughTraffic(a);
             a.crowd_turns = Crossings(a, LaneOf(districts));

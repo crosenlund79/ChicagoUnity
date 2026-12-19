@@ -12,7 +12,7 @@ namespace Chicago
     /// </summary>
     public class CarFx
     {
-        struct Puff { public Vector2 Pos, Vel; public float Age, Life, Size, Grow, Rot, Spin; public Color From, To; public int Kind; }
+        struct Puff { public Vector2 Pos, Vel; public float Age, Life, Size, Grow, Rot, Spin, Thin; public Color From, To; public int Kind; }
 
         class Piece
         {
@@ -23,13 +23,13 @@ namespace Chicago
             public string Flat, Roll;
         }
 
-        const int Smoke = 0, Fire = 1, Shard = 2, Steam = 3, Flash = 4;
+        const int Smoke = 0, Fire = 1, Shard = 2, Steam = 3, Flash = 4, Chip = 5;
         const float Gravity = 900f, Bounce = .35f, GroundFriction = 5.5f, RollFriction = 1.8f;
         const int MostPieces = 80, MostPuffs = 2500;
 
         readonly List<Puff> puffs = new();
         readonly List<Piece> pieces = new();
-        readonly DynamicQuads smoke, fire, shards;
+        readonly DynamicQuads smoke, fire, shards, chips;
         readonly Transform parent;
         readonly System.Random rng = new(1932025);
         readonly Dictionary<Car, float[]> due = new();
@@ -39,6 +39,7 @@ namespace Chicago
             this.parent = parent;
             smoke = new DynamicQuads(parent, "Car smoke", Art.World("fx/steam", Lit.Street), Z.Order(Z.Steam, 2));
             fire = new DynamicQuads(parent, "Car fire", Art.World("fx/glow", Lit.Unlit, additive: true), Z.Order(Z.Steam, 1));
+            chips = new DynamicQuads(parent, "Car chips", Art.World("chip", Texture2D.whiteTexture, Lit.Street), Z.Order(Z.Decal, 6));
             shards = new DynamicQuads(parent, "Car glass", Art.World("cars/layered/shard", Lit.Unlit, additive: true), Z.Order(Z.Steam, 3));
         }
 
@@ -113,20 +114,38 @@ namespace Chicago
             return true;
         }
 
-        /// <summary>A burst of glass and chrome from where the blow landed; the moment a car goes, a flash of flame.</summary>
+        static readonly Color[] Bright = { new(.86f, .87f, .88f), new(.62f, .64f, .66f), new(.3f, .29f, .28f), new(.2f, .19f, .19f) };
+
+        /// <summary>
+        /// What a blow knocks loose; the moment a car goes, a flash of flame. U010.5: it was a ring of large bright flakes from one
+        /// point, the same for every knock. Now it is as much as the blow was: crumbs of glass where there is glass, slivers of
+        /// chrome and flakes of the car's own paint, from along the struck side, away from it and on with the car, and some of
+        /// them lie on the road for a while.
+        /// </summary>
         public void Burst(Car car, int zone, bool heavy)
         {
-            Vector2 at = car.Pos + MapMath.Rotate(car.Spot(zone, "hit"), car.Heading);
-            float k = Widening.Cars;
-            for (int i = 0; i < (heavy ? 30 : 14); i++)
-                puffs.Add(new Puff
-                {
-                    Kind = Shard, Pos = at, Vel = MapMath.FromAngle(R(0, 6.28f)) * R(140f, heavy ? 480f : 420f) * .6f * k, Life = R(.5f, heavy ? .8f : .7f),
-                    Size = R(4f, heavy ? 10f : 9f) * k, Rot = R(0, 6.28f), Spin = R(-12f, 12f), From = new Color(.85f, .93f, 1f, 1f), To = new Color(.8f, .85f, .9f, 0)
-                });
+            float k = Widening.Cars, hurt = car.Damage.Level[zone];
+            int glass = heavy ? 26 : zone is CarDamage.Front or CarDamage.Rear ? 7 + (int)hurt * 3 : 5 + (int)hurt * 2, bits = heavy ? 22 : 6 + (int)hurt * 3;
+            Vector2 half = car.Type.size * .5f, outward = zone switch { CarDamage.Front => new Vector2(1, 0), CarDamage.Rear => new Vector2(-1, 0), CarDamage.Left => new Vector2(0, -1), _ => new Vector2(0, 1) };
+            Vector2 along = new(-outward.y, outward.x), hit = car.Spot(zone, "hit");
+            float reach = (outward.x != 0 ? half.y : half.x * .55f) * .8f, way = MapMath.Angle(outward) + car.Heading;
+            Color paint = car.PaintColor;
+            Vector2 From() => car.Pos + MapMath.Rotate(hit + along * R(-reach, reach), car.Heading);
+            Vector2 Off(float fast) => MapMath.FromAngle(way + R(-1f, 1f) * R(.3f, 1.35f)) * R(40f, fast) * k + car.Model.Velocity * R(.15f, .55f);
+            for (int i = 0; i < glass; i++)
+            {
+                float size = R(1.3f, 3.1f) * k;
+                puffs.Add(new Puff { Kind = Shard, Pos = From(), Vel = Off(heavy ? 330f : 250f), Life = R(.45f, 1.3f), Size = size, Thin = R(.45f, .9f), Rot = R(0, 6.28f), Spin = R(-14f, 14f), From = new Color(.8f, .9f, 1f, .85f), To = new Color(.75f, .85f, .95f, 0) });
+            }
+            for (int i = 0; i < bits; i++)
+            {
+                bool stays = rng.NextDouble() < .45;
+                Color c = rng.NextDouble() < .5 ? paint : Bright[rng.Next(Bright.Length)];
+                puffs.Add(new Puff { Kind = Chip, Pos = From(), Vel = Off(heavy ? 300f : 210f), Life = stays ? R(7f, 14f) : R(.6f, 1.6f), Size = R(1.2f, heavy ? 4.2f : 3.1f) * k, Thin = R(.25f, .8f), Rot = R(0, 6.28f), Spin = R(-13f, 13f), From = c, To = new Color(c.r, c.g, c.b, 0) });
+            }
             if (heavy)
                 puffs.Add(new Puff { Kind = Flash, Pos = car.Pos + MapMath.Rotate(car.Spot(CarDamage.Front, "fire"), car.Heading), Life = .5f, Size = 40f * k, Grow = 3f, From = new Color(1f, .7f, .3f, .9f), To = new Color(1f, .7f, .3f, 0) });
-            while (puffs.Count > MostPuffs) puffs.RemoveAt(0);
+            if (puffs.Count > MostPuffs) puffs.RemoveRange(0, puffs.Count - MostPuffs);
         }
 
         /// <summary>A breath of cigarette smoke.</summary>
@@ -213,7 +232,7 @@ namespace Chicago
                 if (p.Age >= p.Life) { puffs.RemoveAt(i); continue; }
                 float u = p.Age / p.Life;
                 p.Pos += p.Vel * dt;
-                if (p.Kind == Shard) p.Vel *= Mathf.Exp(-6f * dt);
+                if (p.Kind is Shard or Chip) { float slow = Mathf.Exp(-(p.Kind == Chip ? 5f : 4.5f) * dt); p.Vel *= slow; p.Spin *= slow; }
                 p.Rot += p.Spin * dt;
                 puffs[i] = p;
                 float size = p.Size * Mathf.Max(.2f, 1f + p.Grow * u);
@@ -222,13 +241,15 @@ namespace Chicago
                 {
                     case Fire: fire.Add(p.Pos, Vector2.one * size, p.Rot, c); break;
                     case Flash: fire.Add(p.Pos, Vector2.one * size, 0, c); light.Add(p.Pos, size * 4f, new Color(1, .7f, .35f), 2.5f * c.a); break;
-                    case Shard: shards.Add(p.Pos, new Vector2(size, size * .6f), p.Rot, c); break;
+                    case Shard: shards.Add(p.Pos, new Vector2(size, size * p.Thin) * 1.5f, p.Rot, c); break;
+                    case Chip: chips.Add(p.Pos, new Vector2(size, size * p.Thin), p.Rot, new Color(c.r, c.g, c.b, Mathf.Clamp01((1f - u) * 4f))); break;
                     default: smoke.Add(p.Pos, Vector2.one * size, p.Rot, c); break;
                 }
             }
             smoke.Flush();
             fire.Flush();
             shards.Flush();
+            chips.Flush();
         }
     }
 }

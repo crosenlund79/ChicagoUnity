@@ -46,12 +46,14 @@ namespace Chicago
         public bool Dressed;
         /// <summary>U005: the place picked on the map (null in older saves, and when he is going nowhere).</summary>
         public Guide.Target Destination;
+        /// <summary>U010.5: the developer tools changed this game (false in older saves and in ordinary play).</summary>
+        public bool Dev;
 
         static string folder;
         public static string Folder { get => folder ?? Path.Combine(Application.persistentDataPath, "saves"); set => folder = value; }
-        static string File(int slot) => Path.Combine(Folder, slot == 0 ? "auto.json" : $"slot{slot}.json");
+        static string File(int slot) => Path.Combine(Folder, slot == 0 ? "auto.json" : slot > Slots ? $"dev{slot}.json" : $"slot{slot}.json");
 
-        public string Title => $"Night {Rackets.Night}, {GameClock.TextOf(Minute)}   ·   {Rackets.Dollars(Rackets.Money)}";
+        public string Title => $"Night {Rackets.Night}, {GameClock.TextOf(Minute)}   ·   {Rackets.Dollars(Rackets.Money)}{(Dev ? "   ·   developer tools" : "")}";
 
         public bool Write(int slot)
         {

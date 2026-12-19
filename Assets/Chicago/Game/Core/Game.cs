@@ -135,6 +135,7 @@ namespace Chicago
             MakeCemetery();
             MakeHarbor(actors);   // U009
             MakeGarage();   // U010.5
+            MakeNight();
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
@@ -188,7 +189,7 @@ namespace Chicago
                 c.HitWall += impact => { carAudio.Knock(c, impact, false); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
                 c.HitCar += impact => { carAudio.Knock(c, impact, true); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
                 c.Struck += (p, impact) => { carAudio.Struck(p); View.Shake(Mathf.Min(impact * .03f, 8f)); if (p.Down || impact > 150f) Incidents.RunDown(c, p); };
-                c.Hurt += (car, zone, heavy) => { if (heavy) sounds.PlayAt("vehicles/impact_car", car.Pos, 2f, .6f, 900f); };
+                c.Hurt += (car, zone, heavy) => { if (heavy) carAudio.Wrecked(car); };
                 c.Bumped += Bumped;   // U008: hydrants and lamps
             }
             foreach (var p in contacts.People) p.Fell += CarryOff;
@@ -251,6 +252,7 @@ namespace Chicago
             Player.Danny.Revive();
             Player.Danny.Active = true;
             Player.Danny.Gun = new Gun(CityFiles.Load<GunRules>("pistol"));
+            DevBegin(from);   // U010.5
             BeginLaw(from);
             BeginGaming(from);
             Put(data.spawn, data.spawn_facing);
@@ -343,10 +345,11 @@ namespace Chicago
 
         public bool Save(int slot)
         {
+            if (slot == 0 && DevTouched) slot = DevAuto;   // U010.5: a game the developer tools changed keeps its own autosave
             var d = Player.Danny;
             var s = new SaveGame
             {
-                Rackets = Rackets, Minute = Clock.Minute, Awake = Clock.Awake, X = Player.Pos.x, Y = Player.Pos.y, Facing = d.Facing,
+                Dev = DevTouched, Rackets = Rackets, Minute = Clock.Minute, Awake = Clock.Awake, X = Player.Pos.x, Y = Player.Pos.y, Facing = d.Facing,
                 Ammo = d.Gun.Ammo, Spare = d.Gun.Spare, Hurt = new Dictionary<string, int>(d.Condition.Damage), Driving = Player.Car == null ? -1 : Parked.IndexOf(Player.Car),
                 Met = Talk.Met.ToList(), Away = Rooms.Away.Concat(carriedOff.Select(c => c.who.Id)).Distinct().ToList(),
                 District = whole.At(Player.Pos).id, Room = Rooms.Current?.Data.id, Rain = Weather.Rain, Fog = Weather.Fog, Dark = Rooms.Dark.ToList(), Fallen = Life.Fallen().ToList()
@@ -396,7 +399,7 @@ namespace Chicago
 
         void Pause(bool on)
         {
-            Time.timeScale = on ? 0 : 1;
+            Time.timeScale = on ? 0 : Pace;
             AudioListener.pause = on;
             Controls.Clear();
             Player.LockFire();
@@ -544,7 +547,7 @@ namespace Chicago
             TickCemetery(dt, playing);
             TickHarbor(dt, playing);
             TickJoyride(dt, playing);
-            if (playing) { TickGarage(dt); TickPhones(); }
+            if (playing) { TickGarage(dt); TickPhones(); TickNight(dt); }
             Meter.City.End();
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);
@@ -578,6 +581,7 @@ namespace Chicago
         void Update()
         {
             if (!Scripted) Controls.Sample();
+            if (DevKeys != null && DevKeys()) { Controls.Clear(); return; }   // U010.5: the developer window is open
             if (menus.Open && menus.Tick()) { Controls.Clear(); return; }   // U008.5: a key is being chosen for an action
             LawKeys();
             if (GamingKeys()) { Controls.Clear(); return; }
@@ -672,7 +676,7 @@ namespace Chicago
             scape.Update(ear, room, !Player.OnFoot, Clock, Weather, dt);
             engines.Clear();
             Life.Flow.Engines(ear, CarAudio.Reach, engines);
-            carAudio.Update(Player.Car, engines, dt);
+            carAudio.Update(Player.Car, engines, dt, Weather.RainStrength, NearestFire(ear));
             Meter.Sound.End();
             Meter.Late.End();
         }

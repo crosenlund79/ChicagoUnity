@@ -12,7 +12,8 @@ namespace Chicago
 {
     /// <summary>
     /// For development, and only there when the game is started with -dev: what the simulation costs, and keys to
-    /// fill the streets. -plain runs the background as ordinary C#. -wardbench file compares the two and quits.
+    /// fill the streets. U010.5: F10 opens the developer tools' window (DevWindow), which has all of this and more; the
+    /// crew that came by F10 is sent from there. -plain runs the background as ordinary C#. -wardbench file compares the two and quits.
     /// </summary>
     public class DevPanel : MonoBehaviour
     {
@@ -21,7 +22,13 @@ namespace Chicago
         Game game;
         GUIStyle style;
         string text = "";
-        bool shown = true, log;
+        bool log;
+        static DevWindow window;
+        /// <summary>The overlay is on the screen; what it last measured.</summary>
+        public static bool Shown = true;
+        public static string Measured = "";
+        /// <summary>The developer tools' window, or null in an ordinary game.</summary>
+        public static DevWindow Window => window;
         readonly List<float> frames = new();
         float since;
 
@@ -39,35 +46,41 @@ namespace Chicago
         {
             game = FindAnyObjectByType<Game>();
             QualitySettings.vSyncCount = 0;   // the true frame rate
+            window = new DevWindow(game, transform);
+            game.DevKeys = window.Keys;
+            // always there in such a game, so that no picture or film of it is taken for the ordinary one
+            var canvas = UiKit.Canvas(transform, "Developer mode", 890, false);
+            UiKit.Label(canvas.transform, "DEVELOPER MODE  ·  F10", 12, UiKit.Fade(UiKit.Copper, .75f), null, TextAnchor.LowerRight).At(new Vector2(1, 0), new Vector2(-12, -5), new Vector2(240, 16));
         }
 
         void Update()
         {
-            if (GameInput.Pressed(Key.F3)) shown = !shown;
+            if (window.Open) return;
+            if (GameInput.Pressed(Key.F3)) Shown = !Shown;
             if (GameInput.Pressed(Key.F4)) Visuals.OldNextTime = !Visuals.OldNextTime;   // U008.5: the painted look, from the next start
             if (GameInput.Pressed(Key.F5)) { Stress.People = Next(People, Stress.People); Stress.Ward = 0; Fill(); }
             if (GameInput.Pressed(Key.F6)) { Stress.Cars = Next(Cars, Stress.Cars); Fill(); }
             if (GameInput.Pressed(Key.F7)) { Stress.Ward = Next(Wards, Stress.Ward); Stress.People = 0; Fill(); }
             if (GameInput.Pressed(Key.F8)) Population.UseBurst = !Population.UseBurst;
             // U002.5 drive-by scenarios: a crew after Danny, after somebody on the street, two crews at once; the record
-            if (GameInput.Pressed(Key.F9)) Scenario(game, 1);
-            if (GameInput.Pressed(Key.F10)) Scenario(game, 2);
-            if (GameInput.Pressed(Key.F11)) Scenario(game, 3);
+            if (GameInput.Pressed(Key.F9)) { Scenario(game, 1); game.DevTouched = true; }
+            if (GameInput.Pressed(Key.F11)) { Scenario(game, 3); game.DevTouched = true; }
             if (GameInput.Pressed(Key.F12)) log = !log;
             frames.Add(Time.unscaledDeltaTime * 1000f);
             since += Time.unscaledDeltaTime;
             if (since < .5f) return;
             frames.Sort();
             var life = game.Life;
-            text = $"{frames.Count / since:0} fps    frame {since * 1000f / frames.Count:0.00} ms, 99% under {frames[(int)(frames.Count * .99f)]:0.00}\n" +
+            Measured = $"{frames.Count / since:0} fps    frame {since * 1000f / frames.Count:0.00} ms, 99% under {frames[(int)(frames.Count * .99f)]:0.00}\n" +
                 $"step {Meter.Step.Take():0.00} ms ({Meter.Life.Take():0.00} street)    pictures {Meter.Late.Take():0.00} ms ({Meter.Draw.Take():0.00} people)\n" +
                 $"people near {life.PeopleNear}    cars near {life.CarsNear} of {life.Flow.Running} driving\n" +
                 $"background people {life.Background}    by {(Population.UseBurst ? "Burst" : "plain C#")}\n\n" +
                 $"crews {game.Crews.Crews.Count}: {string.Join(", ", game.Crews.Crews.ConvertAll(c => $"{c.Name} {c.State} {c.Passes}/{c.Wanted}"))}\n" +
-                $"wrecks {life.Wrecks.Count}    incidents {game.Incidents.Log.Count}\n\n" +
+                $"wrecks {life.Wrecks.Count}    incidents {game.Incidents.Log.Count}";
+            text = Measured + "\n\n" +
                 $"F5  people round the view: {Say(Stress.People)}\nF6  cars in the ward: {Say(Stress.Cars)}\nF7  people in the ward: {Say(Stress.Ward)}\nF8  Burst / plain C#      F3  hide this\n" +
                 $"F4  look: {(Visuals.Pixel ? "pixel (U008.5)" : "the old painted one")} now, {(Visuals.OldNextTime ? "the old painted one" : "pixel")} from the next start   (or start with -oldlook)\n" +
-                "F9  a crew comes for Danny    F10  a crew for somebody on the street\nF11  two crews at once    F12  the night's incidents";
+                "F9  a crew comes for Danny    F11  two crews at once    F12  the night's incidents\nF10  DEVELOPER TOOLS";
             if (log) text += "\n\n" + string.Join("\n", game.Incidents.Log.ConvertAll(i => i.ToString()).TakeLast(8));
             frames.Clear();
             since = 0;
@@ -109,7 +122,7 @@ namespace Chicago
 
         void OnGUI()
         {
-            if (!shown) return;
+            if (!Shown || window.Open) return;
             style ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, fontSize = 13, padding = new RectOffset(10, 10, 8, 8), normal = { textColor = Color.white } };
             var size = style.CalcSize(new GUIContent(text));
             GUI.Box(new Rect(18, 120, size.x, size.y), text, style);

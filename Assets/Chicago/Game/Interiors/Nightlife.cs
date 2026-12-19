@@ -28,6 +28,8 @@ namespace Chicago
             public float[] Busy;   // 24 hourly levels, 0-1
             public bool Dancing;
             public string Host;
+            /// <summary>U010.5: the most who are in it at once.</summary>
+            public int Crowd = Most;
         }
 
         static readonly float[] Club = { .8f, .6f, .4f, .2f, 0, 0, 0, 0, 0, 0, 0, 0, .1f, .1f, .1f, .1f, .1f, .2f, .3f, .4f, .6f, .8f, 1, 1 };
@@ -38,6 +40,11 @@ namespace Chicago
         {
             ["copper_owl"] = new Profile { Looks = new[] { "characters/patron_man", "characters/patron_woman", "characters/patron_man", "characters/worker", "characters/lady" }, Busy = Club, Dancing = true, Host = "augie" },
             ["back_room"] = new Profile { Looks = new[] { "characters/worker", "characters/patron_man", "characters/clerk" }, Busy = Club },
+            // U010.5
+            ["backnumber"] = new Profile { Looks = new[] { "characters/worker", "characters/patron_man", "characters/clerk", "characters/patron_woman" }, Busy = Club, Host = "bn_bar" },
+            ["starchroom"] = new Profile { Looks = new[] { "characters/patron_man", "characters/patron_woman", "characters/lady", "characters/worker", "characters/patron_woman" }, Busy = Club, Dancing = true, Host = "sr_bar" },
+            ["topcushion"] = new Profile { Looks = new[] { "characters/patron_man", "characters/patron_woman", "characters/lady", "characters/clerk", "characters/patron_man" }, Busy = Club, Dancing = true, Host = "tc_bar", Crowd = 14 },
+            ["hothouse"] = new Profile { Looks = new[] { "characters/patron_woman", "characters/alderman", "characters/lady", "characters/patron_man" }, Busy = Club, Host = "hh_bar", Crowd = 11 },
             ["paradise"] = new Profile { Looks = new[] { "characters/patron_man", "characters/patron_woman", "characters/patron_woman", "characters/lady" }, Busy = Club, Dancing = true },
             ["bld/terrace/17"] = new Profile { Looks = new[] { "characters/patron_man", "characters/patron_woman", "characters/lady" }, Busy = Club },
             ["golden_lantern"] = new Profile { Looks = new[] { "characters/patron_man", "characters/worker", "characters/clerk", "characters/lady" }, Busy = Dining },
@@ -89,9 +96,20 @@ namespace Chicago
             this.room = room;
             this.parent = parent;
             profile = Profiles[room.Data.id];
-            var d = room.Data.doors.FirstOrDefault(x => !x.inner) ?? room.Data.doors[0];
-            door = room.InsideOf(d, 6f);
-            inside = room.InsideOf(d, 42f);
+            if (room.Data.doors.Length > 0)
+            {
+                var d = room.Data.doors.FirstOrDefault(x => !x.inner) ?? room.Data.doors[0];
+                door = room.InsideOf(d, 6f);
+                inside = room.InsideOf(d, 42f);
+            }
+            else
+            {
+                // U010.5: a room with no street door: they come and go by its stairs
+                var f = room.Data.flights[0];
+                bool foot = f.lower == room.Data.id;
+                door = foot ? f.Foot - f.rise * 12f : f.Head + f.rise * 12f;
+                inside = door + (foot ? -f.rise : f.rise) * 10f + (room.Data.room.center - door).normalized * 34f;
+            }
             FindSeats();
         }
 
@@ -137,7 +155,7 @@ namespace Chicago
             return Mathf.Lerp(profile.Busy[a], profile.Busy[b], h - (int)h);
         }
 
-        int Wanted(float minute) => Mathf.Min(Most, Mathf.RoundToInt(Level(minute) * Mathf.Min(Most, seats.Count(s => !s.Floor) * .8f)));
+        int Wanted(float minute) => Mathf.Min(profile.Crowd, Mathf.RoundToInt(Level(minute) * Mathf.Min(profile.Crowd, seats.Count(s => !s.Floor) * .8f)));
 
         /// <summary>Danny walks in: the room as it would be at this hour, people already in their seats.</summary>
         public void Fill()
@@ -261,7 +279,7 @@ namespace Chicago
                         {
                             Up(g);
                             g.Stage = 3;
-                            if (profile.Host != null && count % 4 == 1) Say?.Invoke(p, Partings[(g.Seed & 0x7fffffff) % Partings.Length]);
+                            if (profile.Host == "augie" && count % 4 == 1) Say?.Invoke(p, Partings[(g.Seed & 0x7fffffff) % Partings.Length]);
                         }
                         break;
                     case 3: if (Walk(g, door, dt)) { Away(g); guests.RemoveAt(i); } break;

@@ -166,7 +166,11 @@ namespace Chicago
         {
             bool stands = false;
             var list = byBuilding[building];
-            foreach (var o in list) if (o.Room != null && o.Open && o.Plan.level == LevelOf(building)) stands = true;
+            foreach (var o in list)
+            {
+                if (o.Room != null && o.Open && o.Plan.level == LevelOf(building)) stands = true;
+                o.Room?.Bar(!o.Open && o.OnStreet);   // U010.5
+            }
             if (list[0].Footprint != null) list[0].Footprint.enabled = !stands;
         }
 

@@ -53,7 +53,7 @@ namespace Chicago
             Entry(column, "Options", OptionsPage);
             Entry(column, "Credits", CreditsPage);
             Entry(column, "Quit", host.Quit);
-            UiKit.Label(title, "Unity U008.5 playtest build", 13, UiKit.Fade(UiKit.Gilt, .5f), UiKit.Serif, TextAnchor.MiddleRight).At(new Vector2(1, 0), new Vector2(-24, -16));
+            UiKit.Label(title, "Unity U010.5 playtest build", 13, UiKit.Fade(UiKit.Gilt, .5f), UiKit.Serif, TextAnchor.MiddleRight).At(new Vector2(1, 0), new Vector2(-24, -16));
 
             pause = UiKit.Node(canvas.transform, "Pause").Fill();
             UiKit.Box(pause, new Color(.02f, .015f, .01f, .62f)).Fill().raycastTarget = true;
