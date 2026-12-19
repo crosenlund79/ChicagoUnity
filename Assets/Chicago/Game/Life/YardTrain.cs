@@ -63,7 +63,7 @@ namespace Chicago
             float goal = Due(hour) ? Buffers : End - Length;
             if (Away && goal < End || Mathf.Abs(goal - at) < .5f) { speed = 0; if (goal < End) at = was = End; return; }
             int way = goal > at ? 1 : -1;
-            bool near = street && (new Vector2(Mathf.Clamp(ear.x, at - Length, at), Track) - ear).magnitude < 2000f;
+            bool near = street && (new Vector2(Mathf.Clamp(ear.x, End, Buffers), Track) - ear).magnitude < 1800f;   // anywhere along the line
             if (!near) { Settle(hour); return; }   // nobody there to see it move
             // it comes out of, and goes into, the end of the rails: not before somebody's eyes
             bool seen = view.Overlaps(new Rect(End - 300, Track - 60, 420, 120));

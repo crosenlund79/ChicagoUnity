@@ -103,14 +103,14 @@ namespace Chicago
             {
                 yield return OnStreet(street + new Vector2(0, 60)); yield return Wait(.5f);
                 var car = new Car(null, game.Vehicles[type], 0, street, type == "taxi" ? .7f : 0, "smoke", body);
-                game.Player.Cars.Add(car); game.Life.Extra.Add(car);
+                game.Player.Cars.Add(car); game.Life.Flow.Made(car); game.Life.Extra.Add(car); game.Life.Flow.Changed = true;
                 yield return Wait(.2f);
                 game.Player.Enter(car); yield return Wait(.6f);
                 Check($"Danny and Nils are seen in the {type}", car.RidersSeen == 2, $"{car.RidersSeen}");
                 yield return Shot("u010_in_" + type);
                 game.Player.StepOut(street + new Vector2(0, 60), 0); yield return Wait(.4f);
                 Check($"and not after they got out of the {type}", car.RidersSeen == 0 && game.HelperAt != null, $"{car.RidersSeen}, Nils at {game.HelperAt}");
-                game.Player.Cars.Remove(car); game.Life.Extra.Remove(car); car.Active = false; car.Destroy();
+                game.Player.Cars.Remove(car); game.Life.Extra.Remove(car); game.Life.Flow.Changed = true; car.Active = false; car.Destroy();
             }
             Own.Recall(Own.DutyOf(nils.Id), r);
         }
@@ -121,7 +121,7 @@ namespace Chicago
             game.Stage(new Vector2(1900, 6740), 16 * 60 + 25, "clear"); yield return Wait(1f);
             Check("no train before its time", game.Train.Away, $"{game.Train.At:0}");
             float t = 0; bool moved = false, shot = false;
-            for (; t < 70 && (game.Train.Away || game.Train.Moving || !moved); t += .5f)
+            for (; t < 75 && (game.Train.Away || game.Train.Moving || !moved); t += .5f)
             {
                 yield return Wait(.5f); moved |= game.Train.Moving;
                 if (!shot && game.Train.At > 1500) { shot = true; yield return Shot("u010_train_in"); }
