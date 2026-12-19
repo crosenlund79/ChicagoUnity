@@ -3,6 +3,14 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U009: The City Is Ours
+
+- The harbor: `Simulation/Harbor.cs` (ships, cargo, crates), `Game/Core/HarborMap.cs` (where it stands), `Game.Harbor.cs`
+  (what one sees and does); floors from `Tools/map/harbor.py`, the tunnel's new end from `Tools/map/below.py`.
+- Organizations, territory and businesses: `Organizations.cs`; on the street `Game.Turf.cs`; on the map (T) `CityMap.Turf.cs`.
+- Danny's influence, people and standing with Rourke: `Mercer.cs`; their talk `HarborTalk.cs`; the journal's fourth page.
+- `-smoke <folder> u009` plays scenarios A-K of the brief; it loads `u0085-save.json` when that lies beside the run's folder.
+
 ## U008.5: The Visual Overhaul
 
 The look the owner chose in the visual lab (`crosenlund79/ChicagoVisualLab` v0.3.1, read only), in the whole game. Buildings,
@@ -423,7 +431,7 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. Whatever the playtest of U008 and U008.5 turns up.
+1. Whatever the playtest of U008, U008.5 and U009 turns up.
 2. The city's new name, when it is decided (`Simulation/CityIdentity.cs`); new gesture frames from the baker (U008.5 brought
    it into this project); faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios,
    the jukebox); more recorded lines for the street scenes and the people under it.

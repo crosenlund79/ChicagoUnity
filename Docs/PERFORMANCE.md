@@ -1,3 +1,18 @@
+# U009: the harbor
+
+Measured 19 December on the laptop (Quadro P520, i7-8565U; well below a gaming PC, not the target) with the U009 release
+build (`0f5556d`), 1600x900, the smoke run's `u009` part, screen unlocked. Not comparable with the desktop's figures below.
+
+| Scene (3 s each) | FPS | median ms | 99% under, ms |
+|---|---|---|---|
+| the quay at noon | 120 | 10.46 | 13.29 |
+| the quay at night, rain | 107 | 8.85 | 15.49 |
+| Marlowe Avenue at night, rain (U007's measure) | 117 | 8.39 | 14.45 |
+| the same with the released U008.5 build, same laptop | 118 | 8.38 | 13.44 |
+
+- 537 MB reserved at the end (U008.5: 539). Several scenes sit near 120 fps on this machine, so something other than the
+  scene may be holding them there.
+
 # U008.5: the visual overhaul
 
 Measured 19 December on the desktop with the U008.5 release build (`8ee58f0`), 1600x900, the smoke run's `u0085` part, the

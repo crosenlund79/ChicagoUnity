@@ -5,16 +5,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### U009 - The City Is Ours
-- Status: In progress (2026-12-19), branch `claude/chicago-unity-u009-city-is-ours` from the delivered U008.5 (`f1b6fb8`).
-- Scope: a working harbor at the Riverfront Yards (ships on schedules, cargo from ship to dock, warehouse, truck or rail,
-  dockers, customs, security, explorable warehouses, the freight tunnel brought under the Yards); organized crime (four
-  organizations with territory, businesses, money and relations; rackets; a territory layer on the map; small conflicts and
-  agreements); the rise of Danny Mercer (influence, loyalty to Rourke or gradual independence, associates and what they are
-  given to do, an organization page in the journal); harbor jobs; police on evidence only; saves from U005-U008.5.
-- Out of scope: renaming the city; new paid voice recordings; changes to other repositories; Unity or package upgrades.
-- Acceptance (owner tests): scenarios A-K of the U009 brief; the release notes of `u009`.
-- Build required: yes (Win64), GitHub pre-release `u009`, `Chicago1932-U009-Windows.zip`.
+None.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>
@@ -27,6 +18,20 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 -->
 
 ## History
+
+### U009 - The City Is Ours
+- Status: Delivered (2026-12-19) as GitHub pre-release `u009`, branch `claude/chicago-unity-u009-city-is-ours` from the
+  delivered U008.5 (`f1b6fb8`), not merged; build `0f5556d`. Compile check and build passed. Smoke `u009` 94/94 on that
+  build, a save made by the released U008.5 build among it; the first run (92/94, build `e9ba55c`) found two freight trucks
+  starting on one spot, fixed. EditMode tests not run: there are none.
+- Scope: a working harbor at the Riverfront Yards (ships on schedules, cargo from ship to dock, warehouse, truck or rail,
+  dockers, customs, security, explorable warehouses, the freight tunnel brought under the Yards); organized crime (four
+  organizations with territory, businesses, money and relations; rackets; a territory layer on the map; small conflicts and
+  agreements); the rise of Danny Mercer (influence, loyalty to Rourke or gradual independence, associates and what they are
+  given to do, an organization page in the journal); harbor jobs; police on evidence only; saves from U005-U008.5.
+- Out of scope: renaming the city; new paid voice recordings; changes to other repositories; Unity or package upgrades.
+- Acceptance (owner tests): scenarios A-K of the U009 brief; the release notes of `u009`.
+- Build required: yes (Win64), GitHub pre-release `u009`, `Chicago1932-U009-Windows.zip`.
 
 ### U008.5 - The Visual Overhaul
 - Status: Delivered (2026-12-19) as GitHub pre-release `u0085`, branch `claude/chicago-unity-u0085-visual-overhaul` from the
