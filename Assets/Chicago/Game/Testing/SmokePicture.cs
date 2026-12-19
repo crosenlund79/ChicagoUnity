@@ -29,18 +29,16 @@ namespace Chicago
                 if (pane == null)
                 {
                     pane = new GameObject("Smoke pane").AddComponent<Camera>();
-                    pane.transform.position = new Vector3(900000, 900000, 0);
+                    pane.transform.position = new Vector3(-2000, 2000, 0);
                     pane.orthographic = true;
                     pane.orthographicSize = 5;
                     pane.clearFlags = CameraClearFlags.SolidColor;
                     pane.backgroundColor = Color.black;
                     pane.depth = main.depth + 10;
                     NoirFeature.Without = pane;
-                    var back = new GameObject("Smoke picture").AddComponent<Canvas>();
-                    back.sortingOrder = -30000;
-                    under = new GameObject("World", typeof(RectTransform)).AddComponent<RawImage>();
-                    under.transform.SetParent(back.transform, false);
-                    under.rectTransform.anchorMin = Vector2.zero; under.rectTransform.anchorMax = Vector2.one; under.rectTransform.sizeDelta = Vector2.zero;
+                    var back = UiKit.Canvas(transform, "Smoke picture", -100, false);
+                    under = UiKit.Node(back.transform, "World").gameObject.AddComponent<RawImage>();
+                    under.rectTransform.Fill();
                 }
                 main.targetTexture = world;
                 pane.targetTexture = whole;

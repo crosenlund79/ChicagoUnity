@@ -330,7 +330,7 @@ namespace Chicago
         {
             if (!string.IsNullOrEmpty(row.Title)) Line(list, row.Title, 16, UiKit.Cream);
             if (row.Now != null) { var t = Line(list, row.Now(), 14, UiKit.Dim); live.Add((t, row.Now)); }
-            if (!string.IsNullOrEmpty(row.Hint)) Line(list, row.Hint, 14, UiKit.Fade(UiKit.Cream, .5f));
+            if (!string.IsNullOrEmpty(row.Hint)) Line(list, row.Hint, 14, UiKit.Fade(UiKit.Cream, .62f));
             RectTransform line = null;
             float used = 0;
             void Room(float w)

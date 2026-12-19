@@ -194,6 +194,7 @@ namespace Chicago
 
         IEnumerator OnTheStreets()
         {
+            yield return U0105Choice();
             yield return U0105Phones();
             yield return U0105Arrow();
             yield return U0105Shards();
@@ -279,6 +280,49 @@ namespace Chicago
             Danny.Enter(car); yield return Wait(.4f); Check("D: his again", Danny.Car == car && game.Doyle.Stage == "", game.Doyle.Stage);
             Check("D: the bill on the tab when he takes it, his last dollar towards it", game.Doyle.Tab > 0 && r.Money >= 0, $"bill {Rackets.Dollars(game.Doyle.Bill)}, tab {Rackets.Dollars(game.Doyle.Tab)}, {Rackets.Dollars(r.Money)} left");
             Danny.StepOut(car.Pos + new Vector2(0, 60), 0);
+        }
+
+        /// <summary>What E is on: never a chair while somebody can be spoken to; chosen with the wheel; and ordering from his seat.</summary>
+        IEnumerator U0105Choice()
+        {
+            int stood = 0, several = 0, wrong = 0; string first = ""; Vector2 crowded = default; string crowdedIn = null; int most = 0; Vector2? stool = null;
+            foreach (var id in new[] { "copper_owl", "backnumber", "paradise" })
+            {
+                game.Stage(Corner, 22 * 60, "clear"); game.DevGo(default, id, id); yield return Wait(1.5f);
+                var room = game.Rooms.Current;
+                for (float y = room.Data.room.yMin + 14; y < room.Data.room.yMax - 14; y += 12)
+                    for (float x = room.Data.room.xMin + 14; x < room.Data.room.xMax - 14; x += 12)
+                    {
+                        Danny.Danny.Place(new Vector2(x, y), 0);
+                        var all = game.Targets.Where(t => t.InReach).ToList(); if (all.Count == 0) continue;
+                        stood++; if (all.Count > 1) several++;
+                        bool person = all.Any(t => t.Kind == Game.TargetKind.Tenant || t.Kind == Game.TargetKind.Spot && room.People.ContainsKey(((SpotData)t.What).id));
+                        var on = game.Active;
+                        if (person && on is { } a && a.Prompt.StartsWith("Sit")) { wrong++; if (first == "") first = $"{id} ({x:0}, {y:0}): {a.Prompt} before {string.Join(", ", all.Select(t => t.Prompt))}"; }
+                        if (all.Count > most) { most = all.Count; crowded = new Vector2(x, y); crowdedIn = id; }
+                        if (id == "copper_owl" && on is { } b && b.Prompt.StartsWith("Sit")) stool = new Vector2(x, y);
+                    }
+            }
+            Check("I: somebody to talk to goes before a chair, wherever he stands", wrong == 0 && several > 20, $"{stood} places, {several} with more than one thing, {wrong} wrong {first}");
+            game.Stage(Corner, 22 * 60, "clear"); game.DevGo(default, crowdedIn, crowdedIn); yield return Wait(1f); Danny.Danny.Place(crowded, 0); yield return Wait(.4f);
+            float zoom = game.View.Bias; var was = game.Active?.What; yield return Shot("u0105_choice");
+            Keys.Pick = 1; yield return Wait(.3f); var now = game.Active?.What; yield return Wait(1.2f);
+            Check("I: Ctrl and the wheel choose another, it holds, and the view doesn't zoom", most > 1 && !Equals(was, now) && Equals(now, game.Active?.What) && game.View.Bias == zoom, $"{most} things in {crowdedIn}: \"{game.Active?.Prompt}\"");
+            yield return Shot("u0105_chosen");
+            if (stool is { } at)
+            {
+                game.Stage(Corner, 22 * 60, "clear"); game.DevGo(default, "copper_owl", "the Owl"); yield return Wait(1f); Danny.Danny.Place(at, 0); yield return Wait(.3f);
+                yield return Press(); yield return Wait(.6f); bool sat = game.Sitting; string offered = string.Join(", ", game.Targets.Where(t => t.InReach).Select(t => t.Prompt));
+                int drinks = game.Drinks, money = game.Rackets.Money; yield return Shot("u0105_seated");
+                for (int i = 0; i < 6 && !(game.Active?.Prompt ?? "").ToLower().Contains("drink") && !(game.Active?.Prompt ?? "").ToLower().Contains("order"); i++) { Keys.Pick = 1; yield return Wait(.2f); }
+                yield return Press(); yield return Wait(.5f);
+                Check("I: seated he orders without getting up", sat && game.Sitting && game.Drinks == drinks + 1 && game.Rackets.Money < money, $"offered: {offered}; drinks {drinks} -> {game.Drinks}");
+            }
+            else Check("I: a seat at the Owl", false);
+            game.Stage(Corner, 1200, "clear"); yield return Wait(.5f); zoom = game.View.Bias; float wide = game.Options.MapZoom;
+            Keys.MapZoom = -4; yield return Wait(1f); yield return Shot("u0105_map_wide"); float wider = game.Options.MapZoom; Keys.MapZoom = 9; yield return Wait(1f); yield return Shot("u0105_map_close");
+            Check("I: the little map has a zoom of its own", wider > wide * 1.8f && game.Options.MapZoom < wide && game.View.Bias == zoom, $"{wide:0.00}, {wider:0.00}, {game.Options.MapZoom:0.00}");
+            Keys.MapZoom = -4; yield return Wait(.2f); game.Options.MapZoom = 1f;
         }
 
         IEnumerator U0105Phones()

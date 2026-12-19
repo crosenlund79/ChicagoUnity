@@ -48,3 +48,6 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-19 | The harbor's people and organizations have no recordings (text only, no paid voice credits used). | U009 audio |
 | 2026-12-19 | ~~An associate rides in the car with Danny without being drawn in it.~~ Done in U010. | U009 people |
 | 2026-12-19 | `build.ps1` removes builds past the newest five; pass `-Keep 0` to keep them all. | build |
+| 2026-12-19 | A singer for the hidden speakeasies, and voices for their people, need paid generation and the owner's approval. | U010.5 audio |
+| 2026-12-19 | The telephone's bell (`phone/ring`) is made but nobody rings Danny yet: calls to him would need a place he can be reached at. | U010.5 telephones |
+| 2026-12-19 | Danny himself standing before a crew's truck holds it up for as long as he stands there (it rings its bell; it doesn't drive round him). | U010.5 crews |
