@@ -1,3 +1,11 @@
+# U010: not yet compared with U009
+
+The laptop's screen was locked while U010 was checked, which throttles a game in a window, so no valid frame rates came out of
+it. The smoke run without a display (`-batchmode`) gives 1 ms median frames and 533 MB reserved (U009: 537), but leaves out
+showing the picture: **not comparable** with any table below. To do, screen unlocked: `-smoke <folder>` and `-smoke <folder>
+u009`. U009's release measured this way on 19 December (Quadro P520, 1600x900): the Owl's street at night in rain 103 fps, the
+crossing at noon 114, in fog 105; the quay 120 and 107 (below).
+
 # U009: the harbor
 
 Measured 19 December on the laptop (Quadro P520, i7-8565U; well below a gaming PC, not the target) with the U009 release

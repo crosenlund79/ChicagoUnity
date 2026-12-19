@@ -5,18 +5,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### U010 - The Reckoning
-- Status: In progress (2026-12-19), branch `claude/chicago-unity-u010-the-reckoning` from the delivered U009 (`0d52cb4`).
-- Phase A, playtest handover: done. Guide in `Docs/PLAYTEST_U010.md`; baseline is the published U009 build, not rebuilt.
-- Phase B, triage of what the owner and Morten find: waiting for their findings. None received yet.
-- Phase C, corrections from those findings: not started. Only the known overlap in the map's index is corrected (source
-  only; to be looked at in the next build).
-- Scope: playtesting, refinement and polish of U001-U009. Findings from people decide the corrections; automated checks don't
-  replace them.
-- Out of scope: new features, another change of art style, renaming, forcing a break with Rourke, paid voice credits without
-  approval, merging to `main`.
-- Open: the owner's brief arrived cut off in section 16 (save compatibility); the rest is needed before release.
-- Build required: yes (Win64), GitHub release `u010`, after the corrections.
+(none: U010 is delivered, the next milestone is the owner's to approve)
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>
@@ -29,6 +18,19 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 -->
 
 ## History
+
+### U010 - The Reckoning
+- Status: Delivered (2026-12-19) as GitHub pre-release `u010`, branch `claude/chicago-unity-u010-the-reckoning` from the
+  delivered U009 (`0d52cb4`), not merged; build `6c0d2d9`. Build passed. Smoke on that build: `u010` 32/32, `u009` 94/94,
+  `u008` 60/60 twice, the default run 39/39. On `ed12397`, the same but for the fire engine's reach: `u005` 42/42, `u006` 65/65,
+  `u007` 49/49, `u0085` 23/23, `underworld` 21/21, `driveby` 8/8. All of these without a display, the screen being locked.
+  Frame rate against U009 not measured. EditMode tests not run: there are none.
+- Scope, revised by the owner on 2026-12-19: don't wait for playtest findings. Evaluate U001-U009 independently, correct
+  genuine defects, improve cohesion, publish. People play it after the release (`Docs/PLAYTEST_U010.md`).
+- **No human playtest has taken place.** Corrections come from reading the code, a simulation of 60 nights and the smoke runs.
+- Out of scope: new systems or campaign, another change of art style, renaming, forcing a break with Rourke, paid voice
+  credits without approval, merging to `main`.
+- Build required: yes (Win64), GitHub pre-release `u010`, `Chicago1932-U010-Windows.zip`.
 
 ### U009 - The City Is Ours
 - Status: Delivered (2026-12-19) as GitHub pre-release `u009`, branch `claude/chicago-unity-u009-city-is-ours` from the
