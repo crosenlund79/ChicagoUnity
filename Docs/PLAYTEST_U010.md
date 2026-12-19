@@ -1,7 +1,7 @@
 # Playing Chicago, 1932: the U010 playtest
 
-**Build:** [U009, The City Is Ours](https://github.com/crosenlund79/ChicagoUnity/releases/tag/u009). Download
-`Chicago1932-U009-Windows.zip`, unzip it, run `Chicago 1932.exe`.
+**Build:** [U010, The Reckoning](https://github.com/crosenlund79/ChicagoUnity/releases/tag/u010). Download
+`Chicago1932-U010-Windows.zip`, unzip it, run `Chicago 1932.exe`.
 
 Play it as a game, not as a list to tick off. What we most want to know is where you were confused, bored, annoyed or
 pleased. Any evening below can be played on its own, in any order, except that the first should come first.
@@ -90,7 +90,7 @@ along. Talk to Rourke about how things stand: stay his man, or ask for more. Sle
 - Do you understand why a street or a business changed hands?
 - Are you still Danny in Chicago, or a man reading a ledger?
 - Does money come too easily, or too slowly? What do you spend it on?
-- If you stayed loyal to Rourke, was that as good a game as leaving?
+- If you stayed loyal to Rourke, was that as good a game as leaving? Try both: leaving was broken before this build.
 
 ## Any time
 
@@ -103,7 +103,6 @@ along. Talk to Rourke about how things stand: stay his man, or ask for more. Sle
 ## Already known, no need to report
 
 - Many newer characters have text but no voice.
-- Somebody riding in the car with you isn't drawn in it.
-- No freight train is drawn, and freight trucks look like coal trucks.
-- On the big map, "No destination" lies over the last lines of the signs. Corrected for the next build.
+- In a closed car only an arm at the window shows who rides in it. The men in squad cars and emergency cars aren't drawn.
+- The yard's freight train comes at half past four and leaves a little after five in the morning. It can't be robbed or ridden.
 - The joyriders' car can't be stolen. Nobody collects towed cars.

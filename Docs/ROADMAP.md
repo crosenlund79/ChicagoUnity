@@ -3,6 +3,17 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U010: The Reckoning
+
+No new systems; what U001-U009 have, put right where reading and running it showed a fault. No human playtest yet.
+
+- Working for himself, Danny owes Rourke no nightly envelope (`Boss.Quits`); before, collectors emptied his pockets.
+- Goods an associate puts away are kept at that place and can be asked for (`u9_b_fetch`); an associate let go leaves nothing
+  hanging; hiring, dropped protection and returned freight can't be repeated in one night for influence or money.
+- `Vehicles/CarRiders.cs`: who sits in a car. `Life/YardTrain.cs`: the freight train. `Tools/art/u010_pieces.py`: the harbor's
+  trucks (`freight_truck`) and the yard engine.
+- `-smoke <folder> u010` checks these and loads `u005-`, `u007-`, `u0085-` and `u009-save.json` lying beside the run's folder.
+
 ## U009: The City Is Ours
 
 - The harbor: `Simulation/Harbor.cs` (ships, cargo, crates), `Game/Core/HarborMap.cs` (where it stands), `Game.Harbor.cs`
@@ -431,7 +442,7 @@ Purchased Asset Store packages never go into this repository while it is public;
 
 ## Next, in order (proposed)
 
-1. Whatever the playtest of U008, U008.5 and U009 turns up.
+1. Whatever the first full playtest by people turns up (`Docs/PLAYTEST_U010.md`).
 2. The city's new name, when it is decided (`Simulation/CityIdentity.cs`); new gesture frames from the baker (U008.5 brought
    it into this project); faces for the squad car's men and the emergency crews; the remaining room interactions (telephones, radios,
    the jukebox); more recorded lines for the street scenes and the people under it.

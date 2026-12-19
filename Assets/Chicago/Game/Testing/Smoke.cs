@@ -70,6 +70,7 @@ namespace Chicago
 
         IEnumerator Shot(string name)
         {
+            if (Application.isBatchMode) { yield return null; yield return null; yield break; }   // no picture to take: a frame never "ends" there
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(folder, name + ".png"));
             yield return null;

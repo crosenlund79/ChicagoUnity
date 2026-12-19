@@ -43,8 +43,8 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-18 | Kaz, Leon, Feld, Stosh, Lottie, Mae, Madame Lavigne, the sexton and the mourners have no new recordings for their U008 lines (text only, no paid voice credits used). | U008 audio |
 | 2026-12-18 | Burgled residents report the break-in and describe Danny; nobody yet comes looking for their things at Feld's or Stosh's. | U008 burglary |
 | 2026-12-18 | Funerals at Greenlawn come every third day, late morning to mid-afternoon; there is no hearse or procession on the streets. | U008 cemetery |
-| 2026-12-19 | ~~In the map's index the line saying where Danny is going overlaps the last rows of the signs at 1600x900: two places more than it was made for.~~ Corrected in U010's source, not yet seen in a build. | U009 map |
-| 2026-12-19 | Rail freight leaves by the books only; no freight train is drawn. Freight trucks use the coal truck's body. | U009 harbor |
+| 2026-12-19 | ~~In the map's index the line saying where Danny is going overlaps the last rows of the signs at 1600x900: two places more than it was made for.~~ Corrected in U010, seen at 1024x768 to 1920x1080. | U009 map |
+| 2026-12-19 | ~~Rail freight leaves by the books only; no freight train is drawn. Freight trucks use the coal truck's body.~~ Done in U010. | U009 harbor |
 | 2026-12-19 | The harbor's people and organizations have no recordings (text only, no paid voice credits used). | U009 audio |
-| 2026-12-19 | An associate rides in the car with Danny without being drawn in it. | U009 people |
+| 2026-12-19 | ~~An associate rides in the car with Danny without being drawn in it.~~ Done in U010. | U009 people |
 | 2026-12-19 | `build.ps1` removes builds past the newest five; pass `-Keep 0` to keep them all. | build |
