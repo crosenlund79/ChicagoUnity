@@ -40,7 +40,7 @@ namespace Chicago
             /// <summary>U010.5: the men wait about this much longer before they go (Danny may ride along).</summary>
             public float Linger;
             /// <summary>U010.5: how long it has been about one spot, and where that is.</summary>
-            public float Hemmed, Squeeze;
+            public float Hemmed, Jam, Squeeze;
             public Vector2 Spot;
             public Vector2 Goal, Last, Hook, LoadFrom;
             public float GoalHeading, LoadHeading;
@@ -392,17 +392,23 @@ namespace Chicago
                 if ((u.Squeeze -= dt) <= 0 || (c.Through.Pos - c.Pos).sqrMagnitude > 190f * 190f || c.Through.Destroyed) c.Through = null;
                 else ahead.RemoveAll(o => o.Owner == c.Through);
             }
-            if (c.Through != null || u.Hemmed < 38f || u.Stuck < 2f) return;
+            // two crews nose to nose (the engine going home, the tow truck coming) would wait for each other: they give way in a few
+            // seconds; and one that has just got out of a jam does not begin its wait afresh behind the next car of it
+            u.Jam -= dt;
+            if (c.Through != null || u.Hemmed < 7f || u.Stuck < 2f) return;
+            float patience = u.Jam > 0 ? 12f : 30f;
             Vector2 f = MapMath.FromAngle(c.Heading), s = MapMath.Orthogonal(f);
             float near = 230f;
             foreach (var o in ahead)
             {
                 if (o.Owner is not Car k || k == c || k == u.Load || k.Owner == "danny") continue;
                 float along = Vector2.Dot(o.Pos - c.Pos, f);
+                if (u.Hemmed < patience && !Units.Exists(x => x.Truck == k && x.Phase != "work")) continue;
                 if (along > 0 && along < near && Mathf.Abs(Vector2.Dot(o.Pos - c.Pos, s)) < o.Radius + TrafficDriver.Clearance) { near = along; c.Through = k; }
             }
             if (c.Through == null) return;
             u.Squeeze = 9f;
+            u.Jam = 45f;
             u.Back = 0;
             ahead.RemoveAll(o => o.Owner == c.Through);
             Did?.Invoke(u, "squeezing past");
