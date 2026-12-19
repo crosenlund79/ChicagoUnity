@@ -338,13 +338,13 @@ namespace Chicago
 
         /// <summary>
         /// Stopped near enough to work from: a tow truck or the repair gang by the job; the fire engine within its hoses'
-        /// reach (cars stopped behind a burning one can keep it back from its place, and the men run the hoses out on foot).
+        /// reach (cars stopped behind a burning one can keep it back from its place, and the men run the hoses out on foot; held up for long, they run them further).
         /// </summary>
         static bool Reached(Unit u, Car car, float left)
         {
             if (u.Job == null || car.Speed >= 6f) return false;
             float d = (car.Pos - u.Job.At()).magnitude;
-            return u.Crew.Service == Simulation.Works.Fire ? d < 340f && u.Stuck > 3f : d < 150f + car.Type.size.x * .5f && u.Stuck > 1.5f && left < 220f;
+            return u.Crew.Service == Simulation.Works.Fire ? u.Stuck > 3f && d < 340f + Mathf.Clamp((u.Stuck - 8f) * 40f, 0f, 260f) : d < 150f + car.Type.size.x * .5f && u.Stuck > 1.5f && left < 220f;
         }
 
         /// <summary>Home, or near it: on to a crossing well out of sight, where the clock takes it again.</summary>

@@ -174,7 +174,7 @@ namespace Chicago
                     if (u != null) last = u;
                     seen |= u?.Truck != null && game.View.View.Contains(u.Truck.Pos);
                     doused |= !Off(car) && car.Damage.Doused >= 1f && !Closed(job);
-                    if (!shot && u != null && u.Phase == "work" && u.Truck != null && (u.Truck.Pos - car.Pos).magnitude < (name == "fire" ? 360f : 200f))
+                    if (!shot && u != null && u.Phase == "work" && u.Truck != null && (u.Truck.Pos - car.Pos).magnitude < (name == "fire" ? 620f : 200f))
                     {
                         shot = true;
                         Time.timeScale = 1f;
