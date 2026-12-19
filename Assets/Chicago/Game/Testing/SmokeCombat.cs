@@ -136,7 +136,7 @@ namespace Chicago
             Check("a crew is sent", crew != null);
             if (crew == null) yield break;
             float t = 0;
-            bool fired = false, pictured = false, passed = false;
+            bool fired = false, pictured = false, passed = false, downed = false;
             int shots = 0, fleeing = 0;
             game.Crews.Did += Heard;
             void Heard(DriveBys.Crew c, string what) { if (what.StartsWith("opens fire")) fired = true; }
@@ -146,12 +146,13 @@ namespace Chicago
                 if (crew.State == DriveBys.States.Passing && crew.Gunner.Gun.Ammo < 7) shots = 7 - crew.Gunner.Gun.Ammo;
                 if (fired && !pictured && (crew.Car.Pos - Danny.Pos).magnitude < 420f) { pictured = true; yield return Shot("driveby_crew"); }
                 passed |= crew.Passes > 0;
+                downed |= Danny.Danny.Down;   // he may be on his feet again by the end of it
                 fleeing = Mathf.Max(fleeing, game.Life.Everyone().Count(p => p.Body.Active && p.Brain.State == PedestrianBrain.States.Flee));
                 yield return null;
             }
             game.Crews.Did -= Heard;
             Check("the crew finds Danny and opens fire", fired, $"{t:0} s, state {crew.State}, passes {crew.Passes}, Danny hurt {Danny.Danny.Condition.Total}, down {Danny.Danny.Down}");
-            Check("and passes (or Danny is down), and gets away", (passed || Danny.Danny.Down) && crew.State is DriveBys.States.Escaping or DriveBys.States.Gone or DriveBys.States.OnFoot or DriveBys.States.Leaving or DriveBys.States.Hunting,
+            Check("and passes (or Danny is down), and gets away", (passed || downed) && crew.State is DriveBys.States.Escaping or DriveBys.States.Gone or DriveBys.States.OnFoot or DriveBys.States.Leaving or DriveBys.States.Hunting,
                 $"state {crew.State}");
             Check("people run from the shooting", fleeing > 0, $"{fleeing} at most");
             foreach (var i in game.Incidents.Log) Note("incident " + i);

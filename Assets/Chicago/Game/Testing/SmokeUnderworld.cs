@@ -138,9 +138,15 @@ namespace Chicago
             o = Beat("riverside");
             var crew = game.Crews.Send(DriveBys.Of(Danny.Danny, "Danny"), "a crew", 2, Danny.Pos + new Vector2(-500, 0));
             float t = 0;
+            string did = "";
+            void Heard(DriveBys.Crew c, string what) { if (c == crew) did += $"; {t:0} s {what}"; }
+            game.Crews.Did += Heard;
+            Danny.Danny.Condition.Safe = true;   // U010.5: a lucky shot that puts him down ends it before the copper is there
             // the gunner fires as the car comes up (the crew's own aim is U002.5's; here: do the police hear a crew's shots)
             while (!o.Brain.Hunting && t < 30f) { t += .5f; if (t > 2f) crew?.Gunner.Gun.Trigger(); yield return InGame(.5f); }
-            Check("a drive-by brings the police", o.Brain.Hunting, $"{t:0.0} s, {o.Brain.State}; crew {crew?.State}, fired {crew?.Fired}, passes {crew?.Passes}, {(crew == null ? 0 : (crew.Car.Pos - o.Body.Pos).magnitude):0} px from him");
+            game.Crews.Did -= Heard;
+            Danny.Danny.Condition.Safe = false;
+            Check("a drive-by brings the police", o.Brain.Hunting, $"{t:0.0} s{did}, {o.Brain.State}; crew {crew?.State}, fired {crew?.Fired}, passes {crew?.Passes}, {(crew == null ? 0 : (crew.Car.Pos - o.Body.Pos).magnitude):0} px from him");
             yield return Shot("u003_driveby_police");
         }
 
