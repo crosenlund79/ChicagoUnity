@@ -5,7 +5,18 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-None.
+### U010 - The Reckoning
+- Status: In progress (2026-12-19), branch `claude/chicago-unity-u010-the-reckoning` from the delivered U009 (`0d52cb4`).
+- Phase A, playtest handover: done. Guide in `Docs/PLAYTEST_U010.md`; baseline is the published U009 build, not rebuilt.
+- Phase B, triage of what the owner and Morten find: waiting for their findings. None received yet.
+- Phase C, corrections from those findings: not started. Only the known overlap in the map's index is corrected (source
+  only; to be looked at in the next build).
+- Scope: playtesting, refinement and polish of U001-U009. Findings from people decide the corrections; automated checks don't
+  replace them.
+- Out of scope: new features, another change of art style, renaming, forcing a break with Rourke, paid voice credits without
+  approval, merging to `main`.
+- Open: the owner's brief arrived cut off in section 16 (save compatibility); the rest is needed before release.
+- Build required: yes (Win64), GitHub release `u010`, after the corrections.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>

@@ -165,7 +165,7 @@ namespace Chicago
             foreach (var b in badges.Where(b => b.Place.Listed).OrderBy(b => Order(b.Place.Icon)).ThenBy(b => b.Place.Name))
             {
                 var place = b.Place;
-                var row = UiKit.Node(key, place.Id).At(new Vector2(0, 1), new Vector2(left - 4, y), new Vector2(wide + 8, 18.5f)).gameObject.AddComponent<Image>();
+                var row = UiKit.Node(key, place.Id).At(new Vector2(0, 1), new Vector2(left - 4, y), new Vector2(wide + 8, 17.6f)).gameObject.AddComponent<Image>();
                 var button = row.gameObject.AddComponent<Button>();
                 button.targetGraphic = row;
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -174,7 +174,7 @@ namespace Chicago
                 UiKit.Picture(row.transform, MapPlaces.Icon(place.Icon), Vector2.one * 19f).At(new Vector2(0, .5f), new Vector2(4, 0));
                 index[place.Id] = UiKit.Label(row.transform, place.Name, 15, InkBrown, UiKit.Serif).At(new Vector2(0, .5f), new Vector2(32, 0), new Vector2(wide - 70, 20));
                 UiKit.Label(row.transform, Square(place.Pos), 14, Faded, UiKit.SerifBold, TextAnchor.MiddleRight).At(new Vector2(1, .5f), new Vector2(-5, 0), new Vector2(30, 20));
-                y += 18.5f;
+                y += 17.6f;
             }
             y += 5f;
             UiKit.Box(key, UiKit.Fade(InkBrown, .6f)).At(new Vector2(0, 1), new Vector2(left, y), new Vector2(wide, 1.5f));
@@ -183,15 +183,15 @@ namespace Chicago
             float second = left + wide * .44f;
             for (int i = 0; i < signs.Length; i++)
             {
-                float x = i % 2 == 0 ? left : second, at = y + i / 2 * 23f;
-                UiKit.Picture(key, MapPlaces.Icon(signs[i].Item1), Vector2.one * 22f).At(new Vector2(0, 1), new Vector2(x, at));
+                float x = i % 2 == 0 ? left : second, at = y + i / 2 * 19f;
+                UiKit.Picture(key, MapPlaces.Icon(signs[i].Item1), Vector2.one * 19f).At(new Vector2(0, 1), new Vector2(x, at));
                 UiKit.Label(key, signs[i].Item2, 14, InkBrown, UiKit.Serif).At(new Vector2(0, 1), new Vector2(x + 27, at), new Vector2(120, 22));
             }
-            y += 3 * 23f;
+            y += 3 * 19f;
             UiKit.Box(key, InkBrown).At(new Vector2(0, 1), new Vector2(second + 5, y + 5), new Vector2(12, 12));
             UiKit.Box(key, DoorOpen).At(new Vector2(0, 1), new Vector2(second + 7, y + 7), new Vector2(8, 8));
             UiKit.Label(key, "Door open now", 14, InkBrown, UiKit.Serif).At(new Vector2(0, 1), new Vector2(second + 27, y), new Vector2(120, 22));
-            y += 23f;
+            y += 19f;
             UiKit.Box(key, InkBrown).At(new Vector2(0, 1), new Vector2(left + 3, y + 8), new Vector2(18, 7));
             UiKit.Box(key, Red).At(new Vector2(0, 1), new Vector2(left + 5, y + 10), new Vector2(14, 3));
             UiKit.Label(key, "Dead end", 14, InkBrown, UiKit.Serif).At(new Vector2(0, 1), new Vector2(left + 27, y), new Vector2(120, 22));
