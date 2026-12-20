@@ -19,6 +19,15 @@ None. The next one waits for the owner.
 
 ## History
 
+### MC001 - Modular Character System (experiment)
+- Status: Delivered (2026-12-20), **local only**: branch `experiment/modular-characters` from the delivered U011 (`cb3def9`), neither
+  pushed nor merged. Build passed; the testing room's own checks passed headless and in a window. EditMode tests not run: there are none.
+- **No human has tried the room yet.**
+- Scope (the owner's brief): people of separate body, head, hair and clothes that can be changed while the game runs; a testing room with
+  Mercer, Rourke, a man, a woman and the Bird; a 1932 wardrobe; data in assets; a guide (`Docs/MODULAR_CHARACTERS.md`).
+- Out of scope: the campaign, saves, a wardrobe in the game, pushing, releasing, merging.
+- Build required: yes (Win64), `Chicago1932-ModularCharacters-MC001-Windows.zip`, kept locally.
+
 ### U011 - The City Has a Price
 - Status: Delivered (2026-12-19) as GitHub pre-release `u011`, branch `claude/chicago-unity-u011-city-has-a-price` from the
   delivered U010.5 (`cd2f19e`), not merged; build `9b03b1b`. Build passed. All smoke parts passed on that build, 674 checks: `u011` 76,

@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: waistcoat_rolled
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: waistcoat_rolled
+  title: Waistcoat, sleeves rolled up
+  fits: 1
+  items:
+  - item: {fileID: 11400000, guid: 321c1578f241c1c4ca37256d4c935c49, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 94abd0e6450740342a91d290449ba55c, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: c0f3c57456d79d74f9ba60848b5efe21, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 4a49aaa4f1135d8458e16eab8afc0de0, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 206204579e6302048a5cde09b5dbad0e, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.11764706, g: 0.11372549, b: 0.13333334, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: ea113e6aaa8799741a4a32fa3d5e3628, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.36862746, g: 0.11372549, b: 0.14117648, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 59d086a934a61b94cad9f27ad671da21, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 0f57230b661439f4eae7b384fc04a5c9, type: 2}
+    overrides: []

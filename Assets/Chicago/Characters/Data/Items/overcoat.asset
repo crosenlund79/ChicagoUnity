@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e833c1b99575e03458cdc0dcb90b349f, type: 3}
+  m_Name: overcoat
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.ClothingItem
+  id: overcoat
+  title: Overcoat
+  slot: 13
+  fits: 1
+  cut: 25
+  settings:
+    length: 0.6
+    flare: 0
+    sleeves: 0
+    collar: 0
+    doubleBreasted: 0
+    belt: 0
+    brassButtons: 0
+    furCuffs: 0
+    size: 1
+  channels:
+  - name: cloth
+    colour: {r: 0.17254902, g: 0.16862746, b: 0.19215687, a: 1}
+    roughness: 0.88
+    metal: 0
+    pattern: herringbone
+    material: {fileID: 0}
+  parts: []
+  prefabs: []
+  covers: 397199
+  displaces: 
+  awayWhenHandsFull: 0

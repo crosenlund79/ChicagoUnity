@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: blouse_and_skirt
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: blouse_and_skirt
+  title: Blouse and skirt
+  fits: 2
+  items:
+  - item: {fileID: 11400000, guid: a89b09b490c84e241be27cc113dd9356, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 5369a9a4b0fb5ad44b93b6763e1d727d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 9613ef03799f97f43a6131372e47f822, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: ac651683fe8efdf4b881578d88e920ca, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: af11a13e9890c2b4d95c49fa93c3fe9d, type: 2}
+    overrides: []

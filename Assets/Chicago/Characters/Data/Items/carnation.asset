@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e833c1b99575e03458cdc0dcb90b349f, type: 3}
+  m_Name: carnation
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.ClothingItem
+  id: carnation
+  title: Buttonhole carnation (parts only)
+  slot: 18
+  fits: 3
+  cut: 0
+  settings:
+    length: 0.24
+    flare: 0
+    sleeves: 0
+    collar: 0
+    doubleBreasted: 0
+    belt: 0
+    brassButtons: 0
+    furCuffs: 0
+    size: 1
+  channels:
+  - name: petals
+    colour: {r: 0.78431374, g: 0.1254902, b: 0.16470589, a: 1}
+    roughness: 0.8
+    metal: 0
+    pattern: 
+    material: {fileID: 0}
+  - name: leaf
+    colour: {r: 0.18431373, g: 0.3529412, b: 0.20392157, a: 1}
+    roughness: 0.8
+    metal: 0
+    pattern: 
+    material: {fileID: 0}
+  parts:
+  - name: flower
+    joint: 2
+    shape: 2
+    size: {x: 0.022, y: 0.03, z: 0}
+    mesh: {fileID: 0}
+    position: {x: -0.078, y: 0.385, z: 0.135}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    channel: petals
+    darker: 0
+    region: 128
+    mirrored: 0
+  - name: leaf
+    joint: 2
+    shape: 0
+    size: {x: 0.008, y: 0.04, z: 0.004}
+    mesh: {fileID: 0}
+    position: {x: -0.07, y: 0.36, z: 0.137}
+    rotation: {x: 10, y: 0, z: 20}
+    scale: {x: 1, y: 1, z: 1}
+    channel: leaf
+    darker: 0
+    region: 128
+    mirrored: 0
+  prefabs: []
+  covers: 0
+  displaces: 
+  awayWhenHandsFull: 0

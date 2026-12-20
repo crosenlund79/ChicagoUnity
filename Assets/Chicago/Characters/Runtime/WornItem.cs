@@ -1,0 +1,48 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Chicago.Characters
+{
+    /// <summary>One solid or model of something worn.</summary>
+    public sealed class WornPart
+    {
+        public string Name;
+        public Region Region;
+        public Transform Transform;
+        public Renderer Renderer;
+        public Mesh Mesh;
+        public Cloth Cloth;
+        /// <summary>The piece of cloth it is, or is pinned on.</summary>
+        public Drape Drape;
+        public bool Visible => Renderer != null && Renderer.enabled && Transform.gameObject.activeInHierarchy;
+    }
+
+    /// <summary>Something somebody has on: the item, what was changed about it, and what it is made of on this figure.</summary>
+    public sealed class WornItem
+    {
+        public ClothingItem Item { get; internal set; }
+        public Slot Slot => Item.slot;
+        public int Layer => Slots.Layer(Item.slot);
+        public readonly List<ChannelOverride> Overrides = new();
+        public readonly List<WornPart> Parts = new();
+        public readonly List<Drape> Drapes = new();
+        internal readonly Dictionary<FigureJoint, Transform> Groups = new();
+
+        public ChannelOverride Override(string channel) => Overrides.Find(o => o.channel == channel);
+
+        internal void Clear()
+        {
+            foreach (var g in Groups.Values)
+                if (g != null)
+                {
+                    g.gameObject.SetActive(false);   // Destroy waits for the end of the frame
+                    g.SetParent(null, false);
+                    Object.Destroy(g.gameObject);
+                }
+            foreach (var d in Drapes) d.Destroy();
+            Groups.Clear();
+            Drapes.Clear();
+            Parts.Clear();
+        }
+    }
+}

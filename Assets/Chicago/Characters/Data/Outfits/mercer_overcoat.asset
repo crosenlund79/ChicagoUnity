@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: mercer_overcoat
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: mercer_overcoat
+  title: 'Mercer: overcoat and fedora'
+  fits: 1
+  items:
+  - item: {fileID: 11400000, guid: 321c1578f241c1c4ca37256d4c935c49, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 94abd0e6450740342a91d290449ba55c, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 82e57dd73ea04b643b452560f694bce1, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.92156863, g: 0.9019608, b: 0.8392157, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 3931425bdad90134ca430791d7d535d0, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.61960787, g: 0.12156863, b: 0.09803922, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 206204579e6302048a5cde09b5dbad0e, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.15686275, g: 0.15686275, b: 0.18431373, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 19ad894845e34e84cb5ad3deb38f1194, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.15686275, g: 0.15686275, b: 0.18431373, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 7a3e82b648a714a4594c1e8f4e648881, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 0f57230b661439f4eae7b384fc04a5c9, type: 2}
+    overrides:
+    - channel: leather
+      changeColour: 1
+      colour: {r: 0.101960786, g: 0.07058824, b: 0.047058824, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: cd5db2425a1d14f48b3d46cb415100b2, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: f80c6f9466ccdc146a5f11127d59ced2, type: 2}
+    overrides: []

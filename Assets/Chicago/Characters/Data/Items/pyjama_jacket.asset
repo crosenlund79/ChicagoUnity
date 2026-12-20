@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e833c1b99575e03458cdc0dcb90b349f, type: 3}
+  m_Name: pyjama_jacket
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.ClothingItem
+  id: pyjama_jacket
+  title: Pyjama jacket
+  slot: 6
+  fits: 1
+  cut: 15
+  settings:
+    length: 0.24
+    flare: 0
+    sleeves: 0
+    collar: 0
+    doubleBreasted: 0
+    belt: 0
+    brassButtons: 0
+    furCuffs: 0
+    size: 1
+  channels:
+  - name: cloth
+    colour: {r: 0.56078434, g: 0.627451, b: 0.72156864, a: 1}
+    roughness: 0.85
+    metal: 0
+    pattern: pinstripe
+    material: {fileID: 0}
+  - name: buttons
+    colour: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
+    roughness: 0.5
+    metal: 0
+    pattern: 
+    material: {fileID: 0}
+  parts: []
+  prefabs: []
+  covers: 15
+  displaces: 09000000i
+  awayWhenHandsFull: 0

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: casual
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: casual
+  title: Cardigan and flat cap
+  fits: 1
+  items:
+  - item: {fileID: 11400000, guid: 321c1578f241c1c4ca37256d4c935c49, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 94abd0e6450740342a91d290449ba55c, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.3529412, g: 0.2901961, b: 0.22745098, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 82e57dd73ea04b643b452560f694bce1, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.78431374, g: 0.7490196, b: 0.6431373, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 50b1e9ae3bc839541baab97662fdca1e, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: fe6cd8590fa08e14ebf104516b7b0965, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 87326e5ec4f08cf43a7a6c9343e89b31, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 2dcbeb583b1ecca4fb9b0ded757b06f1, type: 2}
+    overrides: []

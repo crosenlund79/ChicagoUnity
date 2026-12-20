@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: evening_dress
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: evening_dress
+  title: Evening dress and wrap
+  fits: 2
+  items:
+  - item: {fileID: 11400000, guid: a89b09b490c84e241be27cc113dd9356, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 5369a9a4b0fb5ad44b93b6763e1d727d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 8a71db05c67ade54786c8cf96887e834, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.5411765, g: 0.14117648, b: 0.21176471, a: 1}
+      changePattern: 1
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: af11a13e9890c2b4d95c49fa93c3fe9d, type: 2}
+    overrides:
+    - channel: leather
+      changeColour: 1
+      colour: {r: 0.16470589, g: 0.05882353, b: 0.05882353, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 998cfb139522caf408dd677b9a1fa74a, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: a3b3054acb2f94146abe5813d988429e, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 828892c224e2f4944a3549480c1a78c7, type: 2}
+    overrides: []

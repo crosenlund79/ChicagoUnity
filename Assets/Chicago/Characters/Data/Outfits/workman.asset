@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: workman
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: workman
+  title: Workman
+  fits: 1
+  items:
+  - item: {fileID: 11400000, guid: 321c1578f241c1c4ca37256d4c935c49, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 94abd0e6450740342a91d290449ba55c, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 82e57dd73ea04b643b452560f694bce1, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.7882353, g: 0.7529412, b: 0.6509804, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 50b1e9ae3bc839541baab97662fdca1e, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.36862746, g: 0.36862746, b: 0.38431373, a: 1}
+      changePattern: 1
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 07396bb5dea2bbd4e945be18e4314360, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 87326e5ec4f08cf43a7a6c9343e89b31, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: b30218f3737d0ac4fa2ba4f4a28e60f9, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: f80c6f9466ccdc146a5f11127d59ced2, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.5411765, g: 0.20392157, b: 0.14901961, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}

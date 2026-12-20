@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: formal
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: formal
+  title: Top hat and carnation
+  fits: 1
+  items:
+  - item: {fileID: 11400000, guid: 321c1578f241c1c4ca37256d4c935c49, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 94abd0e6450740342a91d290449ba55c, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.078431375, g: 0.078431375, b: 0.09411765, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 82e57dd73ea04b643b452560f694bce1, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.9490196, g: 0.9372549, b: 0.9019608, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 4a49aaa4f1135d8458e16eab8afc0de0, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 206204579e6302048a5cde09b5dbad0e, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.09019608, g: 0.08627451, b: 0.101960786, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: ea113e6aaa8799741a4a32fa3d5e3628, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.9254902, g: 0.9098039, b: 0.8627451, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+    - channel: buttons
+      changeColour: 1
+      colour: {r: 0.84705883, g: 0.8156863, b: 0.72156864, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 6389740ccbf416c4fa1b1ec7702e2cc2, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.09019608, g: 0.08627451, b: 0.101960786, a: 1}
+      changePattern: 1
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 0f57230b661439f4eae7b384fc04a5c9, type: 2}
+    overrides:
+    - channel: leather
+      changeColour: 1
+      colour: {r: 0.050980393, g: 0.043137256, b: 0.043137256, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: cdbabf85eebd41e4d9b185362f1ba34f, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: f00e0574ad45c0a43b3e55a0fb9e1ce0, type: 2}
+    overrides: []

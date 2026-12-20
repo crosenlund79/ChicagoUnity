@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a15ee66f4e3a4c9448fc51b8cb633315, type: 3}
+  m_Name: rourke
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.CharacterDefinition
+  id: rourke
+  title: Mr. Rourke
+  body: 1
+  height: 1.02
+  girth: 1.3
+  skin: {r: 0.8862745, g: 0.65882355, b: 0.54901963, a: 1}
+  hairColour: {r: 0.47843137, g: 0.45490196, b: 0.4392157, a: 1}
+  baseBody: {fileID: 11400000, guid: 74bc82fd2f47e024a99694cffc611dec, type: 2}
+  head: {fileID: 11400000, guid: 3012be00620719941aa19cdb69489668, type: 2}
+  hair: {fileID: 11400000, guid: 6144602609d63f746b5016a64323d8d1, type: 2}
+  facialHair: {fileID: 0}
+  defaultOutfit: {fileID: 11400000, guid: 26ca6a16d68ab4f49bc48b55b51381c7, type: 2}
+  shippedSheet: boss

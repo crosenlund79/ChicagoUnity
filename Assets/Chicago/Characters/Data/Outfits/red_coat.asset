@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: red_coat
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: red_coat
+  title: Red coat and stole
+  fits: 2
+  items:
+  - item: {fileID: 11400000, guid: a89b09b490c84e241be27cc113dd9356, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 5369a9a4b0fb5ad44b93b6763e1d727d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 5be20c3369e98b940b8f3b17f7c82fe4, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.22745098, g: 0.16470589, b: 0.18039216, a: 1}
+      changePattern: 1
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: f4f6cdf46be11e04998ddd52922dc218, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: af11a13e9890c2b4d95c49fa93c3fe9d, type: 2}
+    overrides:
+    - channel: leather
+      changeColour: 1
+      colour: {r: 0.16470589, g: 0.05882353, b: 0.05882353, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 403d89456c26d5546aaa7468e382d61c, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.12156863, g: 0.09803922, b: 0.09803922, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 9b947c2f9e105d445ab4559fbd9015c0, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: d08cd0bd5bda21e47b06ba65e070bdbf, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 8e10789f6e6248d418a237dbf3f7410c, type: 2}
+    overrides:
+    - channel: leather
+      changeColour: 1
+      colour: {r: 0.12156863, g: 0.09803922, b: 0.09803922, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}

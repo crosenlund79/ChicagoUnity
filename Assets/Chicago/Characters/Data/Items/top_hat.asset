@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e833c1b99575e03458cdc0dcb90b349f, type: 3}
+  m_Name: top_hat
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.ClothingItem
+  id: top_hat
+  title: Top hat (imported model)
+  slot: 16
+  fits: 1
+  cut: 0
+  settings:
+    length: 0.24
+    flare: 0
+    sleeves: 0
+    collar: 0
+    doubleBreasted: 0
+    belt: 0
+    brassButtons: 0
+    furCuffs: 0
+    size: 1
+  channels:
+  - name: cloth
+    colour: {r: 0.09411765, g: 0.09019608, b: 0.105882354, a: 1}
+    roughness: 0.4
+    metal: 0
+    pattern: 
+    material: {fileID: 0}
+  parts: []
+  prefabs:
+  - prefab: {fileID: 919132149155446097, guid: 4f5e3ec6de8e45349a94fd11cadca0c8, type: 3}
+    joint: 3
+    position: {x: 0, y: 0.07, z: 0}
+    rotation: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    region: 0
+    mirrored: 0
+    channel: cloth
+    followBones: 0
+  covers: 0
+  displaces: 
+  awayWhenHandsFull: 0

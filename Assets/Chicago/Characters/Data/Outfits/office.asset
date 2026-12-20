@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: office
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: office
+  title: Blouse, skirt and cardigan
+  fits: 2
+  items:
+  - item: {fileID: 11400000, guid: a89b09b490c84e241be27cc113dd9356, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 5369a9a4b0fb5ad44b93b6763e1d727d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 2536008d28e7a9b4ba4d6ad66816cb93, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: ac651683fe8efdf4b881578d88e920ca, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.22745098, g: 0.22745098, b: 0.26666668, a: 1}
+      changePattern: 1
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: fe6cd8590fa08e14ebf104516b7b0965, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.47843137, g: 0.22745098, b: 0.22745098, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: af11a13e9890c2b4d95c49fa93c3fe9d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: c5579638fa748ef4fbdb5e324ccf5e78, type: 2}
+    overrides: []

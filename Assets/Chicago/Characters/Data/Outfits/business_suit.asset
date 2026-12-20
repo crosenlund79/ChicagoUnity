@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: business_suit
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: business_suit
+  title: Business suit
+  fits: 1
+  items:
+  - item: {fileID: 11400000, guid: 321c1578f241c1c4ca37256d4c935c49, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 94abd0e6450740342a91d290449ba55c, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 82e57dd73ea04b643b452560f694bce1, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.91764706, g: 0.9098039, b: 0.8784314, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 3931425bdad90134ca430791d7d535d0, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.18431373, g: 0.2901961, b: 0.47843137, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 206204579e6302048a5cde09b5dbad0e, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.42352942, g: 0.4392157, b: 0.47058824, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 19ad894845e34e84cb5ad3deb38f1194, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 0f57230b661439f4eae7b384fc04a5c9, type: 2}
+    overrides:
+    - channel: leather
+      changeColour: 1
+      colour: {r: 0.09019608, g: 0.06666667, b: 0.050980393, a: 1}
+      changePattern: 0
+      pattern: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: eb26107c60c19524c87e8daf7b7937fd, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 15b6baac46e31fe43a25fc43a6e22a7c, type: 2}
+    overrides: []

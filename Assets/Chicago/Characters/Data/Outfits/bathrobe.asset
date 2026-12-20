@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: bathrobe
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: bathrobe
+  title: Pyjamas and bathrobe
+  fits: 1
+  items:
+  - item: {fileID: 11400000, guid: 321c1578f241c1c4ca37256d4c935c49, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 686c60be85b4e9e43997bcd66a08497d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 6e985d4d3ffe0f84ca99bf1c08cf3ca2, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: bd99edc7249b16844811804120f7ead2, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: cafb7994dad05ae44af2076603fff77a, type: 2}
+    overrides: []
