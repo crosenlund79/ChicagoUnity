@@ -1,0 +1,1 @@
+{ "name": "Chicago.Characters.Designer", "rootNamespace": "Chicago.Characters.Designer", "references": ["Chicago.Characters", "Chicago.Characters.Room", "Chicago.Game", "Unity.InputSystem", "UnityEngine.UI"], "autoReferenced": false }

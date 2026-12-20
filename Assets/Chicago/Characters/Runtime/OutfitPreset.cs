@@ -13,8 +13,15 @@ namespace Chicago.Characters
         public Color colour = Color.grey;
         public bool changePattern;
         public string pattern = "";
-        [Tooltip("Instead of both: a material of your own")]
+        public bool changeOpacity, changeSmoothness, changeSheen, changeTexture;
+        [Range(0, 1)] public float opacity = 1, smoothness = .15f, sheen;
+        public string texture = "";
+        [Tooltip("One of Fabrics.All by id; empty: as the item has it")]
+        public string fabric = "";
+        [Tooltip("Instead of all these: a material of your own")]
         public Material material;
+
+        public ChannelOverride Copy() => (ChannelOverride)MemberwiseClone();
     }
 
     [Serializable]

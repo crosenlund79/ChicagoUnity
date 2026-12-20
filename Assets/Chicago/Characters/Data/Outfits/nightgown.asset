@@ -27,4 +27,13 @@ MonoBehaviour:
       colour: {r: 0.5411765, g: 0.41568628, b: 0.47843137, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}

@@ -10,7 +10,7 @@ Shader "Chicago/CharacterShadow"
     }
     SubShader
     {
-        Tags { "RenderType" = "Transparent" "Queue" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
+        Tags { "RenderType" = "Transparent" "Queue" = "Transparent-10" "RenderPipeline" = "UniversalPipeline" }
         Pass
         {
             Cull Off ZWrite Off ZTest LEqual BlendOp Min Blend One One
@@ -25,6 +25,7 @@ Shader "Chicago/CharacterShadow"
             CBUFFER_END
             #include "ChicagoCharacterLight.hlsl"
             float4 _CharShadow;   // towards the light, as this floor sees it
+            float _Through;       // how much light the cloth that throws it lets by
 
             struct V { float4 p : SV_POSITION; float h : TEXCOORD0; float3 w : TEXCOORD1; };
 
@@ -43,7 +44,7 @@ Shader "Chicago/CharacterShadow"
             float4 frag(V i) : SV_Target
             {
                 float3 floorColour = Painted(_BaseColor.rgb, float3(0, 1, 0), normalize(_WorldSpaceCameraPos - i.w), i.w, _Surface.x, 0);
-                return float4(floorColour * (1 - _Dark * saturate(1.15 - i.h * 0.3)), 1);
+                return float4(floorColour * (1 - _Dark * (1 - _Through) * saturate(1.15 - i.h * 0.3)), 1);
             }
             ENDHLSL
         }

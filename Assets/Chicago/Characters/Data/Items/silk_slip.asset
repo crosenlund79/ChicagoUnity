@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e833c1b99575e03458cdc0dcb90b349f, type: 3}
+  m_Name: silk_slip
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.ClothingItem
+  id: silk_slip
+  title: Silk slip
+  slot: 4
+  fits: 2
+  cut: 12
+  settings:
+    length: 0.5
+    flare: 0
+    sleeves: 0
+    collar: 0
+    doubleBreasted: 0
+    belt: 0
+    brassButtons: 0
+    furCuffs: 0
+    trench: 0
+    size: 1
+  channels:
+  - name: cloth
+    colour: {r: 0.9019608, g: 0.8039216, b: 0.7411765, a: 1}
+    roughness: 0.5
+    metal: 0
+    pattern: 
+    fabric: silk
+    texture: 
+    sheen: 0.6
+    transparency: 0
+    material: {fileID: 0}
+  parts: []
+  prefabs: []
+  covers: 1025
+  layer: 14
+  displaces: 
+  awayWhenHandsFull: 0

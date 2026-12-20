@@ -5,6 +5,7 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using Chicago.Characters.Designer;
 using Chicago.Characters.Room;
 
 namespace Chicago.Characters.EditorTools
@@ -16,15 +17,17 @@ namespace Chicago.Characters.EditorTools
     /// </summary>
     public static class CharacterRoomBuild
     {
-        public const string Scene = "Assets/Chicago/Characters/Scenes/CharacterRoom.unity";
-        const string Product = "Chicago 1932 - Modular Characters MC001", Exe = "Chicago1932-ModularCharacters.exe";
+        public const string Scene = "Assets/Chicago/Characters/Scenes/CharacterRoom.unity", DesignerScene = "Assets/Chicago/Characters/Scenes/CharacterDesigner.unity";
+        const string Product = "Chicago 1932 - Modular Characters MC001", Exe = "Chicago1932-ModularCharacters.exe",
+            DesignerProduct = "Chicago 1932 - Character Designer MC001", DesignerExe = "Chicago1932-CharacterDesigner.exe";
 
         /// <summary>Whatever of the wardrobe and the scene is missing, made; the assets checked.</summary>
         [MenuItem("Chicago/Characters/Prepare the testing room")]
         public static void Prepare()
         {
             WardrobeSeed.Run();
-            MakeScene();
+            MakeScene<CharacterRoom>(Scene, "Character room");
+            MakeScene<CharacterDesigner>(DesignerScene, "Character designer");
             var catalog = AssetDatabase.LoadAssetAtPath<WardrobeCatalog>(WardrobeSeed.CatalogPath);
             var problems = CatalogKeeper.Problems(catalog);
             Debug.Log($"[Characters] prepared: {catalog.items.Count} items, {catalog.outfits.Count} outfits, {catalog.characters.Count} characters; {problems.Count} problems");
@@ -45,17 +48,28 @@ namespace Chicago.Characters.EditorTools
             Windows();
         }
 
-        [MenuItem("Chicago/Characters/Open the testing room")]
-        static void Open()
+        public static void PrepareAgainAndBuildDesigner()
         {
-            if (!File.Exists(Scene)) Prepare();
-            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(Scene);
+            PrepareAgain();
+            DesignerWindows();
         }
 
-        static void MakeScene()
+        [MenuItem("Chicago/Characters/Open the testing room")]
+        static void Open() => Open(Scene);
+
+        [MenuItem("Chicago/Characters/Open the costume designer")]
+        static void OpenDesigner() => Open(DesignerScene);
+
+        static void Open(string path)
         {
-            if (File.Exists(Scene)) return;
-            Directory.CreateDirectory(Path.GetDirectoryName(Scene));
+            if (!File.Exists(path)) Prepare();
+            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(path);
+        }
+
+        static void MakeScene<T>(string path, string name) where T : CharacterRoom
+        {
+            if (File.Exists(path)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var eye = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>();
             eye.fieldOfView = 38;
@@ -64,29 +78,34 @@ namespace Chicago.Characters.EditorTools
             eye.clearFlags = CameraClearFlags.SolidColor;
             eye.GetUniversalAdditionalCameraData().renderPostProcessing = false;
             eye.gameObject.AddComponent<AudioListener>();
-            var room = new GameObject("Character room").AddComponent<CharacterRoom>();
+            var room = new GameObject(name).AddComponent<T>();
             room.catalog = AssetDatabase.LoadAssetAtPath<WardrobeCatalog>(WardrobeSeed.CatalogPath);
             room.eye = eye;
-            EditorSceneManager.SaveScene(scene, Scene);
+            EditorSceneManager.SaveScene(scene, path);
         }
 
         [MenuItem("Chicago/Characters/Build the testing room for Windows")]
-        public static void Windows()
+        public static void Windows() => Build(Scene, Product, Exe, "Builds/ModularCharacters");
+
+        [MenuItem("Chicago/Characters/Build the costume designer for Windows")]
+        public static void DesignerWindows() => Build(DesignerScene, DesignerProduct, DesignerExe, "Builds/CharacterDesigner");
+
+        static void Build(string path, string called, string exe, string into)
         {
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-roomOut");
-            string folder = i >= 0 && i + 1 < args.Length ? args[i + 1] : "Builds/ModularCharacters";
+            string folder = i >= 0 && i + 1 < args.Length ? args[i + 1] : into;
             string product = PlayerSettings.productName;
             var mode = PlayerSettings.fullScreenMode;
             BuildSummary s;
             try
             {
                 // a name of its own: its settings and log do not land among the game's
-                PlayerSettings.productName = Product;
+                PlayerSettings.productName = called;
                 PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
                 s = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { Scene }, locationPathName = folder + "/" + Exe, target = BuildTarget.StandaloneWindows64, options = BuildOptions.None
+                    scenes = new[] { path }, locationPathName = folder + "/" + exe, target = BuildTarget.StandaloneWindows64, options = BuildOptions.None
                 }).summary;
             }
             finally

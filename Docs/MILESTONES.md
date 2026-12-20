@@ -27,6 +27,11 @@ None. The next one waits for the owner.
   Mercer, Rourke, a man, a woman and the Bird; a 1932 wardrobe; data in assets; a guide (`Docs/MODULAR_CHARACTERS.md`).
 - Out of scope: the campaign, saves, a wardrobe in the game, pushing, releasing, merging.
 - Build required: yes (Win64), `Chicago1932-ModularCharacters-MC001-Windows.zip`, kept locally.
+- Second part, the **costume designer** (the owner's second brief, delivered 2026-12-20, same branch, local only): every garment's colour,
+  opacity, smoothness, sheen, texture, pattern and fabric by itself; foundation garments and underlayers; designs saved, exported and
+  imported as JSON (`Docs/CHARACTER_DESIGNER.md`). Build passed: `Chicago1932-CharacterDesigner-MC001-Windows.zip`, kept locally. Its
+  own checks and the testing room's passed. **No human has tried it yet.** Not begun, by the brief: designed characters in the city,
+  professions, shops, a wardrobe for Danny, anything of the campaign.
 
 ### U011 - The City Has a Price
 - Status: Delivered (2026-12-19) as GitHub pre-release `u011`, branch `claude/chicago-unity-u011-city-has-a-price` from the

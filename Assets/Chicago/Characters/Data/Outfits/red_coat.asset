@@ -27,6 +27,15 @@ MonoBehaviour:
       colour: {r: 0.22745098, g: 0.16470589, b: 0.18039216, a: 1}
       changePattern: 1
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: f4f6cdf46be11e04998ddd52922dc218, type: 2}
     overrides: []
@@ -37,6 +46,15 @@ MonoBehaviour:
       colour: {r: 0.16470589, g: 0.05882353, b: 0.05882353, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 403d89456c26d5546aaa7468e382d61c, type: 2}
     overrides:
@@ -45,6 +63,15 @@ MonoBehaviour:
       colour: {r: 0.12156863, g: 0.09803922, b: 0.09803922, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 9b947c2f9e105d445ab4559fbd9015c0, type: 2}
     overrides: []
@@ -57,4 +84,13 @@ MonoBehaviour:
       colour: {r: 0.12156863, g: 0.09803922, b: 0.09803922, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}

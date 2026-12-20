@@ -27,6 +27,15 @@ MonoBehaviour:
       colour: {r: 0.92156863, g: 0.9019608, b: 0.8392157, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 3931425bdad90134ca430791d7d535d0, type: 2}
     overrides:
@@ -35,6 +44,15 @@ MonoBehaviour:
       colour: {r: 0.61960787, g: 0.12156863, b: 0.09803922, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 206204579e6302048a5cde09b5dbad0e, type: 2}
     overrides:
@@ -43,6 +61,15 @@ MonoBehaviour:
       colour: {r: 0.15686275, g: 0.15686275, b: 0.18431373, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 19ad894845e34e84cb5ad3deb38f1194, type: 2}
     overrides:
@@ -51,6 +78,15 @@ MonoBehaviour:
       colour: {r: 0.15686275, g: 0.15686275, b: 0.18431373, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 7a3e82b648a714a4594c1e8f4e648881, type: 2}
     overrides: []
@@ -61,6 +97,15 @@ MonoBehaviour:
       colour: {r: 0.101960786, g: 0.07058824, b: 0.047058824, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: cd5db2425a1d14f48b3d46cb415100b2, type: 2}
     overrides: []

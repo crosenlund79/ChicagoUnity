@@ -14,17 +14,28 @@ namespace Chicago.Characters
         public class Worn
         {
             public string item;
+            public bool hidden;
             public List<Change> changes = new();
         }
 
         [Serializable]
         public class Change
         {
-            public string channel, colour, pattern;   // colour "" or pattern "-": as the item has it
+            public string channel, colour = "", pattern = "-", texture = "-", fabric = "";   // colour "", pattern or texture "-": as the item has it
+            public float opacity = -1, smoothness = -1, sheen = -1;                        // 0 to 1; below 0: as the item has it
         }
 
         public string character;
         public List<Worn> worn = new();
+    }
+
+    /// <summary>How one channel of something worn looks, all told.</summary>
+    public struct ClothLook
+    {
+        public Color Colour;
+        public float Smoothness, OwnSmoothness, Sheen, Metal;
+        public string Pattern, Texture, Fabric;
+        public Material Material;
     }
 
     /// <summary>
@@ -45,6 +56,9 @@ namespace Chicago.Characters
         public Measures Measures { get; private set; }
         /// <summary>The outfit last put on as a whole; null once nothing of one is on.</summary>
         public OutfitPreset Outfit { get; private set; }
+        /// <summary>For the costume designer: what is worn next to the skin may come off too. The linen form under it never does.</summary>
+        public bool FreeUnderlayers { get; set; }
+        bool Needed(Slot s) => Slots.IsRequired(s) && !(FreeUnderlayers && s == Slot.Underlayers);
         /// <summary>Something was put on, taken off or recoloured.</summary>
         public event Action Changed;
 
@@ -56,7 +70,11 @@ namespace Chicago.Characters
         readonly WornItem held = new();
         Dictionary<Held, Transform> heldThings;
         int batch;
-        bool stale;
+        bool stale, lifted;
+        MaterialPropertyBlock block;
+        static readonly int Lift = Shader.PropertyToID("_Lift");
+        /// <summary>Enough for what stands out of a layer (a corset's edge) to stay under the next one.</summary>
+        static float Above(int layer) => layer < 20 ? layer * .0005f : layer < 30 ? .022f + (layer - 20) * .0005f : layer < 40 ? .03f : layer < 50 ? .036f : .042f;
 
         public IReadOnlyList<WornItem> WornItems => worn;
         public IReadOnlyList<Cloth> Cloths => cloths;
@@ -107,8 +125,7 @@ namespace Chicago.Characters
                 joints[0].gameObject.SetActive(false);
                 Destroy(joints[0].gameObject);
             }
-            foreach (var c in cloths)
-                if (!c.Foreign && c.Material != null) Destroy(c.Material);
+            foreach (var c in cloths) c.Destroy();
             cloths.Clear();
             Outfit = null;
             Measures = null;
@@ -174,7 +191,7 @@ namespace Chicago.Characters
             var it = new WornItem { Item = item };
             if (overrides != null)
                 foreach (var o in overrides)
-                    it.Overrides.Add(new ChannelOverride { channel = o.channel, changeColour = o.changeColour, colour = o.colour, changePattern = o.changePattern, pattern = o.pattern, material = o.material });
+                    it.Overrides.Add(o.Copy());
             worn.Add(it);
             worn.Sort((a, b) => a.Slot.CompareTo(b.Slot));
             new Tailor(this, it).Make();
@@ -183,8 +200,8 @@ namespace Chicago.Characters
         }
 
         /// <summary>Takes off what is in this slot (all the accessories). False: nothing there, or a slot that is never empty.</summary>
-        public bool Unequip(Slot slot) => !Slots.IsRequired(slot) && TakeOff(w => w.Slot == slot);
-        public bool Unequip(string itemId) => TakeOff(w => w.Item.id == itemId && !Slots.IsRequired(w.Slot));
+        public bool Unequip(Slot slot) => !Needed(slot) && TakeOff(w => w.Slot == slot);
+        public bool Unequip(string itemId) => TakeOff(w => w.Item.id == itemId && !Needed(w.Slot));
 
         bool TakeOff(Predicate<WornItem> which)
         {
@@ -209,6 +226,63 @@ namespace Chicago.Characters
         /// <summary>A material of your own on this channel; null: back to colour and weave.</summary>
         public bool SetMaterial(string itemId, string channel, Material material) => Change(Worn(itemId), channel, o => o.material = material);
 
+        /// <summary>0: not to be seen, 1: opaque. Bodies, heads and hair stay opaque.</summary>
+        public bool SetOpacity(string itemId, string channel, float opacity) => Change(Worn(itemId), channel, o => { o.changeOpacity = true; o.opacity = Mathf.Clamp01(opacity); });
+        public bool SetSmoothness(string itemId, string channel, float smoothness) => Change(Worn(itemId), channel, o => { o.changeSmoothness = true; o.smoothness = Mathf.Clamp01(smoothness); });
+        public bool SetSheen(string itemId, string channel, float sheen) => Change(Worn(itemId), channel, o => { o.changeSheen = true; o.sheen = Mathf.Clamp01(sheen); });
+        /// <summary>One of Grain.Names.</summary>
+        public bool SetTexture(string itemId, string channel, string texture) => Change(Worn(itemId), channel, o => { o.changeTexture = true; o.texture = texture; });
+
+        /// <summary>One of Fabrics.All: its smoothness, sheen, opacity and texture; the colour and pattern stay.</summary>
+        public bool SetFabric(string itemId, string channel, string fabric)
+        {
+            var f = Fabrics.Of(fabric);
+            return f.Id == fabric && f.Id != "" && Change(Worn(itemId), channel, o =>
+            {
+                o.fabric = f.Id;
+                o.changeOpacity = o.changeSmoothness = o.changeSheen = o.changeTexture = true;
+                (o.opacity, o.smoothness, o.sheen, o.texture) = (f.Opacity, f.Smoothness, f.Sheen, f.Texture);
+            });
+        }
+
+        /// <summary>Worn but not drawn, or drawn again; nothing else about it changes.</summary>
+        public bool SetVisible(string itemId, bool on)
+        {
+            var w = Worn(itemId);
+            if (w == null || Slots.IsIdentity(w.Slot)) return false;
+            w.Hidden = !on;
+            Touched();
+            return true;
+        }
+
+        /// <summary>The linen form under the clothes is what it is: it takes no colour, no cloth and no transparency.</summary>
+        public static bool IsFixed(string channel) => channel == "linen";
+
+        /// <summary>How a channel of something looks now: the item's own, with what was changed. The colour's alpha is the opacity.</summary>
+        public ClothLook LookOf(WornItem w, string channel)
+        {
+            var o = IsFixed(channel) ? null : w.Override(channel);
+            var c = w.Item.Channel(channel);
+            bool person = Slots.IsIdentity(w.Slot);
+            var l = new ClothLook
+            {
+                // skin and hair are the person's own, whatever the item says
+                Colour = o is { changeColour: true } ? o.colour : channel == "skin" ? definition.skin : channel == "hair" ? definition.hairColour : c?.colour ?? Color.grey,
+                OwnSmoothness = 1 - (c?.roughness ?? (channel == "hair" ? .65f : .7f)), Metal = c?.metal ?? 0,
+                Sheen = o is { changeSheen: true } ? o.sheen : c?.sheen ?? 0,
+                Pattern = (o is { changePattern: true } ? o.pattern : c?.pattern) ?? "",
+                Texture = (o is { changeTexture: true } ? o.texture : c?.texture) ?? "",
+                Fabric = (!string.IsNullOrEmpty(o?.fabric) ? o.fabric : c?.fabric) ?? "",
+                Material = o?.material != null ? o.material : c?.material
+            };
+            l.Smoothness = o is { changeSmoothness: true } ? o.smoothness : l.OwnSmoothness;
+            if (person && l.Texture == "lace") l.Texture = "";
+            // trimmings fade with the garment, unless they were given an opacity of their own
+            string first = w.Item.channels.Count > 0 ? w.Item.channels[0].name : channel;
+            l.Colour.a = person ? 1 : o is { changeOpacity: true } ? o.opacity : channel != first && c is not { transparency: > 0 } ? LookOf(w, first).Colour.a : 1 - (c?.transparency ?? 0);
+            return l;
+        }
+
         /// <summary>The item's own colours again.</summary>
         public bool ClearChanges(string itemId)
         {
@@ -221,7 +295,7 @@ namespace Chicago.Characters
 
         bool Change(WornItem w, string channel, Action<ChannelOverride> how)
         {
-            if (w == null || channel != "skin" && channel != "hair" && w.Item.Channel(channel) == null) return false;
+            if (w == null || IsFixed(channel) || channel != "skin" && channel != "hair" && w.Item.Channel(channel) == null) return false;
             var o = w.Override(channel);
             if (o == null) w.Overrides.Add(o = new ChannelOverride { channel = channel, changeColour = false });
             how(o);
@@ -247,17 +321,21 @@ namespace Chicago.Characters
                 Remove(w => !Slots.IsIdentity(w.Slot));
                 foreach (var e in outfit.items)
                     if (!Equip(e.item, e.overrides)) Debug.LogWarning($"[Characters] {outfit.Title}: {(e.item != null ? e.item.Title : "a missing item")} does not fit {definition.Title}; left out", this);
-                if (Worn(Slot.Underlayers) == null)
+                if (Worn(Slot.Underlayers) == null && !FreeUnderlayers)
                 {
                     // something is always worn next to the skin: an outfit that forgets it gets the plainest there is
-                    var under = catalog.For(Slot.Underlayers, definition.body);
-                    if (under.Count > 0) Equip(under[0]);
+                    var under = PlainUnderlayer();
+                    if (under != null) Equip(under);
                     else Debug.LogWarning($"[Characters] the wardrobe has no underlayers for {definition.Title}", this);
                 }
                 Outfit = outfit;
             });
             return true;
         }
+
+        /// <summary>The one their own outfit has, or any there is.</summary>
+        ClothingItem PlainUnderlayer() =>
+            (definition.defaultOutfit != null ? definition.defaultOutfit.items.Find(e => e.item != null && e.item.slot == Slot.Underlayers)?.item : null) ?? catalog.For(Slot.Underlayers, definition.body).FirstOrDefault();
 
         public bool Apply(string outfitId) => Apply(catalog.Outfit(outfitId));
 
@@ -285,9 +363,13 @@ namespace Chicago.Characters
             var a = new Appearance { character = definition.id };
             foreach (var w in worn)
             {
-                var e = new Appearance.Worn { item = w.Item.id };
+                var e = new Appearance.Worn { item = w.Item.id, hidden = w.Hidden };
                 foreach (var o in w.Overrides)
-                    e.changes.Add(new Appearance.Change { channel = o.channel, colour = o.changeColour ? Cloth.HexOf(o.colour) : "", pattern = o.changePattern ? o.pattern : "-" });
+                    e.changes.Add(new Appearance.Change
+                    {
+                        channel = o.channel, colour = o.changeColour ? Cloth.HexOf(o.colour) : "", pattern = o.changePattern ? o.pattern : "-", texture = o.changeTexture ? o.texture : "-", fabric = o.fabric,
+                        opacity = o.changeOpacity ? o.opacity : -1, smoothness = o.changeSmoothness ? o.smoothness : -1, sheen = o.changeSheen ? o.sheen : -1
+                    });
                 a.worn.Add(e);
             }
             return a;
@@ -309,28 +391,35 @@ namespace Chicago.Characters
                 foreach (var c in e.changes)
                 {
                     bool coloured = ColorUtility.TryParseHtmlString("#" + c.colour, out var colour);
-                    changes.Add(new ChannelOverride { channel = c.channel, changeColour = coloured, colour = colour, changePattern = c.pattern != "-", pattern = c.pattern });
+                    changes.Add(new ChannelOverride
+                    {
+                        channel = c.channel, changeColour = coloured, colour = colour, changePattern = c.pattern != "-", pattern = c.pattern, changeTexture = c.texture != "-", texture = c.texture, fabric = c.fabric,
+                        changeOpacity = c.opacity >= 0, opacity = c.opacity, changeSmoothness = c.smoothness >= 0, smoothness = c.smoothness, changeSheen = c.sheen >= 0, sheen = c.sheen
+                    });
                 }
-                Equip(item, changes);
+                if (Equip(item, changes) && e.hidden && !Slots.IsIdentity(item.slot)) Worn(item.id).Hidden = true;
             }
             // never without a body, a head or something next to the skin
-            foreach (var need in new[] { definition.baseBody, definition.head, catalog.For(Slot.Underlayers, definition.body).FirstOrDefault() })
+            foreach (var need in new[] { definition.baseBody, definition.head, FreeUnderlayers ? null : PlainUnderlayer() })
                 if (need != null && Worn(need.slot) == null) Equip(need);
             Outfit = null;
         });
 
         // ------------------------------------------------------------------ keeping it together
 
-        internal Cloth ClothOf(string hex, float rough, float metal, string pattern, string tag)
+        internal Cloth ClothOf(string hex, float rough, float metal, string pattern, string tag, float alpha = 1, float sheen = 0, string fabric = "", string texture = "", int layer = 0)
         {
+            if (sheen == 0) fabric = "";   // it only says what the sheen is like
+            bool sheer = alpha < .995f || texture == "lace";
             foreach (var c in cloths)
-                if (!c.Foreign && c.Hex == hex && Mathf.Abs(c.Rough - rough) < .005f && Mathf.Abs(c.Metal - metal) < .005f && c.Pattern == pattern)
+                if (!c.Foreign && c.Hex == hex && Mathf.Abs(c.Rough - rough) < .005f && Mathf.Abs(c.Metal - metal) < .005f && c.Pattern == pattern
+                    && Mathf.Abs(c.Alpha - alpha) < .002f && Mathf.Abs(c.Sheen - sheen) < .002f && c.Fabric == fabric && c.Texture == texture && (!sheer || c.Layer == layer))
                 {
                     c.Tag ??= tag;
                     return c;
                 }
             ColorUtility.TryParseHtmlString("#" + hex, out var colour);
-            var made = new Cloth { Hex = hex, Colour = colour, Rough = rough, Metal = metal, Pattern = pattern, Tag = tag };
+            var made = new Cloth { Hex = hex, Colour = colour, Rough = rough, Metal = metal, Pattern = pattern, Tag = tag, Alpha = alpha, Sheen = sheen, Fabric = fabric, Texture = texture, Layer = layer };
             made.Make(catalog.characterShader);
             cloths.Add(made);
             return made;
@@ -358,15 +447,29 @@ namespace Chicago.Characters
             {
                 foreach (var p in w.Parts)
                     // (a stiff skirt, as baked, does not hide a leg that steps out of it)
-                    p.Renderer.enabled = p.Region == Region.None || p.Region == Region.Thighs && drapes == DrapeMode.AsBaked && w.Slot != Slot.Base || !worn.Exists(o => o != w && o.Layer > Slots.Layer(w.Slot, p.Region) && (o.Item.covers & p.Region) != 0);
+                    p.Renderer.enabled = !w.Hidden && (p.Region == Region.None || p.Region == Region.Thighs && drapes == DrapeMode.AsBaked && w.Slot != Slot.Base || !worn.Exists(o => o != w && !o.Hidden && o.Layer > w.LayerOf(p.Region) && (o.Item.covers & p.Region) != 0 && !o.Sheer));
                 foreach (var d in w.Drapes) d.Shown = w.Parts.Exists(p => p.Drape == d && p.Renderer.enabled);
             }
+            // Through see-through cloth several layers are seen at once, some cut to the very same surface: each is then drawn
+            // a little nearer than the one under it (only in depth; no shape moves).
+            bool sheer = worn.Exists(w => !w.Hidden && w.Sheer);
+            if (sheer || lifted)
+            {
+                block ??= new MaterialPropertyBlock();
+                foreach (var w in worn)
+                foreach (var p in w.Parts)
+                {
+                    block.SetFloat(Lift, Above(w.LayerOf(p.Region)));
+                    p.Renderer.SetPropertyBlock(sheer ? block : null);
+                }
+            }
+            lifted = sheer;
             // the materials nothing uses any more
             var used = new HashSet<Cloth>(worn.SelectMany(w => w.Parts).Concat(held.Parts).Select(p => p.Cloth));
             cloths.RemoveAll(c =>
             {
                 if (used.Contains(c)) return false;
-                if (!c.Foreign && c.Material != null) Destroy(c.Material);
+                c.Destroy();
                 return true;
             });
             if (cloths.Count > 255) Debug.LogError($"[Characters] {definition.Title} is made of {cloths.Count} materials; the pixel figure can tell 255 apart", this);
@@ -429,7 +532,8 @@ namespace Chicago.Characters
             {
                 HipL = At(FigureJoint.LeftThigh), KneeL = At(FigureJoint.LeftShin), AnkleL = At(FigureJoint.LeftFoot),
                 HipR = At(FigureJoint.RightThigh), KneeR = At(FigureJoint.RightShin), AnkleR = At(FigureJoint.RightFoot),
-                Thigh = Measures.ThighTop, Shin = Measures.Shin, Upper = Measures.UpperLeg
+                Thigh = Measures.ThighTop, Shin = Measures.Shin, Upper = Measures.UpperLeg,
+                Room = worn.Where(w => w.Parts.Exists(p => p.Region == Region.Thighs && p.Visible)).Select(w => Tailor.Room(w.Item.cut)).DefaultIfEmpty().Max()
             };
         }
 

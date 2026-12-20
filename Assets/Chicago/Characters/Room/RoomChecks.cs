@@ -17,24 +17,24 @@ namespace Chicago.Characters.Room
     /// </summary>
     public class RoomChecks : MonoBehaviour
     {
-        CharacterRoom room;
-        string folder;
+        protected CharacterRoom room;
+        protected string folder;
         readonly StringBuilder report = new();
         int passed, failed, errors;
 
-        public static void StartIfAsked(CharacterRoom room)
+        public static void StartIfAsked<T>(CharacterRoom room) where T : RoomChecks
         {
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-roomtest");
             if (i < 0 || i + 1 >= args.Length) return;
-            var c = room.gameObject.AddComponent<RoomChecks>();
+            var c = room.gameObject.AddComponent<T>();
             c.room = room;
             c.folder = args[i + 1];
         }
 
-        void Say(string s) => report.AppendLine(s);
+        protected void Say(string s) => report.AppendLine(s);
 
-        void Check(string what, bool ok, string detail = "")
+        protected void Check(string what, bool ok, string detail = "")
         {
             if (ok) passed++; else failed++;
             Say($"{(ok ? "PASS" : "FAIL")}  {what}{(detail != "" ? "  (" + detail + ")" : "")}");
@@ -46,11 +46,7 @@ namespace Chicago.Characters.Room
             Application.logMessageReceived += Heard;
             yield return null;
             room.ShowAll(true);   // everybody there: of somebody switched off nothing is visible, and a check would pass by seeing nothing
-            var steps = new (string name, Func<IEnumerator> run)[]
-            {
-                ("wardrobe", () => Plain(Wardrobe)), ("identity", () => Plain(Identity)), ("clothes and legs", () => Plain(Legs)), ("layers", () => Plain(Layers)), ("outside models", Outside),
-                ("the shipped sheets", () => Plain(Sheets)), ("speed", () => Plain(Speed)), ("nothing left behind", Leaks), ("hands", Hands), ("controls", Controls), ("pictures", Pictures)
-            };
+            var steps = Steps();
             int only = Array.IndexOf(Environment.GetCommandLineArgs(), "-only");
             string wanted = only > 0 ? Environment.GetCommandLineArgs()[only + 1] : "";
             foreach (var (name, run) in steps)
@@ -80,7 +76,13 @@ namespace Chicago.Characters.Room
             Application.Quit(failed == 0 ? 0 : 1);
         }
 
-        static IEnumerator Plain(Action run)
+        protected virtual (string name, Func<IEnumerator> run)[] Steps() => new (string, Func<IEnumerator>)[]
+        {
+            ("wardrobe", () => Plain(Wardrobe)), ("identity", () => Plain(Identity)), ("clothes and legs", () => Plain(Legs)), ("layers", () => Plain(Layers)), ("outside models", Outside),
+            ("the shipped sheets", () => Plain(Sheets)), ("speed", () => Plain(Speed)), ("nothing left behind", Leaks), ("hands", Hands), ("controls", Controls), ("pictures", Pictures)
+        };
+
+        protected static IEnumerator Plain(Action run)
         {
             run();
             yield break;
@@ -93,8 +95,8 @@ namespace Chicago.Characters.Room
             Say($"{type}: {text}" + (type is LogType.Exception ? "\n" + stack : ""));
         }
 
-        static string Json(ModularCharacter c) => JsonUtility.ToJson(c.Capture());
-        ModularCharacter Person(string id) => room.People.Find(p => p.Definition.id == id);
+        protected static string Json(ModularCharacter c) => JsonUtility.ToJson(c.Capture());
+        protected ModularCharacter Person(string id) => room.People.Find(p => p.Definition.id == id);
 
         // ------------------------------------------------------------------ what can be done with the clothes
 
@@ -594,7 +596,7 @@ namespace Chicago.Characters.Room
 
         RenderTexture cell;
 
-        Color32[] Shoot(int w, int h)
+        protected Color32[] Shoot(int w, int h)
         {
             if (cell == null || cell.width != w || cell.height != h)
             {
@@ -617,7 +619,7 @@ namespace Chicago.Characters.Room
         }
 
         /// <summary>Many small pictures as one, left to right and down. Between two pictures a frame passes, for the shadows drawn this frame to be gone.</summary>
-        IEnumerator Contact(string name, int cols, int w, int h, List<Action> shots)
+        protected IEnumerator Contact(string name, int cols, int w, int h, List<Action> shots)
         {
             int rows = (shots.Count + cols - 1) / cols;
             var t = new Texture2D(cols * w, rows * h, TextureFormat.RGBA32, false);
@@ -722,11 +724,15 @@ namespace Chicago.Characters.Room
                 Check("in a window the figure has its shadow", shade < bare * .9f, $"{shade:0.00} against {bare:0.00}");
                 Destroy(t);
             }
-            yield return Screens();
+            var ui = room.GetComponent<RoomUi>();
+            yield return Screens(() => ui.Bring(true),
+                ("room", () => { room.Select(0); (room.Turn, room.Height, room.Zoom) = (18, 10, 3.3f); room.Play(Movement.Idle); ui.Pick(room.Who.Worn(Slot.Coat)); }),
+                ("room_night", () => { room.Select(1); room.SetLight(RoomLight.NightStreet); (room.Turn, room.Height, room.Zoom) = (-20, 12, 3.3f); room.Play(Movement.Idle); ui.Pick(room.Who.Worn(Slot.Jacket)); }),
+                ("room_dress", () => { room.Select(4); room.SetLight(RoomLight.WarmRoom); room.Who.Apply("evening_dress"); (room.Turn, room.Height, room.Zoom) = (20, 8, 3.3f); ui.Pick(room.Who.Worn(Slot.Dress)); }));
         }
 
         /// <summary>The room with its controls, as on a screen: the panels are drawn by a second camera over the picture.</summary>
-        IEnumerator Screens()
+        protected IEnumerator Screens(Action bring, params (string name, Action set)[] shots)
         {
             var size = new Vector2Int(1600, 900);
             var whole = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
@@ -748,18 +754,12 @@ namespace Chicago.Characters.Room
                 c.worldCamera = pane;
                 c.planeDistance = c.sortingOrder < 0 ? 20 : 10;
             }
-            var ui = room.GetComponent<RoomUi>();
-            foreach (var (name, set) in new (string, Action)[]
-                     {
-                         ("room", () => { room.Select(0); (room.Turn, room.Height, room.Zoom) = (18, 10, 3.3f); room.Play(Movement.Idle); ui.Pick(room.Who.Worn(Slot.Coat)); }),
-                         ("room_night", () => { room.Select(1); room.SetLight(RoomLight.NightStreet); (room.Turn, room.Height, room.Zoom) = (-20, 12, 3.3f); room.Play(Movement.Idle); ui.Pick(room.Who.Worn(Slot.Jacket)); }),
-                         ("room_dress", () => { room.Select(4); room.SetLight(RoomLight.WarmRoom); room.Who.Apply("evening_dress"); (room.Turn, room.Height, room.Zoom) = (20, 8, 3.3f); ui.Pick(room.Who.Worn(Slot.Dress)); })
-                     })
+            foreach (var (name, set) in shots)
             {
                 set();
                 room.Face();
                 room.Who.GetComponent<FigureMotion>().Snap(Movement.Idle, 0);
-                for (int i = 0; i < 3; i++) { ui.Bring(true); Canvas.ForceUpdateCanvases(); yield return null; }
+                for (int i = 0; i < 3; i++) { bring(); Canvas.ForceUpdateCanvases(); yield return null; }
                 foreach (var t in FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude)) t.SetAllDirty();   // the letters as they are in the font's picture now
                 Canvas.ForceUpdateCanvases();
                 room.Aim();

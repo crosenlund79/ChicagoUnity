@@ -73,7 +73,7 @@ namespace Chicago.Characters
                 case >= Cut.Fedora and <= Cut.Headband: Hat(cut); break;
                 case Cut.Spectacles: Glasses(false); break;
                 case Cut.DarkGlasses: Glasses(true); break;
-                default: Extra(cut); break;
+                default: if (!Under(cut)) Extra(cut); break;
             }
         }
 
@@ -86,6 +86,7 @@ namespace Chicago.Characters
             Trunk(linen, 0);
             Across("shoulders", skin, 0);
             Seat(linen, .96f);
+            Hips(linen, 1.03f, -.085f);
             Add(FigureJoint.Chest, "neck", Region.None, Cyl(.047f, .054f, .13f), skin, V(0, m.Neck + .045f, .004f));
             Legs(skin, m.BareThigh, m.BareShin);
             foreach (int side in Sides)
@@ -297,16 +298,17 @@ namespace Chicago.Characters
             Trunk(cloth, 0);
             Straps(cloth, .016f);
             Seat(cloth, .98f);
+            Hips(cloth, 1.06f, -.08f);
             Hang(-.01f, -.01f, m.TrunkBottom * 1.01f, m.TrunkBottom * 1.35f, m.Depth * 1.15f, s.length, cloth, C("cloth", .12f, .6f), .02f, null);
         }
 
         /// <summary>Over both shoulders, front and back; from the waistband, crossing behind, or only as high as a slip needs.</summary>
-        void Straps(Cloth cloth, float width, float spread = .075f, float behind = .06f, bool toWaist = false)
+        void Straps(Cloth cloth, float width, float spread = .075f, float behind = .06f, bool toWaist = false, Region region = Region.Braces)
         {
             foreach (int side in Sides)
             {
                 var line = new List<(Vector3, Vector3)>();
-                float low = m.Neck - .1f, off = .004f + (side > 0 ? .0015f : 0);
+                float low = m.Neck - .1f, off = (toWaist ? .004f : .007f) + (side > 0 ? .0015f : 0);
                 void Point(float x, float y, bool back)
                 {
                     float a = m.Shape.Angle(x, y);
@@ -316,7 +318,7 @@ namespace Chicago.Characters
                 if (toWaist) for (int i = 0; i < 6; i++) Point(spread * side, Mathf.Lerp(.01f, low, i / 6f), false);
                 for (int i = 0; i <= 12; i++) line.Add(m.Shape.Over(Mathf.Lerp(spread, behind, i / 12f) * side, Mathf.Lerp(-90, 90, i / 12f), off));
                 if (toWaist) for (int i = 5; i >= 0; i--) Point(Mathf.Lerp(-.045f, behind, i / 6f) * side, Mathf.Lerp(.01f, low, i / 6f), true);
-                Strap(FigureJoint.Chest, "strap", Region.Braces, cloth, width, .004f, line);
+                Strap(FigureJoint.Chest, "strap", region, cloth, width, .004f, line);
             }
         }
 
@@ -529,6 +531,7 @@ namespace Chicago.Characters
                 Stick("buckle", Region.None, Fixed("b59a5a", .35f, .6f), Box(.048f, .046f, .008f), 0, .025f, .015f);
             }
             SideSeams(seam);
+            if (s.trench) Trench(cloth, dark);
         }
 
         /// <summary>A bathrobe or a dressing gown: loose, a shawl collar, a sash tied at the side.</summary>

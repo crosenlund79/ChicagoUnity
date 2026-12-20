@@ -25,6 +25,15 @@ MonoBehaviour:
       colour: {r: 0.3529412, g: 0.2901961, b: 0.22745098, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 82e57dd73ea04b643b452560f694bce1, type: 2}
     overrides:
@@ -33,6 +42,15 @@ MonoBehaviour:
       colour: {r: 0.78431374, g: 0.7490196, b: 0.6431373, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 50b1e9ae3bc839541baab97662fdca1e, type: 2}
     overrides: []

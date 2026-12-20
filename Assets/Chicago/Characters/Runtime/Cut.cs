@@ -14,6 +14,8 @@ namespace Chicago.Characters
         Oxfords, Boots, Spectators, Heels, Slippers, Gloves, LongGloves,
         Fedora, Homburg, Bowler, FlatCap, NewsboyCap, PoliceCap, Cloche, Beret, SmallHat, Headband,
         Spectacles, DarkGlasses,
-        Braces, WatchChain, PocketSquare, Scarf, Handbag, Pearls, Stole, Wrap, PoliceStar, SamBrowne, Nightstick
+        Braces, WatchChain, PocketSquare, Scarf, Handbag, Pearls, Stole, Wrap, PoliceStar, SamBrowne, Nightstick,
+        Camisole, Corset, Girdle, Brassiere, Chemise, Teddy, Combinations, Briefs, Bloomers, FrenchKnickers, GarterBelt, AnkleBoots,
+        Undershirt, LongUnderwear, BoxerShorts, SockGarters, Necklace, Earrings
     }
 }

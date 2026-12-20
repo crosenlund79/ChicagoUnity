@@ -26,6 +26,7 @@ MonoBehaviour:
     belt: 1
     brassButtons: 0
     furCuffs: 0
+    trench: 0
     size: 1
   channels:
   - name: cloth
@@ -33,15 +34,24 @@ MonoBehaviour:
     roughness: 0.8
     metal: 0
     pattern: check
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
     material: {fileID: 0}
   - name: trim
     colour: {r: 0.9254902, g: 0.9019608, b: 0.84705883, a: 1}
     roughness: 0.7
     metal: 0
     pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
     material: {fileID: 0}
   parts: []
   prefabs: []
   covers: 167427
+  layer: 0
   displaces: 0600000008000000070000000b000000i
   awayWhenHandsFull: 0

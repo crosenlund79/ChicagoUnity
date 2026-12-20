@@ -26,6 +26,7 @@ MonoBehaviour:
     belt: 0
     brassButtons: 0
     furCuffs: 0
+    trench: 0
     size: 1
   channels:
   - name: leather
@@ -33,9 +34,14 @@ MonoBehaviour:
     roughness: 0.35
     metal: 0
     pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
     material: {fileID: 0}
   parts: []
   prefabs: []
   covers: 16384
+  layer: 0
   displaces: 
   awayWhenHandsFull: 0

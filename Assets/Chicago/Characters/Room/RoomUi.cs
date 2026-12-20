@@ -11,7 +11,7 @@ namespace Chicago.Characters.Room
     {
         const float Left = 246, Right = 330, Notes = 292, Line = 18;
         static readonly Color Back = new(.055f, .05f, .05f, 1), Raised = new(.13f, .115f, .1f, 1), Lit = new(.36f, .25f, .13f, 1);
-        static readonly Slot[] Rows = Slots.All.Where(s => s != Slot.Accessories).ToArray();
+        static readonly Slot[] Rows = Slots.All.Where(s => s < Slot.Accessories).ToArray();
         static readonly string[] Palette =
         {
             "17161a", "2c2b31", "3d3e46", "6c7078", "a6a7b2", "e8e4d8", "f2efe6", "c9c0a6", "a8875c", "7a5a33", "4a3527", "2a1a10",

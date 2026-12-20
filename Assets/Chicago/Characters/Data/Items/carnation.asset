@@ -26,6 +26,7 @@ MonoBehaviour:
     belt: 0
     brassButtons: 0
     furCuffs: 0
+    trench: 0
     size: 1
   channels:
   - name: petals
@@ -33,12 +34,20 @@ MonoBehaviour:
     roughness: 0.8
     metal: 0
     pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
     material: {fileID: 0}
   - name: leaf
     colour: {r: 0.18431373, g: 0.3529412, b: 0.20392157, a: 1}
     roughness: 0.8
     metal: 0
     pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
     material: {fileID: 0}
   parts:
   - name: flower
@@ -67,5 +76,6 @@ MonoBehaviour:
     mirrored: 0
   prefabs: []
   covers: 0
+  layer: 0
   displaces: 
   awayWhenHandsFull: 0

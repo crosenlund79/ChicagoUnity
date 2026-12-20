@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: cocktail
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: cocktail
+  title: Cocktail dress
+  fits: 2
+  items:
+  - item: {fileID: 11400000, guid: bb4021bc2482fce40875b33ab59f6bbd, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 5369a9a4b0fb5ad44b93b6763e1d727d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: ac1687d1fb13cf848abe41ff2624ae08, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: af11a13e9890c2b4d95c49fa93c3fe9d, type: 2}
+    overrides:
+    - channel: leather
+      changeColour: 1
+      colour: {r: 0.101960786, g: 0.0627451, b: 0.078431375, a: 1}
+      changePattern: 0
+      pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 998cfb139522caf408dd677b9a1fa74a, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.10980392, g: 0.078431375, b: 0.09411765, a: 1}
+      changePattern: 0
+      pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: c008c2bcfde1bf149bb405a94e48d36f, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: c1b1c2c807be1884cb8fbdd4985e042d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 9b947c2f9e105d445ab4559fbd9015c0, type: 2}
+    overrides: []

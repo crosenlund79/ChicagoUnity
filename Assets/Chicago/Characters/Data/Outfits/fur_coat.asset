@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b10c06bdd12b1bc4595a0f70eb2eff5a, type: 3}
+  m_Name: fur_coat
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.OutfitPreset
+  id: fur_coat
+  title: Fur coat
+  fits: 2
+  items:
+  - item: {fileID: 11400000, guid: bb4021bc2482fce40875b33ab59f6bbd, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 5369a9a4b0fb5ad44b93b6763e1d727d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 5be20c3369e98b940b8f3b17f7c82fe4, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.17254902, g: 0.16470589, b: 0.1882353, a: 1}
+      changePattern: 1
+      pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 3159f5bb0961beb4b967e1e73b8db005, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: af11a13e9890c2b4d95c49fa93c3fe9d, type: 2}
+    overrides: []
+  - item: {fileID: 11400000, guid: 403d89456c26d5546aaa7468e382d61c, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.12156863, g: 0.09803922, b: 0.09803922, a: 1}
+      changePattern: 0
+      pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 77206b3882663b941995a2666a4f3600, type: 2}
+    overrides:
+    - channel: cloth
+      changeColour: 1
+      colour: {r: 0.16470589, g: 0.13333334, b: 0.14901961, a: 1}
+      changePattern: 0
+      pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
+      material: {fileID: 0}
+  - item: {fileID: 11400000, guid: 789e40499561fc34eb6a2d5be8ef0b71, type: 2}
+    overrides: []

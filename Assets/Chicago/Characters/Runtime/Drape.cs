@@ -64,6 +64,8 @@ namespace Chicago.Characters
         {
             public Vector3 HipL, KneeL, AnkleL, HipR, KneeR, AnkleR;
             public float Thigh, Shin, Upper;
+            /// <summary>What wide short legs worn under it take up.</summary>
+            public float Room;
         }
 
         static Vector3 Along(Vector3 hip, Vector3 knee, Vector3 ankle, float upper, float s) =>
@@ -104,7 +106,7 @@ namespace Chicago.Characters
                     longR = 1 / Mathf.Max(.5f, Vector3.Dot((legs.KneeR - legs.HipR).normalized, down));
                     if (sl > legs.Upper) longL = longR = 1;
                     // from the waist the hips swell into the thighs
-                    if (r > 0) legR = (Mathf.Lerp(legs.Thigh, legs.Shin, Mathf.Clamp01((sl - legs.Upper + .04f) / .12f)) + margin) * Mathf.SmoothStep(0, 1, (sl + .04f) / .075f);
+                    if (r > 0) legR = (Mathf.Lerp(legs.Thigh, legs.Shin, Mathf.Clamp01((sl - legs.Upper + .04f) / .12f)) + margin + legs.Room * Mathf.Clamp01((legs.Upper - sl) / .1f)) * Mathf.SmoothStep(0, 1, (sl + .04f) / .075f);
                 }
                 for (int i = 0; i <= Around; i++)
                 {

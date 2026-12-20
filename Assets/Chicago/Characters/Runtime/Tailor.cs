@@ -36,37 +36,33 @@ namespace Chicago.Characters
 
         // ------------------------------------------------------------------ cloth
 
-        (string hex, ColourChannel of, Material material) Look(string channel)
+        Cloth Dyed(ClothLook l, float darker, float rough, float metal, string pattern, string tag)
         {
-            var o = worn.Override(channel);
-            var c = item.Channel(channel);
-            // skin and hair are the person's own, whatever the item says
-            Color colour = channel == "skin" ? who.Definition.skin : channel == "hair" ? who.Definition.hairColour : c?.colour ?? Color.grey;
-            if (o is { changeColour: true }) colour = o.colour;
-            var material = o?.material != null ? o.material : c?.material;
-            return (Cloth.HexOf(colour), c, material);
+            if (l.Material != null) return who.ClothOf(l.Material);
+            string hex = Cloth.HexOf(l.Colour);
+            return who.ClothOf(darker == 0 ? hex : Cloth.Shade(hex, darker), rough, metal, pattern, tag, l.Colour.a, l.Sheen, l.Fabric, l.Texture, worn.Layer);
         }
 
         /// <summary>A channel of the item as it is.</summary>
         Cloth C(string channel, string tag = null)
         {
-            var (hex, c, material) = Look(channel);
-            if (material != null) return who.ClothOf(material);
-            var o = worn.Override(channel);
-            return who.ClothOf(hex, c?.roughness ?? (channel == "hair" ? .65f : .7f), c?.metal ?? 0, o is { changePattern: true } ? o.pattern : c?.pattern ?? "", tag);
+            var l = who.LookOf(worn, channel);
+            return Dyed(l, 0, 1 - l.Smoothness, l.Metal, l.Pattern, tag);
         }
 
-        /// <summary>A darker shade of a channel, plain unless a weave is asked for.</summary>
+        /// <summary>A darker shade of a channel, plain unless a weave is asked for; smoother or rougher by as much as the channel was made so.</summary>
         Cloth C(string channel, float darker, float rough, float metal = 0, bool woven = false, string tag = null)
         {
-            var (hex, c, material) = Look(channel);
-            if (material != null) return who.ClothOf(material);
-            var o = worn.Override(channel);
-            string pattern = !woven ? "" : o is { changePattern: true } ? o.pattern : c?.pattern ?? "";
-            return who.ClothOf(darker == 0 ? hex : Cloth.Shade(hex, darker), rough, metal, pattern, tag);
+            var l = who.LookOf(worn, channel);
+            return Dyed(l, darker, Mathf.Clamp01(rough - l.Smoothness + l.OwnSmoothness), metal, woven ? l.Pattern : "", tag);
         }
 
-        Cloth Fixed(string hex, float rough, float metal = 0) => who.ClothOf(hex, rough, metal, "", null);
+        /// <summary>Metal fittings and the like: their own colour, but they fade with the garment.</summary>
+        Cloth Fixed(string hex, float rough, float metal = 0)
+        {
+            if (item == null || item.channels.Count == 0) return who.ClothOf(hex, rough, metal, "", null);
+            return who.ClothOf(hex, rough, metal, "", null, who.LookOf(worn, item.channels[0].name).Colour.a, 0, "", "", worn.Layer);
+        }
 
         // ------------------------------------------------------------------ hanging things up
 
@@ -114,7 +110,7 @@ namespace Chicago.Characters
             t.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = cloth.Material;
+            r.sharedMaterials = cloth.Materials;
             var p = new WornPart { Name = name, Region = region, Transform = t, Renderer = r, Mesh = mesh, Cloth = cloth };
             worn.Parts.Add(p);
             return p;
@@ -126,7 +122,7 @@ namespace Chicago.Characters
             for (int i = 0; i + 1 < line.Count; i++)
             {
                 Vector3 a = line[i].at, b = line[i + 1].at, outward = line[i].outward + line[i + 1].outward;
-                Put(On(j), name, region, Characters.Solid.Box(width, 1, thick), cloth, (a + b) * .5f, Quaternion.LookRotation(outward, b - a), V(1, (b - a).magnitude + .006f, 1));
+                Put(On(j), name, region, Characters.Solid.Box(width, 1, thick), cloth, (a + b) * .5f, Quaternion.LookRotation(Vector3.ProjectOnPlane(outward, b - a), b - a), V(1, (b - a).magnitude + .006f, 1));
             }
         }
 
@@ -221,7 +217,7 @@ namespace Chicago.Characters
                     if (!string.IsNullOrEmpty(p.channel))
                     {
                         for (int i = 0; i < all.Length; i++) all[i] = cloth.Material;
-                        r.sharedMaterials = all;
+                        r.sharedMaterials = all.Length == 1 ? cloth.Materials : all;
                     }
                     if (skin != null && p.followBones) Rebone(skin);
                     worn.Parts.Add(new WornPart { Name = r.name, Region = p.region, Transform = r.transform, Renderer = r, Mesh = mesh, Cloth = cloth });

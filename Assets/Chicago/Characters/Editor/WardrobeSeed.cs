@@ -72,6 +72,21 @@ namespace Chicago.Characters.EditorTools
         static ColourChannel Ch(string name, string hex, float rough = .85f, float metal = 0, string pattern = "") =>
             new() { name = name, colour = Hex(hex), roughness = rough, metal = metal, pattern = pattern };
 
+        /// <summary>A channel of one of the fabrics: its smoothness, sheen, texture and opacity.</summary>
+        static ColourChannel Of(string fabric, ColourChannel c, string texture = null)
+        {
+            var f = Fabrics.BuiltIn.First(x => x.Id == fabric);
+            (c.fabric, c.roughness, c.sheen, c.texture, c.transparency) = (f.Id, 1 - f.Smoothness, f.Sheen, texture ?? f.Texture, 1 - f.Opacity);
+            return c;
+        }
+
+        static ColourChannel Fur(string name, string hex)
+        {
+            var c = Ch(name, hex, .9f);
+            (c.fabric, c.texture, c.sheen) = ("velvet", "fur", .3f);
+            return c;
+        }
+
         static void Item(string id, string title, Slot slot, BodyTypes fits, Cut cut, Region covers, CutSettings settings, ColourChannel[] channels, params Slot[] displaces) =>
             items[id] = Asset<ClothingItem>("Items", id, i =>
             {
@@ -80,6 +95,7 @@ namespace Chicago.Characters.EditorTools
                 i.channels = channels.ToList();
                 i.displaces = displaces.ToList();
                 i.awayWhenHandsFull = cut == Cut.Handbag;
+                i.layer = cut is Cut.Slip or Cut.Camisole ? 14 : 0;   // over a corset
             });
 
         static ColourChannel[] C(params ColourChannel[] c) => c;
@@ -100,7 +116,7 @@ namespace Chicago.Characters.EditorTools
             Item("beard", "Full beard", Slot.FacialHair, Man, Cut.Beard, 0, null, C(Ch("hair", "2e1f14", .9f)));
 
             // ------------------------------------------------ underneath
-            Item("union_suit", "Union suit", Slot.Underlayers, Man, Cut.UnionSuit, Region.Torso | Region.Shoulders | Region.Seat, null, C(Ch("cloth", "d8d0bc", .92f)));
+            Item("union_suit", "Union suit", Slot.Underlayers, Man, Cut.UnionSuit, Region.Torso | Region.Shoulders | Region.Seat, null, C(Ch("cloth", "d8d0bc", .92f)), Slot.Drawers);
             Item("slip", "Cotton slip", Slot.Underlayers, Woman, Cut.Slip, Region.Torso | Region.Seat, new CutSettings { length = .46f }, C(Ch("cloth", "e0d6c8", .8f)));
             Item("socks", "Wool socks", Slot.Legwear, Man, Cut.Socks, 0, null, C(Ch("cloth", "2a2a30", .95f)));
             Item("stockings", "Silk stockings", Slot.Legwear, Woman, Cut.Stockings, Region.Thighs | Region.Shins, null, C(Ch("cloth", "b18c78", .6f)));
@@ -190,6 +206,41 @@ namespace Chicago.Characters.EditorTools
             Item("sam_browne", "Sam Browne belt and holster", Slot.Accessories, Man, Cut.SamBrowne, 0, null, C(Ch("leather", "4a2a14", .45f)));
             Item("nightstick", "Nightstick", Slot.Accessories, Man, Cut.Nightstick, 0, null, C(Ch("wood", "3a2412", .35f)));
 
+            // ------------------------------------------------ the costume designer's: cloth by fabric
+            const Region under = Region.Torso | Region.Seat;
+            Item("silk_slip", "Silk slip", Slot.Underlayers, Woman, Cut.Slip, under, new CutSettings { length = .5f }, C(Of("silk", Ch("cloth", "e6cdbd"))));
+            Item("chemise", "Chemise", Slot.Underlayers, Woman, Cut.Chemise, 0, new CutSettings { length = .34f }, C(Of("cotton", Ch("cloth", "efe8dc")), Ch("trim", "d9c7b0", .7f)));
+            Item("teddy", "Teddy (step-in)", Slot.Underlayers, Woman, Cut.Teddy, Region.Seat, null, C(Of("silk", Ch("cloth", "d9b8ae")), Ch("trim", "efe4d4", .7f)), Slot.Drawers);
+            Item("combinations", "Cotton combinations", Slot.Underlayers, Woman, Cut.Combinations, under | Region.Shoulders, null, C(Of("cotton", Ch("cloth", "ece6d8")), Ch("trim", "cfc0a6", .8f)), Slot.Drawers);
+            Item("camisole", "Camisole", Slot.Underlayers, Woman, Cut.Camisole, 0, null, C(Of("satin", Ch("cloth", "e9dcc8")), Ch("trim", "c8b08c", .6f)));
+            Item("corset", "Corset", Slot.Foundation, Woman, Cut.Corset, 0, null, C(Of("satin", Ch("cloth", "c9a79b")), Ch("trim", "efe6da", .6f)));
+            Item("girdle", "Girdle", Slot.Foundation, Woman, Cut.Girdle, 0, null, C(Of("satin", Ch("cloth", "d3b7a6")), Ch("trim", "b4937f", .6f)));
+            Item("brassiere", "Brassiere", Slot.Bust, Woman, Cut.Brassiere, 0, null, C(Of("cotton", Ch("cloth", "e8dccd")), Ch("trim", "cdb89f", .7f)));
+            Item("briefs", "Cotton briefs", Slot.Drawers, Woman, Cut.Briefs, Region.Seat, null, C(Of("cotton", Ch("cloth", "e9e2d4")), Ch("trim", "c7b79e", .8f)));
+            Item("bloomers", "Bloomers", Slot.Drawers, Woman, Cut.Bloomers, Region.Seat, null, C(Of("cotton", Ch("cloth", "c9d2d6")), Ch("trim", "eef0ee", .8f)));
+            Item("french_knickers", "French knickers", Slot.Drawers, Woman, Cut.FrenchKnickers, Region.Seat, null, C(Of("silk", Ch("cloth", "c6b3c4")), Ch("trim", "efe6ea", .7f)));
+            Item("garter_belt", "Garter belt", Slot.Garters, Woman, Cut.GarterBelt, 0, null, C(Of("satin", Ch("cloth", "d8bfae")), Ch("trim", "efe6da", .6f), Ch("clips", "c8c8c4", .3f, .8f)));
+            Item("socks_women", "Ankle socks", Slot.Legwear, Woman, Cut.Socks, 0, null, C(Of("cotton", Ch("cloth", "f0ece0"))));
+            Item("undershirt", "Undershirt, short sleeves", Slot.Underlayers, Man, Cut.Undershirt, Region.Torso | Region.Shoulders, new CutSettings { sleeves = Sleeves.Short }, C(Of("cotton", Ch("cloth", "ece8dc"))));
+            Item("vest", "Sleeveless undershirt", Slot.Underlayers, Man, Cut.Undershirt, 0, new CutSettings { sleeves = Sleeves.None }, C(Of("cotton", Ch("cloth", "f0ece2"), "ribbed")));
+            Item("long_underwear", "Long underwear", Slot.Underlayers, Man, Cut.LongUnderwear, Upper | legs, null, C(Of("wool", Ch("cloth", "c9b79c"))), Slot.Drawers);
+            Item("boxers", "Boxer shorts", Slot.Drawers, Man, Cut.BoxerShorts, Region.Seat, null, C(Of("cotton", Ch("cloth", "b9c4d2", .85f, 0, "stripe")), Ch("trim", "efeae0", .5f)));
+            Item("briefs_men", "Knitted short drawers", Slot.Drawers, Man, Cut.Briefs, Region.Seat, null, C(Of("cotton", Ch("cloth", "e4dfd0")), Ch("trim", "b8ad96", .8f)));
+            Item("sock_garters", "Sock suspenders", Slot.Garters, Man, Cut.SockGarters, 0, null, C(Ch("cloth", "3a3f55", .8f), Ch("clips", "c9b06a", .3f, .7f)));
+
+            Item("shirt_casual", "Casual shirt, checked", Slot.Shirt, Man, Cut.Shirt, Upper, null, C(Of("cotton", Ch("cloth", "8a5a46", .85f, 0, "check")), Ch("buttons", "d8d0bc", .5f)), Slot.Dress);
+            Item("shirt_women", "Tailored shirt", Slot.Shirt, Woman, Cut.Shirt, Upper | Region.Braces, null, C(Of("cotton", Ch("cloth", "dfe4ea", .85f, 0, "pinstripe")), Ch("buttons", "8a8f98", .4f)), Slot.Dress);
+            Item("cocktail_dress", "Cocktail dress", Slot.Dress, Woman, Cut.Dress, DressCovers, new CutSettings { length = .6f, sleeves = Sleeves.None, collar = Collar.Plain, belt = true },
+                C(Of("satin", Ch("cloth", "6e1a2c")), Of("satin", Ch("trim", "1c1418"))), instead);
+            Item("trench_men", "Trench coat", Slot.Coat, Man, Cut.LongCoat, CoatCovers, new CutSettings { length = .62f, belt = true, doubleBreasted = true, trench = true }, C(Of("cotton", Ch("cloth", "a8916a"))));
+            Item("trench_women", "Trench coat", Slot.Coat, Woman, Cut.LongCoat, CoatCovers, new CutSettings { length = .6f, belt = true, doubleBreasted = true, trench = true }, C(Of("cotton", Ch("cloth", "b59c74"))));
+            Item("wool_overcoat_women", "Wool overcoat", Slot.Coat, Woman, Cut.LongCoat, CoatCovers, new CutSettings { length = .62f, doubleBreasted = true }, C(Of("wool", Ch("cloth", "4b5568", .9f, 0, "herringbone"))));
+            Item("fur_coat", "Fur coat", Slot.Coat, Woman, Cut.LongCoat, CoatCovers | Region.Front, new CutSettings { length = .6f, collar = Collar.Fur, furCuffs = true }, C(Fur("cloth", "5b4030"), Fur("fur", "6b4d38")));
+            Item("boots_women", "Laced boots", Slot.Shoes, Woman, Cut.AnkleBoots, Region.Feet, null, C(Of("leather", Ch("leather", "3a241a")), Ch("laces", "15100d", .8f)));
+            Item("necklace", "Necklace with a pendant", Slot.Accessories, Woman, Cut.Necklace, 0, null, C(Ch("cloth", "d8b860", .25f, .85f), Ch("stone", "2a6a52", .12f)));
+            Item("earrings", "Drop earrings", Slot.Accessories, Woman, Cut.Earrings, 0, new CutSettings { length = .016f }, C(Ch("cloth", "d8b860", .25f, .85f), Ch("stone", "2a6a52", .12f)));
+            Item("earrings_pearl", "Pearl earrings", Slot.Accessories, Woman, Cut.Earrings, 0, new CutSettings { length = 0 }, C(Ch("cloth", "f2efe6", .25f)));
+
             // made of parts in the Inspector only, and of a model made outside Unity: the two ways that need no code
             items["carnation"] = Asset<ClothingItem>("Items", "carnation", i =>
             {
@@ -251,6 +302,7 @@ namespace Chicago.Characters.EditorTools
             Outfit("workman", "Workman", Man, "union_suit", "socks", "shirt cloth=c9c0a6", "trousers_belted cloth=5e5e62/", "work_jacket", "boots", "newsboy_cap", "scarf cloth=8a3426");
             Outfit("overcoat_fedora", "Dark overcoat and fedora", Man, "union_suit", "socks", "shirt", "tie cloth=2a2a33", "trousers cloth=1f1f24", "jacket cloth=1f1f24", "overcoat", "oxfords", "fedora cloth=1c1b1d band=0b0b0c");
             Outfit("formal", "Top hat and carnation", Man, "union_suit", "socks cloth=141418", "shirt cloth=f2efe6", "bow_tie", "trousers cloth=17161a", "waistcoat cloth=ece8dc buttons=d8d0b8", "jacket_long cloth=17161a/", "oxfords leather=0d0b0b", "top_hat", "carnation");
+            Outfit("trench_men", "Trench coat", Man, "undershirt", "boxers", "socks", "shirt", "tie cloth=3a2a22", "trousers cloth=3a3630", "jacket cloth=3a3630", "trench_men", "oxfords leather=2a1a10", "fedora cloth=5a4a38 band=2a1f16");
             Outfit("pyjamas", "Pyjamas", Man, "union_suit", "pyjama_jacket", "pyjama_trousers", "slippers");
             Outfit("bathrobe", "Pyjamas and bathrobe", Man, "union_suit", "pyjama_jacket", "pyjama_trousers", "bathrobe", "slippers");
             Outfit("policeman", "Disguise: policeman", Man, "union_suit", "socks", "shirt cloth=8a93a8", "trousers cloth=171d38", "police_coat", "boots leather=0f0d0c", "police_cap", "police_star", "sam_browne", "nightstick");
@@ -260,6 +312,9 @@ namespace Chicago.Characters.EditorTools
             Outfit("blouse_and_skirt", "Blouse and skirt", Woman, "slip", "stockings", "blouse", "skirt", "heels");
             Outfit("office", "Blouse, skirt and cardigan", Woman, "slip", "stockings", "blouse_short", "skirt cloth=3a3a44/", "cardigan cloth=7a3a3a", "heels", "spectacles");
             Outfit("red_coat", "Red coat and stole", Woman, "slip", "stockings", "wool_dress cloth=3a2a2e/", "ladies_coat_belted", "heels leather=2a0f0f", "gloves cloth=1f1919", "small_hat", "stole", "handbag leather=1f1919");
+            Outfit("cocktail", "Cocktail dress", Woman, "silk_slip", "stockings", "cocktail_dress", "heels leather=1a1014", "gloves_long cloth=1c1418", "necklace", "earrings", "small_hat");
+            Outfit("fur_coat", "Fur coat", Woman, "silk_slip", "stockings", "wool_dress cloth=2c2a30/", "fur_coat", "heels", "gloves cloth=1f1919", "cloche cloth=2a2226", "earrings_pearl");
+            Outfit("trench_women", "Trench coat and beret", Woman, "slip", "stockings", "shirt_women", "skirt cloth=3a3a44/", "trench_women", "boots_women", "beret cloth=2a3a52", "handbag");
             Outfit("nightgown", "Nightgown", Woman, "slip", "nightgown", "slippers leather=8a6a7a");
             Outfit("dressing_gown", "Nightgown and dressing gown", Woman, "slip", "nightgown", "dressing_gown", "slippers leather=8a6a7a");
         }

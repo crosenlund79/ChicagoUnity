@@ -29,6 +29,15 @@ MonoBehaviour:
       colour: {r: 0.16470589, g: 0.16470589, b: 0.2, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 206204579e6302048a5cde09b5dbad0e, type: 2}
     overrides:
@@ -37,6 +46,15 @@ MonoBehaviour:
       colour: {r: 0.12156863, g: 0.12156863, b: 0.14117648, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 19ad894845e34e84cb5ad3deb38f1194, type: 2}
     overrides:
@@ -45,6 +63,15 @@ MonoBehaviour:
       colour: {r: 0.12156863, g: 0.12156863, b: 0.14117648, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
   - item: {fileID: 11400000, guid: 895901be78fb4c94aaf4daf167557326, type: 2}
     overrides: []
@@ -57,10 +84,28 @@ MonoBehaviour:
       colour: {r: 0.10980392, g: 0.105882354, b: 0.11372549, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}
     - channel: band
       changeColour: 1
       colour: {r: 0.043137256, g: 0.043137256, b: 0.047058824, a: 1}
       changePattern: 0
       pattern: 
+      changeOpacity: 0
+      changeSmoothness: 0
+      changeSheen: 0
+      changeTexture: 0
+      opacity: 1
+      smoothness: 0.15
+      sheen: 0
+      texture: 
+      fabric: 
       material: {fileID: 0}

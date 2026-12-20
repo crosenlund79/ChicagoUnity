@@ -32,12 +32,15 @@ namespace Chicago.Characters.Room
         public PixelFigure Pixels { get; private set; }
         /// <summary>The part of the screen the figure has, left and right edge (0 to 1).</summary>
         public Vector2 View = new(0, 1);
+        /// <summary>How much of its height the controls below have.</summary>
+        public float Below;
         public event System.Action Switched;
 
         readonly List<GameObject> chairs = new();
         Material floor, wood, shadow;
-        RoomUi ui;
         bool dragging;
+        MaterialPropertyBlock through;
+        static readonly int Through = Shader.PropertyToID("_Through");
         Vector4 toLight;
 
         static readonly int KeyDir = Shader.PropertyToID("_CharKeyDir"), Key = Shader.PropertyToID("_CharKey"), FillDir = Shader.PropertyToID("_CharFillDir"), Fill = Shader.PropertyToID("_CharFill"),
@@ -80,11 +83,13 @@ namespace Chicago.Characters.Room
             Select(0);
         }
 
-        void Start()
+        void Start() => Begin();
+
+        /// <summary>Everybody is there: the controls.</summary>
+        protected virtual void Begin()
         {
-            ui = gameObject.AddComponent<RoomUi>();
-            ui.Make(this);
-            RoomChecks.StartIfAsked(this);
+            gameObject.AddComponent<RoomUi>().Make(this);
+            RoomChecks.StartIfAsked<RoomChecks>(this);
         }
 
         void OnDestroy()
@@ -222,7 +227,7 @@ namespace Chicago.Characters.Room
 
         // ------------------------------------------------------------------ each frame
 
-        void Update()
+        protected virtual void Update()
         {
             var mouse = Mouse.current;
             if (mouse != null && EventSystem.current != null)
@@ -240,7 +245,13 @@ namespace Chicago.Characters.Room
                 if (!over) Zoom = Mathf.Clamp(Zoom * Mathf.Pow(.9f, Mathf.Clamp(mouse.scroll.ReadValue().y, -3, 3)), .8f, 9);
             }
             var keys = Keyboard.current;
-            if (keys == null) return;
+            var on = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            bool typing = on != null && on.GetComponent<UnityEngine.UI.InputField>() != null;
+            if (keys != null && !typing) Keys(keys);
+        }
+
+        protected virtual void Keys(Keyboard keys)
+        {
             for (int i = 0; i < People.Count && i < 5; i++)
                 if (keys[Key0 + i].wasPressedThisFrame) Select(i);
             if (keys.spaceKey.wasPressedThisFrame) Paused = !Paused;
@@ -255,15 +266,18 @@ namespace Chicago.Characters.Room
             Shadows();
         }
 
-        /// <summary>The camera: round the middle of the figure, nearer ones look at the face.</summary>
+        /// <summary>How high the camera looks, for somebody one metre eighty: nearer ones look at the face.</summary>
+        protected virtual float Middle(float near) => Mathf.Lerp(.93f, 1.5f, near);
+
+        /// <summary>The camera: round the middle of the figure.</summary>
         public void Aim()
         {
             float tall = Who.Definition.height, near = Mathf.InverseLerp(2.6f, 1f, Zoom) * (1 - Mathf.InverseLerp(60, 88, Height));
-            var at = new Vector3(0, Mathf.Lerp(.93f, 1.5f, near) * tall, 0);
+            var at = new Vector3(0, Middle(near) * tall, 0);
             float far = LineUp ? Zoom * 1.35f : Zoom;
             eye.transform.rotation = Quaternion.Euler(Height, 180, 0);
             eye.transform.position = at - eye.transform.forward * far;
-            eye.rect = new Rect(View.x, 0, Mathf.Max(.05f, View.y - View.x), 1);
+            eye.rect = new Rect(View.x, Below, Mathf.Max(.05f, View.y - View.x), 1 - Below);
         }
 
         public void Shadows()
@@ -274,8 +288,18 @@ namespace Chicago.Characters.Room
                 if (!who.gameObject.activeInHierarchy) continue;
                 foreach (var p in who.Visible())
                     if (p.Renderer is MeshRenderer)
+                    {
+                        // thin cloth throws a thin shadow
+                        how.matProps = null;
+                        if (p.Cloth.Sheer)
+                        {
+                            (through ??= new MaterialPropertyBlock()).SetFloat(Through, 1 - p.Cloth.Alpha * (p.Cloth.Texture == "lace" ? .7f : 1));
+                            how.matProps = through;
+                        }
                         for (int s = 0; s < p.Mesh.subMeshCount; s++) Graphics.RenderMesh(how, p.Mesh, s, p.Renderer.transform.localToWorldMatrix);
+                    }
             }
+            how.matProps = null;
             for (int i = 0; i < chairs.Count; i++)
                 if (chairs[i].activeInHierarchy)
                     foreach (var f in chairs[i].GetComponentsInChildren<MeshFilter>()) Graphics.RenderMesh(how, f.sharedMesh, 0, f.transform.localToWorldMatrix);

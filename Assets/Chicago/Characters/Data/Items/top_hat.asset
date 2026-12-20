@@ -26,6 +26,7 @@ MonoBehaviour:
     belt: 0
     brassButtons: 0
     furCuffs: 0
+    trench: 0
     size: 1
   channels:
   - name: cloth
@@ -33,6 +34,10 @@ MonoBehaviour:
     roughness: 0.4
     metal: 0
     pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
     material: {fileID: 0}
   parts: []
   prefabs:
@@ -46,5 +51,6 @@ MonoBehaviour:
     channel: cloth
     followBones: 0
   covers: 0
+  layer: 0
   displaces: 
   awayWhenHandsFull: 0

@@ -29,4 +29,29 @@ float3 Painted(float3 colour, float3 n, float3 v, float3 w, float r, float m)
     return pow(saturate(o), 1.0 / 2.2);
 }
 
+/// What a cloth's sheen adds in one light. f: how much; along the threads (silk), at grazing angles (velvet), as a reflection (satin).
+float3 Sheen(float3 n, float3 v, float3 l, float3 light, float3 albedo, float4 f)
+{
+    float3 h = normalize(l + v), up = abs(n.y) < 0.96 ? float3(0, 1, 0) : float3(0, 0, 1);
+    float3 thread = normalize(up - n * dot(up, n));   // cloth hangs: its threads run down it
+    float nh = saturate(dot(n, h)), nl = dot(n, l), across = dot(thread, h), band = sqrt(saturate(1 - across * across));
+    float3 tint = lerp(albedo, 1, 0.45);
+    float silk = pow(band, 22) * pow(nh, 5), satin = pow(band, 70) * pow(nh, 26) * 1.7 + pow(nh, 9) * 0.3, pile = pow(1 - saturate(abs(dot(n, v))), 2.4);
+    return light * f.x * (tint * (f.y * silk * 0.5 + f.w * satin * 0.7) * smoothstep(0, 0.3, nl) + lerp(albedo, 1, 0.12) * f.z * pile * saturate((nl + 0.4) / 1.4));
+}
+
+float3 PaintedCloth(float3 colour, float3 n, float3 v, float3 w, float r, float m, float4 f)
+{
+    float3 albedo = pow(saturate(colour), 2.2);
+    float nv = saturate(abs(dot(n, v)));
+    // standing pile swallows the light that looks straight into it
+    float3 o = pow(Painted(colour * (1 - 0.2 * saturate(f.x * f.z) * nv), n, v, w, r, m), 2.2);
+    o += Sheen(n, v, normalize(_CharKeyDir.xyz + 1e-5), _CharKey.rgb, albedo, f) + Sheen(n, v, normalize(_CharFillDir.xyz + 1e-5), _CharFill.rgb, albedo, f);
+    float3 to = _CharLampAt.xyz - w;
+    float far = length(to);
+    o += Sheen(n, v, to / max(far, 0.01), _CharLamp.rgb / (1 + far * far * _CharLampAt.w), albedo, f);
+    o += _CharAmbient.rgb * f.x * f.z * pow(1 - nv, 2.4) * lerp(albedo, 1, 0.12);
+    return pow(saturate(o), 1.0 / 2.2);
+}
+
 #endif

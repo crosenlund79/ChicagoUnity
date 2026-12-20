@@ -192,7 +192,7 @@ namespace Chicago.Characters
             {
                 float a = Mathf.PI * 2 * c / cols, s = r / (float)steps;
                 Vector3 n = Vector3.Cross(At(a + .02f, s) - At(a - .02f, s), At(a, s - .05f) - At(a, s + .05f));
-                return (At(a, s), n.sqrMagnitude < 1e-14f ? Vector3.down : n.normalized);
+                return (At(a, s), n.sqrMagnitude < 1e-14f ? Vector3.down : (n * 1e4f).normalized);   // (Unity takes a vector this short for none)
             });
         });
     }

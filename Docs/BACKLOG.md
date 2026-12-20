@@ -56,4 +56,5 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-19 | The printed map does not colour the houses of the new places red as it does the older ones: that is in the baked sheet (`Tools/map`). Their badges are there. | U011 map |
 | 2026-12-20 | The game's people could take their pixel sheets from modular figures (`PixelFigure.Bake`, about a quarter of a second for a main sheet) so that clothes bought or worn show in the city. Needs the owner's approval; `Person` would have to accept a sheet made at run time. | MC001 |
 | 2026-12-20 | Arms are not kept outside coats and skirts as legs are kept inside; children are not carried over from the baker; hands have no fingers. | MC001 figures |
+| 2026-12-20 | Characters saved by the costume designer carry occupations, a spawn flag, a spawn weight and prices that nothing reads yet. The game using them needs the owner's approval. | MC001 designer |
 | 2026-12-20 | Opening the project with this Unity adds a WebGL block to the `.meta` files of 196 pictures (`Art/interiors`, `Art/cars`). Harmless; put back here. Whoever commits it once is rid of it. | MC001, Unity |

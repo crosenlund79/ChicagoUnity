@@ -12,8 +12,14 @@ namespace Chicago.Characters
         public Color colour = Color.grey;
         [Range(0, 1)] public float roughness = .85f;
         [Range(0, 1)] public float metal;
-        [Tooltip("The weave drawn on it: empty, tweed, pinstripe, chalk, check, knit, herringbone, sequin")]
+        [Tooltip("The pattern drawn on it: one of Weave.Names, or empty")]
         public string pattern = "";
+        [Tooltip("How its sheen behaves: one of Fabrics.All by id, or empty")]
+        public string fabric = "";
+        [Tooltip("The surface of the cloth: one of Grain.Names, or empty for smooth")]
+        public string texture = "";
+        [Range(0, 1)] public float sheen;
+        [Range(0, 1), Tooltip("0: opaque. (Never of a body, a head or hair.)")] public float transparency;
         [Tooltip("Instead of the colour and weave above: any material. Its _BaseColor is what the pixel figure is drawn in.")]
         public Material material;
     }
@@ -75,6 +81,8 @@ namespace Chicago.Characters
         public Sleeves sleeves = Sleeves.Long;
         public Collar collar = Collar.Lapels;
         public bool doubleBreasted, belt, brassButtons, furCuffs;
+        [Tooltip("A trench coat's shoulder straps, storm flap and cuff straps")]
+        public bool trench;
         [Tooltip("Fedora and flat cap: 1 is the ordinary size")]
         public float size = 1;
     }
@@ -103,6 +111,8 @@ namespace Chicago.Characters
         [Header("How it goes with the rest")]
         [Tooltip("What under it is not drawn while it is worn")]
         public Region covers;
+        [Tooltip("What it lies over and under, if not as its slot does (Slots.Layer): a slip goes over a corset. 0: as its slot")]
+        public int layer;
         [Tooltip("What has to come off for it (a dress: shirt, skirt and trousers)")]
         public List<Slot> displaces = new();
 

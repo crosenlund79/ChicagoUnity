@@ -7,6 +7,9 @@ uses it, no game file was changed for it, and no save is read or written.
 off, recoloured and swapped while the game runs. A testing room shows five of them. The same figures can be drawn as the game's own
 pixel sheets, so an outfit made here can end up in the city.
 
+The costume designer built on this (fabrics, see-through cloth, 30 more garments, designs as JSON files) has its own short guide:
+[CHARACTER_DESIGNER.md](CHARACTER_DESIGNER.md).
+
 ![The five characters](img/mc001/line_up.png)
 
 - [1. How people are made in the game today](#1-how-people-are-made-in-the-game-today)

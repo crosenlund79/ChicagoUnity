@@ -22,7 +22,12 @@ namespace Chicago.Characters
     {
         public ClothingItem Item { get; internal set; }
         public Slot Slot => Item.slot;
-        public int Layer => Slots.Layer(Item.slot);
+        public int Layer => Item.layer > 0 ? Item.layer : Slots.Layer(Item.slot);
+        public int LayerOf(Region part) => Item.layer > 0 ? Item.layer : Slots.Layer(Item.slot, part);
+        /// <summary>Worn, but not drawn (ModularCharacter.SetVisible); what is under it shows.</summary>
+        public bool Hidden { get; internal set; }
+        /// <summary>Some of it can be seen through, so it hides nothing under it.</summary>
+        public bool Sheer => Parts.Exists(p => p.Cloth.Sheer);
         public readonly List<ChannelOverride> Overrides = new();
         public readonly List<WornPart> Parts = new();
         public readonly List<Drape> Drapes = new();

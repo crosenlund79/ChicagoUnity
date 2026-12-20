@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e833c1b99575e03458cdc0dcb90b349f, type: 3}
+  m_Name: shirt_casual
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.ClothingItem
+  id: shirt_casual
+  title: Casual shirt, checked
+  slot: 6
+  fits: 1
+  cut: 15
+  settings:
+    length: 0.24
+    flare: 0
+    sleeves: 0
+    collar: 0
+    doubleBreasted: 0
+    belt: 0
+    brassButtons: 0
+    furCuffs: 0
+    trench: 0
+    size: 1
+  channels:
+  - name: cloth
+    colour: {r: 0.5411765, g: 0.3529412, b: 0.27450982, a: 1}
+    roughness: 0.85
+    metal: 0
+    pattern: check
+    fabric: cotton
+    texture: fine
+    sheen: 0.08
+    transparency: 0
+    material: {fileID: 0}
+  - name: buttons
+    colour: {r: 0.84705883, g: 0.8156863, b: 0.7372549, a: 1}
+    roughness: 0.5
+    metal: 0
+    pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
+    material: {fileID: 0}
+  parts: []
+  prefabs: []
+  covers: 15
+  layer: 0
+  displaces: 09000000i
+  awayWhenHandsFull: 0
