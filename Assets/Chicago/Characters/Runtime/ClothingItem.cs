@@ -83,6 +83,10 @@ namespace Chicago.Characters
         public bool doubleBreasted, belt, brassButtons, furCuffs;
         [Tooltip("A trench coat's shoulder straps, storm flap and cuff straps")]
         public bool trench;
+        [Tooltip("Camisoles and slips: cut to a V in front, edged with the trimming")]
+        public bool vNeck;
+        [Tooltip("Brassieres and base layers: how wide the shoulder straps are, in metres (0: none)")]
+        public float straps;
         [Tooltip("Fedora and flat cap: 1 is the ordinary size")]
         public float size = 1;
     }

@@ -27,16 +27,18 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 0
+    straps: 0
     size: 1
   channels:
   - name: cloth
     colour: {r: 0.29411766, g: 0.33333334, b: 0.40784314, a: 1}
-    roughness: 0.94
+    roughness: 0.96
     metal: 0
     pattern: herringbone
     fabric: wool
     texture: felt
-    sheen: 0.18
+    sheen: 0.34
     transparency: 0
     material: {fileID: 0}
   parts: []

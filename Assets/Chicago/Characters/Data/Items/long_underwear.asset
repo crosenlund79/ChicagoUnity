@@ -27,16 +27,18 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 0
+    straps: 0
     size: 1
   channels:
   - name: cloth
     colour: {r: 0.7882353, g: 0.7176471, b: 0.6117647, a: 1}
-    roughness: 0.94
+    roughness: 0.96
     metal: 0
     pattern: 
     fabric: wool
     texture: felt
-    sheen: 0.18
+    sheen: 0.34
     transparency: 0
     material: {fileID: 0}
   parts: []

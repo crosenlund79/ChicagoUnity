@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e833c1b99575e03458cdc0dcb90b349f, type: 3}
+  m_Name: long_drawers
+  m_EditorClassIdentifier: Chicago.Characters::Chicago.Characters.ClothingItem
+  id: long_drawers
+  title: Long drawers
+  slot: 19
+  fits: 1
+  cut: 80
+  settings:
+    length: 0.24
+    flare: 0
+    sleeves: 0
+    collar: 0
+    doubleBreasted: 0
+    belt: 0
+    brassButtons: 0
+    furCuffs: 0
+    trench: 0
+    vNeck: 0
+    straps: 0
+    size: 1
+  channels:
+  - name: cloth
+    colour: {r: 0.70980394, g: 0.63529414, b: 0.5176471, a: 1}
+    roughness: 0.96
+    metal: 0
+    pattern: 
+    fabric: wool
+    texture: felt
+    sheen: 0.34
+    transparency: 0
+    material: {fileID: 0}
+  - name: trim
+    colour: {r: 0.56078434, g: 0.49803922, b: 0.39215687, a: 1}
+    roughness: 0.8
+    metal: 0
+    pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
+    material: {fileID: 0}
+  parts: []
+  prefabs: []
+  covers: 7168
+  layer: 0
+  displaces: 
+  awayWhenHandsFull: 0

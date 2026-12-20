@@ -27,6 +27,12 @@ None. The next one waits for the owner.
   Mercer, Rourke, a man, a woman and the Bird; a 1932 wardrobe; data in assets; a guide (`Docs/MODULAR_CHARACTERS.md`).
 - Out of scope: the campaign, saves, a wardrobe in the game, pushing, releasing, merging.
 - Build required: yes (Win64), `Chicago1932-ModularCharacters-MC001-Windows.zip`, kept locally.
+- **MC001.1, every garment free to change** (the owner's third brief, 2026-12-20; branch `experiment/character-designer`, from
+  `b3fe222`, pushed, not merged): the base layer that was locked to the body is a garment with three styles; every material of every
+  garment, buckles and badges too, takes colour, opacity, material, texture and pattern; a style selector; 14 more garments, most of
+  them underlayers; materials that differ more; older files still load. `Chicago1932-CharacterDesigner-MC001.1-Windows.zip`.
+  Checks: the designer 41 of 41 (also in a window, from the unzipped zip), the older testing room 40 of 40.
+  Not begun, by the brief: anything in the game itself. **No human has tried it yet.**
 - Second part, the **costume designer** (the owner's second brief, delivered 2026-12-20, same branch, local only): every garment's colour,
   opacity, smoothness, sheen, texture, pattern and fabric by itself; foundation garments and underlayers; designs saved, exported and
   imported as JSON (`Docs/CHARACTER_DESIGNER.md`). Build passed: `Chicago1932-CharacterDesigner-MC001-Windows.zip`, kept locally. Its

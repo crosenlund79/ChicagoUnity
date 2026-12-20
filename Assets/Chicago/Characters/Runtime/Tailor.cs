@@ -40,7 +40,7 @@ namespace Chicago.Characters
         {
             if (l.Material != null) return who.ClothOf(l.Material);
             string hex = Cloth.HexOf(l.Colour);
-            return who.ClothOf(darker == 0 ? hex : Cloth.Shade(hex, darker), rough, metal, pattern, tag, l.Colour.a, l.Sheen, l.Fabric, l.Texture, worn.Layer);
+            return who.ClothOf(darker == 0 ? hex : Cloth.Shade(hex, darker), rough, metal, pattern, tag, l.Cover, l.Sheen, l.Fabric, l.Texture, worn.Layer);
         }
 
         /// <summary>A channel of the item as it is.</summary>
@@ -61,8 +61,11 @@ namespace Chicago.Characters
         Cloth Fixed(string hex, float rough, float metal = 0)
         {
             if (item == null || item.channels.Count == 0) return who.ClothOf(hex, rough, metal, "", null);
-            return who.ClothOf(hex, rough, metal, "", null, who.LookOf(worn, item.channels[0].name).Colour.a, 0, "", "", worn.Layer);
+            return who.ClothOf(hex, rough, metal, "", null, who.LookOf(worn, item.channels[0].name).Cover, 0, "", "", worn.Layer);
         }
+
+        /// <summary>A buckle, a clasp, a badge: a channel of its own, or this metal if the item has none.</summary>
+        Cloth Fitting(string channel, string hex, float rough, float metal = 0) => item.Channel(channel) != null ? C(channel) : Fixed(hex, rough, metal);
 
         // ------------------------------------------------------------------ hanging things up
 
@@ -111,7 +114,7 @@ namespace Chicago.Characters
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterials = cloth.Materials;
-            var p = new WornPart { Name = name, Region = region, Transform = t, Renderer = r, Mesh = mesh, Cloth = cloth };
+            var p = new WornPart { Name = name, Region = region, Transform = t, Renderer = r, Mesh = mesh, Cloth = cloth, At = at, Size = scale };
             worn.Parts.Add(p);
             return p;
         }

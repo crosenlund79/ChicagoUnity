@@ -27,6 +27,8 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 0
+    straps: 0
     size: 1
   channels:
   - name: cloth
@@ -41,7 +43,7 @@ MonoBehaviour:
     material: {fileID: 0}
   parts: []
   prefabs: []
-  covers: 0
+  covers: 16384
   layer: 0
   displaces: 
   awayWhenHandsFull: 0

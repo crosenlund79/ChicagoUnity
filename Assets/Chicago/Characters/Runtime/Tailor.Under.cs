@@ -17,7 +17,7 @@ namespace Chicago.Characters
             switch (cut)
             {
                 case Cut.Camisole:
-                    OnStraps(cloth, edge, .014f, .0015f);
+                    OnStraps(cloth, edge, .014f, .0015f, Region.Braces, s.vNeck);
                     Hips(cloth, 1.06f, -.075f);
                     break;
                 case Cut.Chemise:
@@ -47,6 +47,29 @@ namespace Chicago.Characters
                     Lay("neck edge", Region.Torso, edge, m.Shape.Band("neck edge", m.Neck - .012f, m.Neck + .004f, .003f));
                     break;
 
+                case Cut.BaseLayer:
+                    Seat(cloth, .975f);
+                    Hips(cloth, 1.036f, -.085f);
+                    if (s.collar == Collar.Plain)   // up to the neck
+                    {
+                        Trunk(cloth, 0);
+                        Yoke(cloth);
+                        Lay("neck edge", Region.Shoulders, edge, m.Shape.Band("base neck", m.Neck - .012f, m.Neck + .004f, .002f));
+                    }
+                    else
+                    {
+                        Lay("bodice", Region.Torso, cloth, m.Shape.Patch("base bodice", -.06f, Bodice, _ => (-Mathf.PI, Mathf.PI), 0, 16, 36));
+                        Lay("upper edge", Region.Torso, edge, m.Shape.Band("base edge", Bodice - .01f, Bodice + .002f, .0008f));
+                        if (s.straps > 0) Straps(cloth, s.straps, .07f, .055f, false, Region.Shoulders);
+                    }
+                    if (s.sleeves == Sleeves.Short)
+                        foreach (int side in Sides)
+                        {
+                            Add(UpperArm(side), "sleeve", Region.UpperArms, Cyl(m.Arm * .97f, m.Arm * .98f, .11f), cloth, V(0, -.045f, 0));
+                            Add(UpperArm(side), "sleeve edge", Region.UpperArms, Cyl(m.Arm, m.Arm, .01f), edge, V(0, -.098f, 0));
+                        }
+                    break;
+
                 case Cut.Corset:
                     Hips(cloth, 1.085f, -.1f);
                     Lay("corset", Region.Torso, cloth, m.Shape.Patch("corset", -.05f, Bodice - .06f, _ => (-Mathf.PI, Mathf.PI), .0065f, 18, 36));
@@ -64,11 +87,47 @@ namespace Chicago.Characters
                     foreach (int side in Sides) Seam("panel", C("cloth", .2f, .5f), .055f * side, 0, .064f, .0075f);
                     break;
                 case Cut.Brassiere:
-                    Lay("band", Region.Torso, cloth, m.Shape.Patch("brassiere", Bodice - .135f, Bodice, _ => (-Mathf.PI, Mathf.PI), .0045f, 8, 36));
-                    Lay("lower edge", Region.Torso, C("cloth", .12f, .6f), m.Shape.Band("brassiere edge", Bodice - .142f, Bodice - .122f, .006f));
+                {
+                    float low = Bodice - s.length;
+                    Lay("band", Region.Torso, cloth, m.Shape.Patch("brassiere", low, Bodice, _ => (-Mathf.PI, Mathf.PI), .0045f, 10, 36));
+                    Lay("lower edge", Region.Torso, C("cloth", .12f, .6f), m.Shape.Band("brassiere edge", low - .007f, low + .013f, .006f));
                     Lay("upper edge", Region.Torso, edge, m.Shape.Band("brassiere upper", Bodice - .012f, Bodice + .003f, .006f));
-                    Seam("seam", C("cloth", .18f, .6f), 0, Bodice - .122f, Bodice - .012f, .0055f);
-                    Straps(cloth, .018f);
+                    Seam("seam", C("cloth", .18f, .6f), 0, low + .013f, Bodice - .012f, .0055f);
+                    if (s.length > .2f)   // a long-line one: panels, and hooks down the front
+                    {
+                        foreach (int side in Sides) Seam("panel", C("cloth", .18f, .6f), .062f * side, low + .013f, Bodice - .012f, .0055f);
+                        for (int i = 0; i < 6; i++) Stick("hook", Region.Torso, edge, Box(.012f, .005f, .003f), 0, Mathf.Lerp(low + .03f, Bodice - .03f, i / 5f), .0075f);
+                    }
+                    if (s.straps > 0) Straps(cloth, s.straps);
+                    break;
+                }
+                case Cut.HighBriefs:
+                    Seat(cloth, .985f);
+                    Hips(cloth, 1.045f, -.085f);
+                    Lay("panel", Region.Torso, cloth, m.Shape.Patch("high briefs", -.05f, .105f, _ => (-Mathf.PI, Mathf.PI), .0028f, 8, 36));
+                    Lay("waistband", Region.Torso, edge, m.Shape.Band("high waistband", .092f, .112f, .0042f));
+                    foreach (int side in Sides) Seam("panel seam", C("cloth", .16f, .8f), .048f * side, .02f, .092f, .0036f);
+                    for (int i = 0; i < 3; i++)   // buttoned at the side
+                        Put(On(FigureJoint.Chest), "button", Region.Torso, Ball(.006f, .012f), edge, m.Shape.TrunkAt(Mathf.PI * .5f, .03f + i * .026f, .0035f), Quaternion.LookRotation(Vector3.right), Vector3.one);
+                    break;
+                case Cut.ThighStockings:
+                    foreach (int side in Sides)
+                    {
+                        Add(Thigh(side), "stocking", Region.Thighs, Characters.Solid.Limb(Leg * 1.1f, Leg * .965f, m.UpperLeg * .66f), cloth, V(0, -m.UpperLeg * .73f, 0));
+                        Add(Thigh(side), "welt", Region.Thighs, Cyl(Leg * 1.125f, Leg * 1.105f, .055f), edge, V(0, -m.UpperLeg * .43f, 0));
+                        Add(Shin(side), "stocking", Region.Shins, Characters.Solid.Limb(m.Shin * 1.05f, m.Shin * .91f, m.LowerLeg + m.Shin), cloth, V(0, -m.LowerLeg * .5f, 0));
+                        Add(Shin(side), "seam", Region.Shins, Box(.005f, m.LowerLeg * .9f, .005f), C("cloth", .35f, .7f), V(0, -m.LowerLeg * .5f, m.Shin * .99f));
+                    }
+                    Toes(cloth);
+                    break;
+                case Cut.RolledStockings:
+                    foreach (int side in Sides)
+                    {
+                        Add(Shin(side), "stocking", Region.Shins, Cyl(m.Shin * 1.045f, m.Shin * .93f, m.LowerLeg - .04f), cloth, V(0, -m.LowerLeg * .5f - .04f, 0));
+                        Add(Shin(side), "roll", Region.Shins, Cyl(m.Shin * 1.16f, m.Shin * 1.2f, .016f), cloth, V(0, -.052f, 0));
+                        Add(Shin(side), "roll", Region.Shins, Cyl(m.Shin * 1.2f, m.Shin * 1.1f, .016f), C("cloth", .12f, .8f), V(0, -.068f, 0));
+                    }
+                    Toes(cloth);
                     break;
 
                 case Cut.Briefs:
@@ -108,7 +167,7 @@ namespace Chicago.Characters
                     {
                         var line = new List<(Vector3, Vector3)>();
                         Vector3 way = Quaternion.Euler(0, turn * side, 0) * Vector3.forward;
-                        float end = m.UpperLeg * .62f;
+                        float end = m.UpperLeg * .44f;
                         for (int i = 0; i <= 8; i++)
                         {
                             float y = Mathf.Lerp(.03f, end, i / 8f);
@@ -147,6 +206,39 @@ namespace Chicago.Characters
                         Add(UpperArm(side), "sleeve edge", Region.UpperArms, Cyl(m.Arm * 1.02f, m.Arm * 1.02f, .012f), hem, V(0, -.13f, 0));
                     }
                     Lay("neck edge", Region.Torso, hem, m.Shape.Band("undershirt neck", m.Neck - .014f, m.Neck + .004f, .003f));
+                    break;
+                }
+                case Cut.ButtonUndershirt:
+                {
+                    Cloth hem = C("cloth", .1f, .9f);
+                    Trunk(cloth, 0);
+                    Yoke(cloth);
+                    Hips(cloth, 1.06f, -.1f);
+                    foreach (int side in Sides)
+                        if (s.sleeves == Sleeves.Long)
+                        {
+                            Sleeve(side, cloth, m.BareArm * 1.06f, true, true);
+                            Add(Forearm(side), "cuff", Region.Forearms, Cyl(m.BareArm * .95f, m.BareArm * .92f, .04f), hem, V(0, -.235f, 0));
+                        }
+                        else
+                        {
+                            Add(UpperArm(side), "sleeve", Region.UpperArms, Cyl(m.Arm * .98f, m.Arm * 1.02f, .23f), cloth, V(0, -.1f, 0));
+                            Add(UpperArm(side), "sleeve edge", Region.UpperArms, Cyl(m.Arm * 1.04f, m.Arm * 1.04f, .018f), hem, V(0, -.21f, 0));
+                        }
+                    Lay("placket", Region.Torso, hem, m.Shape.PatchX("placket", m.Neck - .19f, m.Neck, _ => (-.018f, .018f), .003f, false, 14, 4));
+                    Lay("neckband", Region.Torso, hem, m.Shape.Band("button undershirt neck", m.Neck - .018f, m.Neck + .006f, .004f));
+                    for (int i = 0; i < 4; i++) Stick("button", Region.Torso, C("buttons"), Ball(.0085f, .016f), 0, m.Neck - .17f + i * .05f, .0045f);
+                    break;
+                }
+                case Cut.LongDrawers:
+                {
+                    Cloth cuff = C("cloth", .1f, .9f);
+                    Seat(cloth, .99f);
+                    Hips(cloth, 1.048f, -.085f);
+                    Waist(edge);
+                    Legs(cloth, m.BareThigh * 1.04f, m.BareShin * 1.02f);
+                    foreach (int side in Sides) Add(Shin(side), "cuff", Region.Shins, Cyl(m.BareShin * 1.08f, m.BareShin * 1.07f, .03f), cuff, V(0, -m.LowerLeg + .172f, 0));
+                    for (int i = 0; i < 2; i++) Stick("button", Region.Belt, edge, Ball(.007f, .014f), 0, .012f - i * .022f, .007f);
                     break;
                 }
                 case Cut.LongUnderwear:
@@ -206,11 +298,26 @@ namespace Chicago.Characters
             return true;
         }
 
-        /// <summary>A bodice to under the arms, its upper edge trimmed, on two straps.</summary>
-        void OnStraps(Cloth cloth, Cloth edge, float strap, float off, Region straps = Region.Braces)
+        /// <summary>A bodice to under the arms, its upper edge trimmed, on two straps; or rising to them in a V, with a broad edging.</summary>
+        void OnStraps(Cloth cloth, Cloth edge, float strap, float off, Region straps = Region.Braces, bool v = false)
         {
             Lay("bodice", Region.Torso, cloth, m.Shape.Patch("bodice", -.06f, Bodice, _ => (-Mathf.PI, Mathf.PI), off, 18, 36));
-            Lay("upper edge", Region.Torso, edge, m.Shape.Band("bodice edge", Bodice - .018f, Bodice + .004f, off + .0015f));
+            if (!v) Lay("upper edge", Region.Torso, edge, m.Shape.Band("bodice edge", Bodice - .018f, Bodice + .004f, off + .0015f));
+            else
+            {
+                float low = Bodice - .002f, high = Bodice + .055f;
+                Lay("upper edge", Region.Torso, edge, m.Shape.Patch("bodice edge behind", Bodice - .018f, Bodice + .004f, _ => (1.3f, Mathf.PI * 2 - 1.3f), off + .0015f, 2, 26));
+                foreach (int side in Sides)
+                {
+                    (float from, float to) Panel(float y)
+                    {
+                        float k = Mathf.Clamp01((y - low) / (high - low));
+                        return (Mathf.Lerp(.002f, .064f, k) * side, Mathf.Lerp(.129f, .085f, Mathf.Sqrt(k)) * side);
+                    }
+                    Lay("panel", Region.Torso, cloth, m.Shape.PatchX("v panel" + side, low, high, y => Panel(y), off, false, 10, 8));
+                    Lay("inner edge", Region.Torso, edge, m.Shape.PatchX("v edge" + side, low - .012f, high, y => (Panel(y).from - .001f * side, Panel(y).from + .014f * side), off + .0015f, false, 10, 2));
+                }
+            }
             Straps(cloth, strap, .075f, .06f, false, straps);
         }
 
@@ -232,17 +339,19 @@ namespace Chicago.Characters
                 float y = Mathf.Lerp(.03f, low, i / (rings.Length - 1f)), t = Mathf.SmoothStep(0, 1, (.03f - y) / .055f);
                 rings[i] = V(y, Mathf.Lerp(m.TrunkBottom * snug, w, t), Mathf.Lerp(m.TrunkBottom * m.Depth * 1.05f * snug, d, t));
             }
-            Put(On(FigureJoint.Hips), "hips", Region.Seat, BodyShape.Loft($"hips {k} {low} {m.Woman} {m.Girth}", rings), cloth, Vector3.zero, Quaternion.identity, Vector3.one);
+            Put(On(FigureJoint.Hips), "hips", Region.Seat, BodyShape.Loft($"hips {k} {low} {m.Woman} {m.Girth}", rings), cloth, Vector3.zero, Quaternion.identity, Vector3.one).Narrow = .75f;
         }
 
         void Waist(Cloth cloth) => Lay("waistband", Region.Belt, cloth, m.Shape.Band("under waistband", -.012f, .016f, .0045f));
 
-        /// <summary>Short wide legs.</summary>
+        /// <summary>Short wide legs; close at the hip, so that whatever is worn over the hips lies over them.</summary>
         void Flared(Cloth cloth, Cloth edge, float length, float wide)
         {
+            const float near = .075f;
             foreach (int side in Sides)
             {
-                Add(Thigh(side), "leg", Region.Thighs, Cyl(Leg * 1.2f, Leg * wide, length), cloth, V(0, -.03f - length * .5f, 0));
+                Add(Thigh(side), "leg", Region.Thighs, Cyl(m.ThighTop * .96f, m.ThighTop * 1.02f, near), cloth, V(0, -.03f - near * .5f, 0));
+                Add(Thigh(side), "leg", Region.Thighs, Cyl(m.ThighTop * 1.02f, Leg * wide, length - near), cloth, V(0, -.03f - near - (length - near) * .5f, 0));
                 Add(Thigh(side), "leg edge", Region.Thighs, Cyl(Leg * (wide + .02f), Leg * (wide + .03f), .016f), edge, V(0, -.03f - length, 0));
             }
         }

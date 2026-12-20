@@ -27,12 +27,24 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 0
+    straps: 0
     size: 1
   channels:
   - name: leather
     colour: {r: 0.22745098, g: 0.16470589, b: 0.10980392, a: 1}
     roughness: 0.45
     metal: 0
+    pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
+    material: {fileID: 0}
+  - name: clasp
+    colour: {r: 0.7882353, g: 0.65882355, b: 0.3529412, a: 1}
+    roughness: 0.35
+    metal: 0.6
     pattern: 
     fabric: 
     texture: 

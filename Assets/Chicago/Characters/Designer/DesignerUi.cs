@@ -20,9 +20,9 @@ namespace Chicago.Characters.Designer
             ("Ready-made", null),
             ("Outerwear", i => i.slot == Slot.Coat),
             ("Main", i => i.slot is Slot.Dress or Slot.Skirt or Slot.Trousers or Slot.Waistcoat || i.slot == Slot.Jacket),
-            ("Upper", i => i.slot == Slot.Shirt || i.id == "camisole"),
+            ("Upper", i => i.slot == Slot.Shirt || i.cut == Cut.Camisole),
             ("Foundation", i => i.slot is Slot.Foundation or Slot.Bust),
-            ("Underlayers", i => i.slot == Slot.Underlayers && i.id != "camisole"),
+            ("Underlayers", i => i.slot is Slot.Underlayers or Slot.BaseLayer),
             ("Lower underl.", i => i.slot == Slot.Drawers),
             ("Legwear", i => i.slot is Slot.Legwear or Slot.Garters),
             ("Footwear", i => i.slot == Slot.Shoes),
@@ -49,7 +49,8 @@ namespace Chicago.Characters.Designer
         Slider opacity, smoothness, sheen, turn, height, zoom;
         Text opacityText, smoothnessText, sheenText;
         GameObject properties;
-        Press visible;
+        Press visible, style, earlier, later;
+        List<ClothingItem> styles = new();
         int category = 1;
         float hue, full, bright;   // what the picker shows: kept, since grey has no hue and black no colour at all
         bool quiet, dirty = true, lists = true;
@@ -103,12 +104,18 @@ namespace Chicago.Characters.Designer
         {
             title = UiKit.Label(right, "", 15, UiKit.Cream, UiKit.SerifBold).At(Vector2.up, new Vector2(10, 5), new Vector2(Right - 20, 20));
             about = UiKit.Label(right, "", 10, UiKit.Dim).At(Vector2.up, new Vector2(10, 24), new Vector2(Right - 20, 14));
+            // which garment: the one before, the list of them all, the next one
+            earlier = Push(right, 10, 42, 24, 20, "<", () => Style(-1), null, 13);
+            style = Push(right, 36, 42, 244, 20, "", ShowStyles);
+            later = Push(right, 282, 42, 24, 20, ">", () => Style(1), null, 13);
+            (earlier.Back.name, style.Back.name, later.Back.name) = ("Style before", "Styles", "Style after");
             var p = UiKit.Node(right, "Properties").Fill();
+            p.offsetMax = new Vector2(0, -23);
             properties = p.gameObject;
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
                 int n = i;
-                var b = Push(p, 10 + i * 74.5f, 42, 72.5f, 18, "", () => Pick(Item, room.Who.Worn(Item).Item.channels.Where(c => !ModularCharacter.IsFixed(c.name)).ElementAt(n).name));
+                var b = Push(p, 10 + i * 74.5f, 42, 72.5f, 18, "", () => Pick(Item, room.Who.Worn(Item).Item.channels[n].name));
                 b.On = () => b.Text.text == Channel;
                 channelButtons.Add(b);
             }
@@ -159,7 +166,7 @@ namespace Chicago.Characters.Designer
             (smoothness, smoothnessText) = Share(232, "Smoothness", v => room.SetSmoothness(Item, Channel, v));
             (sheen, sheenText) = Share(250, "Sheen", v => room.SetSheen(Item, Channel, v));
 
-            Head(p, 10, 270, "Fabric");
+            Head(p, 10, 270, "Material");
             MakeFabrics();
             Head(p, 10, 372, "Texture");
             for (int i = 0; i < Grain.Names.Length; i++)
@@ -177,7 +184,7 @@ namespace Chicago.Characters.Designer
             presses.Add(visible);
             Push(p, 109, 534, 97, 20, "Reset garment", () => room.ResetGarment(Item));
             Push(p, 208, 534, 97, 20, "Take off", () => room.Who.Unequip(Item));
-            what = UiKit.Label(p, "", 11, UiKit.Dim, null, TextAnchor.UpperLeft).At(Vector2.up, new Vector2(10, 562), new Vector2(Right - 20, 150));
+            what = UiKit.Label(p, "", 11, UiKit.Dim, null, TextAnchor.UpperLeft).At(Vector2.up, new Vector2(10, 562), new Vector2(Right - 20, 128));
             what.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
@@ -347,10 +354,27 @@ namespace Chicago.Characters.Designer
         public void Pick(string item, string channel = null)
         {
             var w = room.Who.Worn(item);
-            var all = w?.Item.channels.Where(c => !ModularCharacter.IsFixed(c.name)).Select(c => c.name).ToList() ?? new List<string>();
+            var all = w?.Item.channels.Select(c => c.name).ToList() ?? new List<string>();
             Item = w != null ? item : "";
             Channel = channel != null && all.Contains(channel) ? channel : all.Count > 0 ? all[0] : "";
             dirty = true;
+        }
+
+        /// <summary>The next garment of the same kind, or the one before, in place of the one picked.</summary>
+        void Style(int by)
+        {
+            int at = styles.FindIndex(i => i.id == Item);
+            if (at < 0 || styles.Count < 2) return;
+            var to = styles[(at + by + styles.Count) % styles.Count];
+            if (room.Restyle(Item, to)) Pick(to.id);
+        }
+
+        /// <summary>Opens the list at the left where the garment picked is.</summary>
+        void ShowStyles()
+        {
+            var item = room.Who.Worn(Item)?.Item;
+            int at = item == null ? -1 : Array.FindIndex(Categories, c => c.has != null && c.has(item));
+            if (at >= 0) Open(at);
         }
 
         void Mixed()
@@ -392,7 +416,7 @@ namespace Chicago.Characters.Designer
                 foreach (var i in room.catalog.items.Where(i => i.Fits(body) && has(i)).OrderBy(i => Slots.Layer(i.slot)).ThenBy(i => i.slot).ThenBy(i => i.Title))
                     availableRows.Add(Push(available, 2, n++ * 20 + 1, Left - 36, 18, i.Title, () =>
                     {
-                        if (!room.Who.Wears(i.id)) room.Who.Equip(i);
+                        if (!room.Who.Wears(i.id)) room.PutOn(i);
                         Pick(i.id);
                     }, () => room.Who.Wears(i.id), 11, TextAnchor.MiddleLeft));
             available.sizeDelta = new Vector2(0, Mathf.Max(1, n) * 20);
@@ -462,12 +486,17 @@ namespace Chicago.Characters.Designer
             title.text = garment.Item.Title;
             bool clothing = CharacterDesigner.IsClothing(garment.Slot);
             about.text = $"{Slots.Title(garment.Slot)}   id: {garment.Item.id}";
+            styles = room.Styles(garment.Item);
+            earlier.Button.interactable = later.Button.interactable = styles.Count > 1;
+            style.Text.text = styles.Count > 1 ? $"Style {styles.IndexOf(garment.Item) + 1} of {styles.Count}: show them all" : "There is one style of this";
             properties.SetActive(Channel != "");
             if (Channel == "") return;
-            var names = garment.Item.channels.Where(c => !ModularCharacter.IsFixed(c.name)).Select(c => c.name).ToList();
+            var names = garment.Item.channels.Select(c => c.name).ToList();
+            float tab = names.Count > 4 ? 59.6f : 74.5f;
             for (int i = 0; i < channelButtons.Count; i++)
             {
                 channelButtons[i].Back.gameObject.SetActive(i < names.Count);
+                channelButtons[i].Back.At(Vector2.up, new Vector2(10 + i * tab, 42), new Vector2(tab - 2, 18));
                 if (i < names.Count) channelButtons[i].Back.name = channelButtons[i].Text.text = names[i];
             }
             var l = Look.Value;
@@ -498,9 +527,10 @@ namespace Chicago.Characters.Designer
             visible.Button.interactable = clothing;
             visible.Back.name = visible.Text.text = garment.Hidden ? "Hidden" : "Shown";
             quiet = false;
-            what.text = !clothing ? "Part of the person: always solid, and kept when the clothes change."
+            float lets = clothing && l.Colour.a > .004f ? 1 - l.Cover / l.Colour.a : 0;
+            what.text = !clothing ? "Part of the person: any colour and material, always solid, and kept when the clothes change." + (Channel == "form" ? " This is the dressmaker's form under the base layer." : "")
                 : garment.Hidden ? "Hidden: what is under it shows."
-                : garment.Parts.Any(p => p.Visible) ? ""
+                : garment.Parts.Any(p => p.Visible) ? lets > .01f ? $"This material lets {DesignFiles.Percent(lets)} % through by itself; the opacity comes on top of that." : ""
                 : "It is covered by what lies over it. \"Uncover\" hides the layers above; \"Show all\" brings them back.";
         }
 

@@ -15,7 +15,7 @@ namespace Chicago.Characters.Designer
     public sealed class SavedMaterial
     {
         public string Channel;
-        /// <summary>Red, green, blue and opacity, 0 to 255.</summary>
+        /// <summary>Red, green, blue and opacity, 0 to 255. What the fabric lets through by itself is not in it.</summary>
         public int[] Rgba;
         /// <summary>0 to 100.</summary>
         public int? Smoothness, Sheen;
@@ -35,7 +35,7 @@ namespace Chicago.Characters.Designer
     {
         public const string Kind = "chicago1932.outfit";
         public string Format = Kind;
-        public int Version = 1;
+        public int Version = DesignFiles.Version;
         public string Id = "", Name = "", Description = "";
         /// <summary>Whom it fits: man or woman.</summary>
         public string Body = "";
@@ -46,7 +46,7 @@ namespace Chicago.Characters.Designer
     {
         public const string Kind = "chicago1932.character";
         public string Format = Kind;
-        public int Version = 1;
+        public int Version = DesignFiles.Version;
         public string Id = "", Name = "", Description = "";
         /// <summary>Whose build they have: a character of the catalogue.</summary>
         public string BasedOn = "";
@@ -63,7 +63,7 @@ namespace Chicago.Characters.Designer
     {
         public const string Kind = "chicago1932.collection";
         public string Format = Kind;
-        public int Version = 1;
+        public int Version = DesignFiles.Version;
         public List<SavedCharacter> Characters = new();
         public List<SavedOutfit> Outfits = new();
     }
@@ -82,6 +82,12 @@ namespace Chicago.Characters.Designer
     /// </summary>
     public sealed class DesignFiles
     {
+        /// <summary>
+        /// 1: the first designer's. 2: what everybody has on under everything is a garment like the others (before, it was part of
+        /// the body), and the opacity is the garment's own, whatever its fabric lets through. A file that does not say is taken for a 1.
+        /// </summary>
+        public const int Version = 2;
+
         public readonly string Root;
         public string Characters => Path.Combine(Root, "Characters");
         public string Outfits => Path.Combine(Root, "Outfits");
@@ -132,6 +138,8 @@ namespace Chicago.Characters.Designer
             try { all = JsonConvert.DeserializeObject<JObject>(text, how) ?? throw new FormatException("The file is empty"); }
             catch (JsonException e) { throw new FormatException("This is not valid JSON: " + e.Message, e); }
             string kind = all["format"]?.ToString() ?? "";
+            foreach (var one in all.DescendantsAndSelf().OfType<JObject>().Where(o => o["format"] != null && o["version"] == null).ToList()) one["version"] = 1;
+            text = all.ToString(Formatting.None);
             try
             {
                 return kind switch
@@ -149,6 +157,7 @@ namespace Chicago.Characters.Designer
         {
             c.Person = Whole(c.Person);
             c.Garments = Whole(c.Garments);
+            Newer(c.Garments, ref c.Version);
             c.Occupations ??= new List<string>();
             return c;
         }
@@ -156,7 +165,20 @@ namespace Chicago.Characters.Designer
         static SavedOutfit Whole(SavedOutfit o)
         {
             o.Garments = Whole(o.Garments);
+            Newer(o.Garments, ref o.Version);
             return o;
+        }
+
+        /// <summary>The garments of an older file as they are written now; it looks as it did.</summary>
+        static void Newer(List<SavedGarment> all, ref int version)
+        {
+            if (version < 2)
+            {
+                if (all.All(g => !g.Garment.StartsWith("base_", StringComparison.Ordinal))) all.Insert(0, new SavedGarment { Garment = ModularCharacter.BaseLayerId });
+                foreach (var m in all.SelectMany(g => g.Materials))
+                    if (m.Rgba is { Length: > 3 } && !string.IsNullOrEmpty(m.Fabric) && Fabrics.Of(m.Fabric).Opacity is > 0 and < 1 and var lets) m.Rgba[3] = Mathf.Clamp(Mathf.RoundToInt(m.Rgba[3] / lets), 0, 255);
+            }
+            version = Math.Max(version, Version);
         }
 
         static SavedCollection Whole(SavedCollection c)
@@ -270,7 +292,7 @@ namespace Chicago.Characters.Designer
                 for (int n = 1;; n++)
                 {
                     string at = n == 1 ? id : $"{id}-{n}", path = Path.Combine(folder, at + ".json"), json = Json(with(at));
-                    if (File.Exists(path) && File.ReadAllText(path) != json) continue;
+                    if (File.Exists(path) && !Same(path, json)) continue;
                     if (n > 1) kept++;
                     Write(path, json);
                     return path;
@@ -279,6 +301,15 @@ namespace Chicago.Characters.Designer
             foreach (var c in all.Characters) paths.Add(Take(Characters, string.IsNullOrEmpty(c.Id) ? c.Name : c.Id, id => { c.Id = id; return c; }));
             foreach (var o in all.Outfits) paths.Add(Take(Outfits, string.IsNullOrEmpty(o.Id) ? o.Name : o.Id, id => { o.Id = id; return o; }));
             return (paths, kept);
+        }
+
+        /// <summary>A file that says the same, be it in an older way.</summary>
+        static bool Same(string path, string json)
+        {
+            string text = File.ReadAllText(path);
+            if (text == json) return true;
+            try { return Json(Read(text)) == json; }
+            catch (FormatException) { return false; }
         }
 
         // ------------------------------------------------------------------ fabrics
@@ -328,7 +359,6 @@ namespace Chicago.Characters.Designer
                 var g = new SavedGarment { Garment = w.Item.id, Visible = !w.Hidden, Price = price?.Invoke(w.Item.id) };
                 foreach (var c in w.Item.channels)
                 {
-                    if (ModularCharacter.IsFixed(c.name)) continue;
                     var l = who.LookOf(w, c.name);
                     Color32 rgba = l.Colour;
                     g.Materials.Add(new SavedMaterial
@@ -360,7 +390,7 @@ namespace Chicago.Characters.Designer
                     foreach (var c in item.channels)
                     {
                         var m = g.Materials.Find(x => x.Channel == c.name);
-                        if (m == null || ModularCharacter.IsFixed(c.name) || Change(who.LookOf(who.Worn(item.id), c.name), m) is not { } change) continue;
+                        if (m == null || Change(who.LookOf(who.Worn(item.id), c.name), m) is not { } change) continue;
                         changes.Add(change);
                         who.Equip(item, changes);
                     }

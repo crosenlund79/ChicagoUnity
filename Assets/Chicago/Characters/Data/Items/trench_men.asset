@@ -27,6 +27,8 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 1
+    vNeck: 0
+    straps: 0
     size: 1
   channels:
   - name: cloth
@@ -37,6 +39,16 @@ MonoBehaviour:
     fabric: cotton
     texture: fine
     sheen: 0.08
+    transparency: 0
+    material: {fileID: 0}
+  - name: buckle
+    colour: {r: 0.70980394, g: 0.6039216, b: 0.3529412, a: 1}
+    roughness: 0.35
+    metal: 0.6
+    pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
     transparency: 0
     material: {fileID: 0}
   parts: []

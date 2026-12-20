@@ -27,6 +27,8 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 0
+    straps: 0
     size: 1.12
   channels:
   - name: cloth

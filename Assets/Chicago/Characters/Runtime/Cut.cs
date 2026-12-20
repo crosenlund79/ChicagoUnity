@@ -16,6 +16,7 @@ namespace Chicago.Characters
         Spectacles, DarkGlasses,
         Braces, WatchChain, PocketSquare, Scarf, Handbag, Pearls, Stole, Wrap, PoliceStar, SamBrowne, Nightstick,
         Camisole, Corset, Girdle, Brassiere, Chemise, Teddy, Combinations, Briefs, Bloomers, FrenchKnickers, GarterBelt, AnkleBoots,
-        Undershirt, LongUnderwear, BoxerShorts, SockGarters, Necklace, Earrings
+        Undershirt, LongUnderwear, BoxerShorts, SockGarters, Necklace, Earrings,
+        BaseLayer, HighBriefs, ThighStockings, RolledStockings, ButtonUndershirt, LongDrawers
     }
 }

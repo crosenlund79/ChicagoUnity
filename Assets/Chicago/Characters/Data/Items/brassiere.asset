@@ -18,7 +18,7 @@ MonoBehaviour:
   fits: 2
   cut: 60
   settings:
-    length: 0.24
+    length: 0.135
     flare: 0
     sleeves: 0
     collar: 0
@@ -27,6 +27,8 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 0
+    straps: 0.018
     size: 1
   channels:
   - name: cloth

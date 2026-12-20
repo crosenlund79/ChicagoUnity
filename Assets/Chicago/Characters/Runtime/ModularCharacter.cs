@@ -33,6 +33,8 @@ namespace Chicago.Characters
     public struct ClothLook
     {
         public Color Colour;
+        /// <summary>How much of what is behind it it hides: its opacity (the colour's alpha) and what its cloth lets through by itself.</summary>
+        public float Cover;
         public float Smoothness, OwnSmoothness, Sheen, Metal;
         public string Pattern, Texture, Fabric;
         public Material Material;
@@ -56,9 +58,9 @@ namespace Chicago.Characters
         public Measures Measures { get; private set; }
         /// <summary>The outfit last put on as a whole; null once nothing of one is on.</summary>
         public OutfitPreset Outfit { get; private set; }
-        /// <summary>For the costume designer: what is worn next to the skin may come off too. The linen form under it never does.</summary>
+        /// <summary>For the costume designer: what is worn next to the skin may come off too. The form under it is the body, and stays.</summary>
         public bool FreeUnderlayers { get; set; }
-        bool Needed(Slot s) => Slots.IsRequired(s) && !(FreeUnderlayers && s == Slot.Underlayers);
+        bool Needed(Slot s) => Slots.IsRequired(s) && !(FreeUnderlayers && s is (Slot.Underlayers or Slot.BaseLayer));
         /// <summary>Something was put on, taken off or recoloured.</summary>
         public event Action Changed;
 
@@ -73,8 +75,30 @@ namespace Chicago.Characters
         bool stale, lifted;
         MaterialPropertyBlock block;
         static readonly int Lift = Shader.PropertyToID("_Lift");
-        /// <summary>Enough for what stands out of a layer (a corset's edge) to stay under the next one.</summary>
-        static float Above(int layer) => layer < 20 ? layer * .0005f : layer < 30 ? .022f + (layer - 20) * .0005f : layer < 40 ? .03f : layer < 50 ? .036f : .042f;
+        /// <summary>Enough for what stands out of a layer (a corset's edge, a gathered skirt) to stay under the next one.</summary>
+        static float Above(int layer) => layer switch
+        {
+            <= 1 => 0, <= 6 => .001f, 7 => .003f, 8 => .005f, 9 => .007f, 10 => .011f, 11 => .014f, 12 => .016f, 13 => .023f, < 20 => .031f,
+            < 30 => .037f + (layer - 20) * .0005f, < 40 => .045f, < 50 => .051f, _ => .057f
+        };
+
+        /// <summary>Bare arms and hands are in front of the trunk or behind it as they really are: lifted as far as what is worn there, but never over a sleeve.</summary>
+        float AboveArm(Region part)
+        {
+            float top = 0, sleeve = float.MaxValue;
+            foreach (var w in worn)
+            {
+                if (w.Hidden || Slots.IsIdentity(w.Slot)) continue;
+                foreach (var p in w.Parts)
+                {
+                    if (!p.Renderer.enabled) continue;
+                    float at = Above(w.LayerOf(p.Region));
+                    if (p.Region == part) sleeve = Mathf.Min(sleeve, at);
+                    else if ((p.Region & (Region.Torso | Region.Seat | Region.Skirts | Region.JacketSkirt)) != 0) top = Mathf.Max(top, at);
+                }
+            }
+            return Mathf.Min(top, sleeve);
+        }
 
         public IReadOnlyList<WornItem> WornItems => worn;
         public IReadOnlyList<Cloth> Cloths => cloths;
@@ -233,15 +257,15 @@ namespace Chicago.Characters
         /// <summary>One of Grain.Names.</summary>
         public bool SetTexture(string itemId, string channel, string texture) => Change(Worn(itemId), channel, o => { o.changeTexture = true; o.texture = texture; });
 
-        /// <summary>One of Fabrics.All: its smoothness, sheen, opacity and texture; the colour and pattern stay.</summary>
+        /// <summary>One of Fabrics.All: its smoothness, sheen and texture, and what it lets through. The colour, the pattern and the garment's opacity stay.</summary>
         public bool SetFabric(string itemId, string channel, string fabric)
         {
             var f = Fabrics.Of(fabric);
             return f.Id == fabric && f.Id != "" && Change(Worn(itemId), channel, o =>
             {
                 o.fabric = f.Id;
-                o.changeOpacity = o.changeSmoothness = o.changeSheen = o.changeTexture = true;
-                (o.opacity, o.smoothness, o.sheen, o.texture) = (f.Opacity, f.Smoothness, f.Sheen, f.Texture);
+                o.changeSmoothness = o.changeSheen = o.changeTexture = true;
+                (o.smoothness, o.sheen, o.texture) = (f.Smoothness, f.Sheen, f.Texture);
             });
         }
 
@@ -255,13 +279,10 @@ namespace Chicago.Characters
             return true;
         }
 
-        /// <summary>The linen form under the clothes is what it is: it takes no colour, no cloth and no transparency.</summary>
-        public static bool IsFixed(string channel) => channel == "linen";
-
-        /// <summary>How a channel of something looks now: the item's own, with what was changed. The colour's alpha is the opacity.</summary>
+        /// <summary>How a channel of something looks now: the item's own, with what was changed. The colour's alpha is the opacity. (A body, a head and hair are always solid.)</summary>
         public ClothLook LookOf(WornItem w, string channel)
         {
-            var o = IsFixed(channel) ? null : w.Override(channel);
+            var o = w.Override(channel);
             var c = w.Item.Channel(channel);
             bool person = Slots.IsIdentity(w.Slot);
             var l = new ClothLook
@@ -279,7 +300,10 @@ namespace Chicago.Characters
             if (person && l.Texture == "lace") l.Texture = "";
             // trimmings fade with the garment, unless they were given an opacity of their own
             string first = w.Item.channels.Count > 0 ? w.Item.channels[0].name : channel;
-            l.Colour.a = person ? 1 : o is { changeOpacity: true } ? o.opacity : channel != first && c is not { transparency: > 0 } ? LookOf(w, first).Colour.a : 1 - (c?.transparency ?? 0);
+            bool own = channel == first || o is { changeOpacity: true } || c is { transparency: > 0 };
+            var main = own || person ? l : LookOf(w, first);
+            l.Colour.a = person ? 1 : o is { changeOpacity: true } ? o.opacity : own ? 1 - (c?.transparency ?? 0) : main.Colour.a;
+            l.Cover = person ? 1 : l.Colour.a * Fabrics.Of(own || l.Fabric != "" ? l.Fabric : main.Fabric).Opacity;
             return l;
         }
 
@@ -295,13 +319,20 @@ namespace Chicago.Characters
 
         bool Change(WornItem w, string channel, Action<ChannelOverride> how)
         {
-            if (w == null || IsFixed(channel) || channel != "skin" && channel != "hair" && w.Item.Channel(channel) == null) return false;
+            if (w == null || channel != "skin" && channel != "hair" && w.Item.Channel(channel) == null) return false;
             var o = w.Override(channel);
             if (o == null) w.Overrides.Add(o = new ChannelOverride { channel = channel, changeColour = false });
             how(o);
             Remake(w);
             return true;
         }
+
+        /// <summary>Everything worn made again: after the fabrics themselves have changed (Fabrics.Use).</summary>
+        public void Renew() => Batch(() =>
+        {
+            foreach (var c in cloths) c.TakeSheen();
+            foreach (var w in worn) Remake(w);
+        });
 
         void Remake(WornItem w)
         {
@@ -318,7 +349,9 @@ namespace Chicago.Characters
             if (outfit == null || (outfit.fits & definition.body) == 0) return false;
             Batch(() =>
             {
-                Remove(w => !Slots.IsIdentity(w.Slot));
+                // (the base layer is no part of an outfit: it stays as it was chosen)
+                Remove(w => !Slots.IsIdentity(w.Slot) && w.Slot != Slot.BaseLayer);
+                if (Worn(Slot.BaseLayer) == null && PlainBase() is { } plain) Equip(plain);
                 foreach (var e in outfit.items)
                     if (!Equip(e.item, e.overrides)) Debug.LogWarning($"[Characters] {outfit.Title}: {(e.item != null ? e.item.Title : "a missing item")} does not fit {definition.Title}; left out", this);
                 if (Worn(Slot.Underlayers) == null && !FreeUnderlayers)
@@ -331,6 +364,14 @@ namespace Chicago.Characters
                 Outfit = outfit;
             });
             return true;
+        }
+
+        /// <summary>What everybody has on under everything unless another is chosen.</summary>
+        public const string BaseLayerId = "base_fitted";
+        ClothingItem PlainBase()
+        {
+            var plain = catalog.Item(BaseLayerId);
+            return plain != null && plain.Fits(definition.body) ? plain : catalog.For(Slot.BaseLayer, definition.body).FirstOrDefault();
         }
 
         /// <summary>The one their own outfit has, or any there is.</summary>
@@ -400,7 +441,7 @@ namespace Chicago.Characters
                 if (Equip(item, changes) && e.hidden && !Slots.IsIdentity(item.slot)) Worn(item.id).Hidden = true;
             }
             // never without a body, a head or something next to the skin
-            foreach (var need in new[] { definition.baseBody, definition.head, FreeUnderlayers ? null : PlainUnderlayer() })
+            foreach (var need in new[] { definition.baseBody, definition.head, FreeUnderlayers ? null : PlainUnderlayer(), FreeUnderlayers ? null : PlainBase() })
                 if (need != null && Worn(need.slot) == null) Equip(need);
             Outfit = null;
         });
@@ -436,6 +477,17 @@ namespace Chicago.Characters
             return made;
         }
 
+        /// <summary>Lets a thigh, or what is worn on it, begin a little lower; its lower end stays where it is.</summary>
+        static void Lower(WornPart p, bool lower)
+        {
+            const float top = -.06f;
+            var b = p.Mesh.bounds;
+            float foot = p.At.y + b.min.y * p.Size.y, head = p.At.y + b.max.y * p.Size.y, y = p.Size.y;
+            if (lower && head > top && foot < top - .02f) y *= (top - foot) / (head - foot);
+            p.Transform.localScale = new Vector3(p.Size.x, y, p.Size.z);
+            p.Transform.localPosition = new Vector3(p.At.x, foot - b.min.y * y, p.At.z);
+        }
+
         void Touched()
         {
             stale = true;
@@ -450,16 +502,34 @@ namespace Chicago.Characters
                     p.Renderer.enabled = !w.Hidden && (p.Region == Region.None || p.Region == Region.Thighs && drapes == DrapeMode.AsBaked && w.Slot != Slot.Base || !worn.Exists(o => o != w && !o.Hidden && o.Layer > w.LayerOf(p.Region) && (o.Item.covers & p.Region) != 0 && !o.Sheer));
                 foreach (var d in w.Drapes) d.Shown = w.Parts.Exists(p => p.Drape == d && p.Renderer.enabled);
             }
+            // what bunches up is drawn in under whatever is worn over it, so it does not stand out beside a thin dress
+            bool hips = worn.Exists(o => !o.Hidden && o.Layer is >= 20 and < 60 && (o.Item.covers & Region.Seat) != 0), shoulders = worn.Exists(o => !o.Hidden && o.Layer is >= 20 and < 60 && (o.Item.covers & Region.Braces) != 0);
+            // and under thin cloth the trunk with all that lies on it, which is otherwise hidden, keeps inside its surface; the thighs stay below a skirt's slope
+            bool skirt = worn.Exists(o => !o.Hidden && o.Sheer && o.Layer is >= 20 and < 60 && o.Drapes.Count > 0);
+            foreach (var w in worn)
+            {
+                if (w.Layer >= 20) continue;
+                bool trunk = worn.Exists(o => !o.Hidden && o.Sheer && o.Layer > w.Layer && o.Layer < 60 && (o.Item.covers & Region.Torso) != 0), under = hips || worn.Exists(o => !o.Hidden && o.Sheer && o.Layer > w.Layer && o.Layer < 20 && (o.Item.covers & Region.Seat) != 0);
+                float close = w.Layer < 12 ? .97f : .94f;   // what is worn on top of the others stands off further
+                foreach (var p in w.Parts)
+                {
+                    if (p.Narrow < 1) p.Transform.localScale = under ? Vector3.Scale(p.Size, new Vector3(p.Narrow, 1, p.Narrow)) : p.Size;
+                    if (p.In != Vector3.zero) p.Transform.localPosition = shoulders ? p.At + p.In : p.At;
+                    if (p.At == Vector3.zero && p.Transform.parent.parent == Socket(FigureJoint.Chest) && (p.Region & (Region.Torso | Region.Shoulders)) != 0) p.Transform.localScale = trunk ? Vector3.Scale(p.Size, new Vector3(close, 1, close)) : p.Size;
+                    if (p.Region == Region.Thighs && p.Drape == null && p.Transform.localRotation == Quaternion.identity) Lower(p, skirt);
+                }
+            }
             // Through see-through cloth several layers are seen at once, some cut to the very same surface: each is then drawn
             // a little nearer than the one under it (only in depth; no shape moves).
-            bool sheer = worn.Exists(w => !w.Hidden && w.Sheer);
+            // So are several underlayers shown together, which bunch up into each other.
+            bool sheer = worn.Exists(w => !w.Hidden && w.Sheer) || worn.Count(w => w.Layer is > 7 and < 20 && w.Parts.Exists(p => p.Renderer.enabled && (p.Region & (Region.Torso | Region.Seat | Region.Thighs)) != 0)) > 1;
             if (sheer || lifted)
             {
                 block ??= new MaterialPropertyBlock();
                 foreach (var w in worn)
                 foreach (var p in w.Parts)
                 {
-                    block.SetFloat(Lift, Above(w.LayerOf(p.Region)));
+                    block.SetFloat(Lift, w.Slot == Slot.Base && p.Region is (Region.UpperArms or Region.Forearms or Region.Hands) ? AboveArm(p.Region) : Above(w.LayerOf(p.Region)));
                     p.Renderer.SetPropertyBlock(sheer ? block : null);
                 }
             }

@@ -31,10 +31,12 @@ namespace Chicago.Characters
                 case Cut.Slip: Slip(); break;
                 case Cut.Socks:
                     foreach (int side in Sides) Add(Shin(side), "sock", Region.Ankles, Cyl(m.Shin * .92f, m.Shin * .84f, .17f), C("cloth"), V(0, -m.LowerLeg + .075f, 0));
+                    Toes(C("cloth"));
                     break;
                 case Cut.Stockings:
                     Legs(C("cloth"), m.Thigh, m.Shin);
                     foreach (int side in Sides) Add(Shin(side), "seam", Region.Shins, Box(.005f, m.LowerLeg * .9f, .005f), C("cloth", .35f, .7f), V(0, -m.LowerLeg * .5f, m.Shin * .98f));
+                    Toes(C("cloth"));
                     break;
                 case Cut.Shirt: Shirt(); break;
                 case Cut.Trousers: Trousers(true); break;
@@ -79,14 +81,17 @@ namespace Chicago.Characters
 
         // ------------------------------------------------------------------ the person
 
-        /// <summary>The body under everything. The trunk is a dressmaker's form in linen, never skin: something is always worn over it.</summary>
+        /// <summary>The body under everything: skin where a bodice leaves it bare, and from under the arms to the hips a dressmaker's form, seams and all.</summary>
         void Body()
         {
-            Cloth skin = C("skin"), linen = C("linen");
-            Trunk(linen, 0);
+            Cloth skin = C("skin"), form = C("form"), seam = C("form", .16f, .9f);
+            Lay("form", Region.Torso, form, m.Shape.Patch("form", -.06f, Bodice, _ => (-Mathf.PI, Mathf.PI), 0, 16, 36));
+            foreach (bool back in new[] { false, true })
+                Lay("form's seam", Region.Torso, seam, m.Shape.PatchX("form's seam", -.03f, Bodice - .002f, _ => (-.002f, .002f), .0006f, back, 12, 1));
+            Lay("chest", Region.Shoulders, skin, m.Shape.Patch("chest", Bodice, m.Neck + .011f, _ => (-Mathf.PI, Mathf.PI), -.0015f, 12, 36));
             Across("shoulders", skin, 0);
-            Seat(linen, .96f);
-            Hips(linen, 1.03f, -.085f);
+            Seat(form, .96f);
+            Hips(form, 1.03f, -.085f);
             Add(FigureJoint.Chest, "neck", Region.None, Cyl(.047f, .054f, .13f), skin, V(0, m.Neck + .045f, .004f));
             Legs(skin, m.BareThigh, m.BareShin);
             foreach (int side in Sides)
@@ -212,6 +217,16 @@ namespace Chicago.Characters
             }
         }
 
+        /// <summary>The foot of a stocking or a sock.</summary>
+        void Toes(Cloth cloth)
+        {
+            foreach (int side in Sides)
+            {
+                Add(Foot(side), "foot", Region.Feet, Ball(.0428f, .051f), cloth, V(0, -.035f, -.055f), default, V(.96f, 1, 2.1f));
+                Add(Foot(side), "ankle", Region.Feet, Ball(m.Shin * (m.Woman ? .93f : .86f), .075f), cloth, V(0, -.008f, 0));
+            }
+        }
+
         /// <summary>A palm and a thumb, a touch bigger than life to read at this size.</summary>
         void HandOf(int side, Cloth cloth)
         {
@@ -295,11 +310,11 @@ namespace Chicago.Characters
         void Slip()
         {
             var cloth = C("cloth");
-            Trunk(cloth, 0);
-            Straps(cloth, .016f);
+            var edge = item.Channel("trim") != null ? C("trim") : C("cloth", .12f, .6f);
+            OnStraps(cloth, edge, .016f, .0015f, Region.Braces, s.vNeck);
             Seat(cloth, .98f);
             Hips(cloth, 1.06f, -.08f);
-            Hang(-.01f, -.01f, m.TrunkBottom * 1.01f, m.TrunkBottom * 1.35f, m.Depth * 1.15f, s.length, cloth, C("cloth", .12f, .6f), .02f, null);
+            Hang(-.01f, -.01f, m.TrunkBottom * 1.01f, m.TrunkBottom * 1.35f, m.Depth * 1.15f, s.length, cloth, edge, s.vNeck ? .045f : .02f, null);
         }
 
         /// <summary>Over both shoulders, front and back; from the waistband, crossing behind, or only as high as a slip needs.</summary>
@@ -318,7 +333,10 @@ namespace Chicago.Characters
                 if (toWaist) for (int i = 0; i < 6; i++) Point(spread * side, Mathf.Lerp(.01f, low, i / 6f), false);
                 for (int i = 0; i <= 12; i++) line.Add(m.Shape.Over(Mathf.Lerp(spread, behind, i / 12f) * side, Mathf.Lerp(-90, 90, i / 12f), off));
                 if (toWaist) for (int i = 5; i >= 0; i--) Point(Mathf.Lerp(-.045f, behind, i / 6f) * side, Mathf.Lerp(.01f, low, i / 6f), true);
+                int first = worn.Parts.Count;
                 Strap(FigureJoint.Chest, "strap", region, cloth, width, .004f, line);
+                if (!toWaist)
+                    for (int i = first; i < worn.Parts.Count; i++) worn.Parts[i].In = worn.Parts[i].Transform.localRotation * Vector3.back * .0105f;
             }
         }
 
@@ -374,7 +392,7 @@ namespace Chicago.Characters
             if (s.belt)
             {
                 Lay("belt", Region.Belt, C("belt"), m.Shape.Band("belt", -.016f, .024f, .0075f));
-                Stick("buckle", Region.Belt, Fixed("b59a5a", .35f, .6f), Box(.036f, .032f, .006f), 0, .004f, .009f);
+                Stick("buckle", Region.Belt, Fitting("buckle", "b59a5a", .35f, .6f), Box(.036f, .032f, .006f), 0, .004f, .009f);
             }
             else Lay("waistband", Region.Belt, C("cloth", .1f, .9f), m.Shape.Band("waistband", -.016f, .02f, .0068f));
         }
@@ -444,7 +462,15 @@ namespace Chicago.Characters
                 Lay("pocket", Region.Torso, dark, m.Shape.PatchX("waistcoat pocket" + side, .115f, .127f, _ => (.045f * side, .1f * side), off + .0015f, false, 1, 4));
             }
             Seam("opening", seam, 0, -.035f, Open, off + .001f);
-            for (int i = 0; i < 4; i++) Stick("button", Region.Torso, C("buttons"), Ball(.01f, .02f), .012f, .03f + i * (Open - .05f) / 3.4f, off + .002f);
+            foreach (int side in s.doubleBreasted ? Sides : One)
+                for (int i = 0; i < (s.doubleBreasted ? 3 : 4); i++) Stick("button", Region.Torso, C("buttons"), Ball(.01f, .02f), s.doubleBreasted ? .038f * side : .012f, .03f + i * (Open - .05f) / (s.doubleBreasted ? 2.3f : 3.4f), off + .002f);
+            if (s.doubleBreasted)   // with lapels of its own
+                foreach (int side in Sides)
+                    Lay("revers", Region.Torso, dark, m.Shape.PatchX("waistcoat revers" + side, Open - .004f, m.Neck - .01f, y =>
+                    {
+                        float k = (y - Open) / (m.Neck - Open);
+                        return (Gap(y) * side, (Gap(y) + .034f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(k * .8f + .12f))) * side);
+                    }, off + .0015f, false, 14, 4));
             // what shows of it in a jacket's opening
             Lay("in the opening", Region.Waist, C("cloth", 0, .85f), m.Shape.PatchX("in the opening", Open, Open + .05f, y => (-Gap(y), Gap(y)), off + .0005f, false, 4, 6));
         }
@@ -503,7 +529,7 @@ namespace Chicago.Characters
             foreach (int side in Sides) PinOn(skirt, "pocket", Box(.1f, .016f, .03f), dark, .12f * side, .12f);
             Seam("opening", seam, openX, -.02f, s.collar == Collar.TurnedUp ? m.Neck - .02f : Open);
             bool brass = s.brassButtons;
-            var button = brass ? Fixed("d9b04a", .3f, .75f) : C("cloth", .5f, .4f);
+            var button = brass ? Fitting("buttons", "d9b04a", .3f, .75f) : C("cloth", .5f, .4f);
             for (int i = 0; i < (m.Woman ? 3 : 4); i++)
                 foreach (int side in s.doubleBreasted ? Sides : One)
                     Stick("button", Region.Torso, button, Ball(brass ? .015f : .0135f, brass ? .03f : .027f), s.doubleBreasted ? .07f * side : .016f, .075f + i * (s.collar == Collar.TurnedUp ? .088f : (Open - .1f) / 3), .004f);
@@ -528,7 +554,7 @@ namespace Chicago.Characters
             if (s.belt)
             {
                 Lay("belt", Region.None, dark, m.Shape.Band("coat belt", .0f, .05f, .012f));
-                Stick("buckle", Region.None, Fixed("b59a5a", .35f, .6f), Box(.048f, .046f, .008f), 0, .025f, .015f);
+                Stick("buckle", Region.None, Fitting("buckle", "b59a5a", .35f, .6f), Box(.048f, .046f, .008f), 0, .025f, .015f);
             }
             SideSeams(seam);
             if (s.trench) Trench(cloth, dark);
@@ -674,10 +700,10 @@ namespace Chicago.Characters
                     h = Node(FigureJoint.Head, V(0, .074f, 0));
                     A("crown", Cyl(.13f, .1f, .09f), felt, V(0, .048f, 0), V(-5, 0, 0), V(1, 1, 1.08f));
                     A("top", Cyl(.131f, .131f, .012f), Own(.35f, .6f), V(0, .092f, 0), V(-5, 0, 0), V(1, 1, 1.08f));
-                    A("band", Cyl(.102f, .102f, .032f), Fixed("0c0c10", .4f), V(0, .012f, 0));
-                    A("visor", Cyl(.1f, .1f, .012f, 26), Fixed("08080a", .2f), V(0, -.006f, -.08f), V(14, 0, 0), V(1.05f, 1, .68f));
-                    A("badge", Box(.05f, .05f, .012f), Fixed("e0c060", .25f, .8f), V(0, .055f, -.118f), V(-5, 0, 0));
-                    A("chin cord", Box(.1f, .008f, .01f), Fixed("d9b04a", .3f, .75f), V(0, .014f, -.103f));
+                    A("band", Cyl(.102f, .102f, .032f), Fitting("band", "0c0c10", .4f), V(0, .012f, 0));
+                    A("visor", Cyl(.1f, .1f, .012f, 26), Fitting("visor", "08080a", .2f), V(0, -.006f, -.08f), V(14, 0, 0), V(1.05f, 1, .68f));
+                    A("badge", Box(.05f, .05f, .012f), Fitting("badge", "e0c060", .25f, .8f), V(0, .055f, -.118f), V(-5, 0, 0));
+                    A("chin cord", Box(.1f, .008f, .01f), Fitting("cord", "d9b04a", .3f, .75f), V(0, .014f, -.103f));
                     break;
                 case Cut.Cloche:
                 {
@@ -740,7 +766,7 @@ namespace Chicago.Characters
                     break;
                 case Cut.Handbag:
                     Add(FigureJoint.LeftForearm, "bag", Region.None, Box(.05f, .11f, .16f), C("leather"), V(-.045f, -.2f, 0));
-                    Add(FigureJoint.LeftForearm, "clasp", Region.None, Ring(.035f, .045f), Fixed("c9a85a", .35f, .6f), V(-.045f, -.14f, 0), V(0, 0, 90));
+                    Add(FigureJoint.LeftForearm, "clasp", Region.None, Ring(.035f, .045f), Fitting("clasp", "c9a85a", .35f, .6f), V(-.045f, -.14f, 0), V(0, 0, 90));
                     break;
                 case Cut.Pearls: Add(FigureJoint.Chest, "pearls", Region.None, Ring(.065f, .075f), C("cloth"), V(0, neck - .02f, -.01f), V(-25, 0, 0)); break;
                 case Cut.Stole: Add(FigureJoint.Chest, "stole", Region.None, Ring(.09f, .2f), C("cloth"), V(0, neck, 0), V(-6, 0, 0), V(1.05f, .9f, .72f)); break;
@@ -760,17 +786,17 @@ namespace Chicago.Characters
                         Lay("strap", Region.None, leather, m.Shape.PatchX("sam browne", .02f, neck + .006f, y => { float x = Mathf.Lerp(.15f, -.085f, Mathf.Pow((y - .02f) / neck, .9f)); return (x - .02f, x + .02f); }, .011f, back, 22, 4));
                     Add(FigureJoint.Chest, "strap", Region.None, Box(.04f, .016f, .1f), leather, V(-.088f, neck + .045f, 0), V(0, 0, -20));
                     Lay("belt", Region.None, leather, m.Shape.Band("sam browne belt", -.004f, .052f, .0155f));
-                    Stick("buckle", Region.None, Fixed("d9b04a", .3f, .75f), Box(.048f, .048f, .008f), 0, .024f, .019f);
+                    Stick("buckle", Region.None, Fitting("buckle", "d9b04a", .3f, .75f), Box(.048f, .048f, .008f), 0, .024f, .019f);
                     var holster = Node(FigureJoint.Hips, V(.2f, .02f, .04f));
                     Add(holster, "holster", Region.None, Box(.05f, .17f, .09f), leather, V(0, -.06f, 0), V(0, 0, 8));
-                    Add(holster, "butt", Region.None, Box(.03f, .05f, .06f), Fixed("1a1a1c", .35f, .5f), V(0, .03f, 0));
+                    Add(holster, "butt", Region.None, Box(.03f, .05f, .06f), Fitting("revolver", "1a1a1c", .35f, .5f), V(0, .03f, 0));
                     break;
                 }
                 case Cut.Nightstick:
                 {
                     var j = Node(FigureJoint.Hips, V(-.21f, 0, .02f));
                     Add(j, "nightstick", Region.None, Cyl(.018f, .018f, .5f), C("wood"), V(0, -.2f, 0), V(8, 0, -6));
-                    Add(j, "ring", Region.None, Ring(.012f, .022f), Fixed("1a1a1a", .5f));
+                    Add(j, "ring", Region.None, Ring(.012f, .022f), Fitting("ring", "1a1a1a", .5f));
                     break;
                 }
                 default: throw new ArgumentOutOfRangeException(nameof(cut), cut, "no such cut");

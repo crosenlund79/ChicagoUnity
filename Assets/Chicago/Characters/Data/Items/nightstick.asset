@@ -27,11 +27,23 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 0
+    straps: 0
     size: 1
   channels:
   - name: wood
     colour: {r: 0.22745098, g: 0.14117648, b: 0.07058824, a: 1}
     roughness: 0.35
+    metal: 0
+    pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
+    transparency: 0
+    material: {fileID: 0}
+  - name: ring
+    colour: {r: 0.101960786, g: 0.101960786, b: 0.101960786, a: 1}
+    roughness: 0.5
     metal: 0
     pattern: 
     fabric: 

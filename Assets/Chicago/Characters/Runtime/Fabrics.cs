@@ -7,6 +7,7 @@ namespace Chicago.Characters
     public sealed class Fabric
     {
         public string Id, Title, Texture = "";
+        /// <summary>Opacity: how much the cloth hides by itself; a garment's own opacity comes on top of it.</summary>
         public float Smoothness, Sheen, Opacity = 1;
         /// <summary>Where its sheen goes: along the threads (silk), at grazing angles (velvet), into a clear reflection (satin).</summary>
         public float Thread, Pile, Gloss;
@@ -24,14 +25,14 @@ namespace Chicago.Characters
         public static readonly Fabric[] BuiltIn =
         {
             new() { Id = "cotton", Title = "Cotton", Smoothness = .15f, Sheen = .08f, Texture = "fine", Pile = .5f },
-            new() { Id = "wool", Title = "Wool", Smoothness = .06f, Sheen = .18f, Texture = "felt", Pile = .8f },
-            new() { Id = "linen", Title = "Linen", Smoothness = .22f, Sheen = .06f, Texture = "linen", Pile = .3f, Gloss = .2f },
+            new() { Id = "wool", Title = "Wool", Smoothness = .04f, Sheen = .34f, Texture = "felt", Pile = 1 },
+            new() { Id = "linen", Title = "Linen", Smoothness = .28f, Sheen = .1f, Texture = "linen", Pile = .2f, Gloss = .3f },
             new() { Id = "silk", Title = "Silk", Smoothness = .5f, Sheen = .6f, Thread = 1, Pile = .25f },
             new() { Id = "satin", Title = "Satin", Smoothness = .74f, Sheen = .85f, Thread = .45f, Gloss = 1 },
             new() { Id = "lace", Title = "Lace", Smoothness = .2f, Sheen = .1f, Texture = "lace", Pile = .4f },
-            new() { Id = "chiffon", Title = "Chiffon", Smoothness = .35f, Sheen = .25f, Opacity = .45f, Texture = "crepe", Thread = .5f, Pile = .5f },
+            new() { Id = "chiffon", Title = "Sheer", Smoothness = .35f, Sheen = .25f, Opacity = .45f, Texture = "crepe", Thread = .5f, Pile = .5f },
             new() { Id = "velvet", Title = "Velvet", Smoothness = .05f, Sheen = .85f, Texture = "pile", Pile = 1.5f },
-            new() { Id = "leather", Title = "Leather", Smoothness = .66f, Sheen = .3f, Texture = "grain", Gloss = .5f }
+            new() { Id = "leather", Title = "Leather", Smoothness = .72f, Sheen = .5f, Texture = "grain", Gloss = .8f }
         };
 
         public static Fabric Of(string id)
@@ -53,9 +54,9 @@ namespace Chicago.Characters
         /// <summary>Repeats in a metre, how much lighter and darker, how high in metres, and whether it has holes.</summary>
         public static Vector4 At(string g) => g switch
         {
-            "fine" => new(26, .16f, .00012f, 0), "coarse" => new(13, .3f, .0004f, 0), "linen" => new(11, .3f, .00025f, 0), "felt" => new(9, .24f, .0003f, 0),
+            "fine" => new(26, .16f, .00012f, 0), "coarse" => new(13, .3f, .0004f, 0), "linen" => new(9, .5f, .0004f, 0), "felt" => new(12, .34f, .0005f, 0),
             "crepe" => new(14, .2f, .0004f, 0), "ribbed" => new(16, .3f, .0007f, 0), "pile" => new(10, .22f, .0002f, 0), "fur" => new(6, .62f, .0016f, 0),
-            "grain" => new(11, .22f, .0005f, 0), "lace" => new(13, .2f, .0003f, 1), _ => Vector4.zero
+            "grain" => new(9, .36f, .001f, 0), "lace" => new(13, .2f, .0003f, 1), _ => Vector4.zero
         };
 
         const int N = 64;
@@ -94,7 +95,7 @@ namespace Chicago.Characters
                     "fine" => .5f + ((x / 2 + y / 2) % 2 == 0 ? .3f : -.3f) * (.7f + small[y, x] * .6f),
                     "coarse" => (x / 4 + y / 4) % 2 == 0 ? .5f + .5f * Mathf.Sin(Mathf.PI * (x % 4 + .5f) / 4) : .45f * Mathf.Sin(Mathf.PI * (y % 4 + .5f) / 4),
                     "linen" => ((x + y) % 2 == 0 ? mid[y, x / 8 * 8] : mid[x, y / 8 * 8]) * .6f + small[y, x] * .4f,
-                    "felt" => mid[y, x] * .45f + small[y, x] * .3f + R() * .25f,
+                    "felt" => mid[y, x] * .15f + small[y, x] * .5f + R() * .35f,
                     "crepe" => Mathf.Abs(mid[y, x] - .5f) * 1.1f + small[y, x] * .45f,
                     "ribbed" => .5f + .5f * Mathf.Sin(x / (float)N * Mathf.PI * 16),
                     "pile" => small[y, x] * .5f + R() * .5f,

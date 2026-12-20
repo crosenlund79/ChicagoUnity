@@ -27,16 +27,18 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 0
+    straps: 0
     size: 1
   channels:
   - name: leather
     colour: {r: 0.22745098, g: 0.14117648, b: 0.101960786, a: 1}
-    roughness: 0.33999997
+    roughness: 0.27999997
     metal: 0
     pattern: 
     fabric: leather
     texture: grain
-    sheen: 0.3
+    sheen: 0.5
     transparency: 0
     material: {fileID: 0}
   - name: laces

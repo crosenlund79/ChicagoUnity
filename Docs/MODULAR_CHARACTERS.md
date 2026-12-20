@@ -10,6 +10,8 @@ pixel sheets, so an outfit made here can end up in the city.
 The costume designer built on this (fabrics, see-through cloth, 30 more garments, designs as JSON files) has its own short guide:
 [CHARACTER_DESIGNER.md](CHARACTER_DESIGNER.md).
 
+(MC001.1: the linen that covered the trunk is a garment now, the base layer, `Slot.BaseLayer`; everybody wears one unless it is taken off.)
+
 ![The five characters](img/mc001/line_up.png)
 
 - [1. How people are made in the game today](#1-how-people-are-made-in-the-game-today)

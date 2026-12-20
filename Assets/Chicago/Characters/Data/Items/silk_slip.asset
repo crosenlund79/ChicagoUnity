@@ -27,6 +27,8 @@ MonoBehaviour:
     brassButtons: 0
     furCuffs: 0
     trench: 0
+    vNeck: 1
+    straps: 0
     size: 1
   channels:
   - name: cloth
@@ -37,6 +39,16 @@ MonoBehaviour:
     fabric: silk
     texture: 
     sheen: 0.6
+    transparency: 0
+    material: {fileID: 0}
+  - name: trim
+    colour: {r: 0.7882353, g: 0.64705884, b: 0.5764706, a: 1}
+    roughness: 0.6
+    metal: 0
+    pattern: 
+    fabric: 
+    texture: 
+    sheen: 0
     transparency: 0
     material: {fileID: 0}
   parts: []

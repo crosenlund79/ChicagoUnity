@@ -32,6 +32,8 @@ namespace Chicago.Characters.Designer
             public SavedCharacter Saved;
             public string File = "", OutfitFile = "";
             public readonly Dictionary<string, float?> Prices = new();
+            /// <summary>How each garment last looked when it was worn: taken off or changed for another, it comes back as it was.</summary>
+            public readonly Dictionary<string, List<ChannelOverride>> Looks = new();
         }
 
         readonly Dictionary<ModularCharacter, Card> cards = new();
@@ -50,6 +52,7 @@ namespace Chicago.Characters.Designer
             {
                 p.FreeUnderlayers = true;
                 cards[p] = new Card { Saved = Blank(p) };
+                p.Changed += () => Keep(p);
             }
             Ui = gameObject.AddComponent<DesignerUi>();
             Ui.Make(this);
@@ -123,6 +126,35 @@ namespace Chicago.Characters.Designer
         public void SetPattern(string item, string channel, string p) => Change(item, channel, i => Who.SetPattern(i, channel, p));
         public void SetFabric(string item, string channel, string f) => Change(item, channel, i => Who.SetFabric(i, channel, f));
 
+        void Keep(ModularCharacter p)
+        {
+            var looks = cards[p].Looks;
+            foreach (var w in p.WornItems)
+                if (!IsClothing(w.Slot)) continue;
+                else if (w.Overrides.Count > 0) looks[w.Item.id] = w.Overrides.Select(o => o.Copy()).ToList();
+                else looks.Remove(w.Item.id);
+        }
+
+        /// <summary>Puts a garment on as it looked when it was last worn.</summary>
+        public bool PutOn(ClothingItem item) => Who.Equip(item, Now.Looks.TryGetValue(item.id, out var look) ? look.ToList() : null);
+
+        /// <summary>What can be worn in place of something: what goes in the same slot; of small things, which are worn side by side, the same kind.</summary>
+        public List<ClothingItem> Styles(ClothingItem of) => catalog.items
+            .Where(i => i != null && i.slot == of.slot && i.Fits(Who.Definition.body) && (!Slots.TakesMany(of.slot) || i == of || i.cut == of.cut && of.cut != Cut.None)).OrderBy(i => i.Title, StringComparer.Ordinal).ToList();
+
+        /// <summary>Another style in place of one that is worn; nothing else changes.</summary>
+        public bool Restyle(string from, ClothingItem to)
+        {
+            if (Who.Worn(from) is not { } w || to == null || to == w.Item) return false;
+            bool done = false;
+            Who.Batch(() =>
+            {
+                if (Slots.TakesMany(w.Slot)) Who.Unequip(from);
+                done = PutOn(to);
+            });
+            return done;
+        }
+
         /// <summary>As the wardrobe has it, and to be seen.</summary>
         public void ResetGarment(string item) => Who.Batch(() =>
         {
@@ -169,10 +201,14 @@ namespace Chicago.Characters.Designer
             {
                 foreach (var w in Who.WornItems.ToList())
                     if (IsClothing(w.Slot)) Who.Unequip(w.Item.id);
+            });   // nobody has an outfit on any more
+            Who.Batch(() =>
+            {
+                On(ModularCharacter.BaseLayerId);
                 if (Who.Definition.body == BodyTypes.Man)
                 {
-                    On(One("union_suit", "undershirt", "vest", "long_underwear"));
-                    if (!Who.Wears("union_suit") && !Who.Wears("long_underwear")) On(One("boxers", "briefs_men"));
+                    On(One("union_suit", "undershirt", "undershirt_button", "vest", "long_underwear"));
+                    if (!Who.Wears("union_suit") && !Who.Wears("long_underwear")) On(One("boxers", "briefs_men", "long_drawers"));
                     On("socks", "cloth", One(Suits));
                     if (May(.5)) On("sock_garters");
                     string suit = One(Suits), cloth = One(SuitCloth);
@@ -189,7 +225,7 @@ namespace Chicago.Characters.Designer
                         On("shirt", "cloth", One(Pale));
                         On(One("tie", "tie", "bow_tie"), "cloth", One(Bright), One("", "", "stripe", "dots"));
                         On("trousers", "cloth", suit, cloth);
-                        if (May(.45)) On("waistcoat", "cloth", suit, cloth);
+                        if (May(.45)) On(One("waistcoat", "waistcoat", "waistcoat_double"), "cloth", suit, cloth);
                         else if (May(.5)) On("braces", "cloth", One(Bright));
                         if (May(.85)) On(One("jacket", "jacket_long", "jacket_double"), "cloth", suit, cloth);
                         if (May(.35)) On(One("overcoat", "trench_men", "overcoat_belted"), "cloth", One(Suits));
@@ -201,14 +237,14 @@ namespace Chicago.Characters.Designer
                 else
                 {
                     On(One("slip", "silk_slip", "chemise", "combinations"), "cloth", One(Pale));
-                    if (!Who.Wears("combinations")) On(One("briefs", "bloomers", "french_knickers"), "cloth", One(Pale));
-                    On("stockings");
+                    if (!Who.Wears("combinations")) On(One("briefs", "briefs_high", "bloomers", "french_knickers"), "cloth", One(Pale));
+                    On(One("stockings", "stockings_welt"));
                     string main = One(Bright);
                     if (May(.6)) On(One("day_dress", "wool_dress", "cocktail_dress", "evening_gown"), "cloth", main);
                     else
                     {
                         On(One("blouse", "blouse_short", "shirt_women"), "cloth", One(Pale));
-                        On("skirt", "cloth", One(Suits), One(SuitCloth));
+                        On(One("skirt", "skirt_flared"), "cloth", One(Suits), One(SuitCloth));
                         if (May(.35)) On("cardigan", "cloth", One(Bright));
                     }
                     if (Who.Wears("day_dress")) Who.SetPattern("day_dress", "cloth", One(DressCloth));
@@ -314,8 +350,7 @@ namespace Chicago.Characters.Designer
         public void Reload()
         {
             string wrong = Files.LoadFabrics();
-            foreach (var p in People)
-                foreach (var c in p.Cloths) c.TakeSheen();   // how each fabric shines may have changed
+            foreach (var p in People) p.Renew();   // how each fabric shines, and what it lets through, may have changed
             string from = Now.File;
             bool loaded = from != "" && File.Exists(from);
             if (loaded && !LoadCharacter(from)) return;

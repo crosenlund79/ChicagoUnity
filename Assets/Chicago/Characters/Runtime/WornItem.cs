@@ -14,6 +14,10 @@ namespace Chicago.Characters
         public Cloth Cloth;
         /// <summary>The piece of cloth it is, or is pinned on.</summary>
         public Drape Drape;
+        /// <summary>Of what bunches up under other clothes (a slip over the hips, its straps): how it is drawn in when something is worn over it.</summary>
+        public float Narrow = 1;
+        public Vector3 In;
+        internal Vector3 At, Size;
         public bool Visible => Renderer != null && Renderer.enabled && Transform.gameObject.activeInHierarchy;
     }
 

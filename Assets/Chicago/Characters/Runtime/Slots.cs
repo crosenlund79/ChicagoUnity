@@ -7,7 +7,7 @@ namespace Chicago.Characters
     {
         Base, Head, Hair, FacialHair,                      // who somebody is: an outfit never touches these
         Underlayers, Legwear, Shirt, Trousers, Skirt, Dress, Neckwear, Waistcoat, Jacket, Coat, Shoes, Gloves, Hat, Eyewear, Accessories,
-        Drawers, Garters, Bust, Foundation                 // added later: the assets keep the number, so new ones go at the end
+        Drawers, Garters, Bust, Foundation, BaseLayer      // added later: the assets keep the number, so new ones go at the end
     }
 
     /// <summary>The parts of the body a garment can cover. What lies under a covered part is not drawn, so layers never show through.</summary>
@@ -47,15 +47,15 @@ namespace Chicago.Characters
         /// <summary>Part of who somebody is: kept whatever outfit is put on.</summary>
         public static bool IsIdentity(Slot s) => s <= Slot.FacialHair;
 
-        /// <summary>Never empty: a body, a head, and something worn next to the skin.</summary>
-        public static bool IsRequired(Slot s) => s is Slot.Base or Slot.Head or Slot.Underlayers;
+        /// <summary>Never empty: a body, a head, and what is worn next to the skin. (The costume designer may empty the last two.)</summary>
+        public static bool IsRequired(Slot s) => s is Slot.Base or Slot.Head or Slot.Underlayers or Slot.BaseLayer;
 
         public static bool TakesMany(Slot s) => s == Slot.Accessories;
 
         /// <summary>What lies over what. Only a higher layer hides a lower one.</summary>
         public static int Layer(Slot s) => s switch
         {
-            Slot.Base => 0, Slot.Head => 1, Slot.Legwear => 7, Slot.Garters => 8, Slot.Drawers => 9, Slot.Underlayers => 10, Slot.Bust => 12, Slot.Foundation => 13, Slot.Shirt => 20, Slot.Trousers => 25, Slot.Skirt => 26, Slot.Dress => 27,
+            Slot.Base => 0, Slot.Head => 1, Slot.BaseLayer => 2, Slot.Legwear => 7, Slot.Garters => 8, Slot.Drawers => 9, Slot.Underlayers => 10, Slot.Bust => 12, Slot.Foundation => 13, Slot.Shirt => 20, Slot.Trousers => 25, Slot.Skirt => 26, Slot.Dress => 27,
             Slot.Neckwear => 28, Slot.Waistcoat => 30, Slot.Jacket => 40, Slot.Coat => 50, Slot.Hair => 5, Slot.FacialHair => 6, _ => 60
         };
 
@@ -67,12 +67,13 @@ namespace Chicago.Characters
             Region.Lapels when s == Slot.Accessories => 45,
             Region.Forearms when s == Slot.Gloves => 35,
             Region.Front when s == Slot.Accessories => 28,
+            Region.Ankles or Region.Feet when s == Slot.Legwear => 11,   // a sock goes over long drawers
             _ => Layer(s)
         };
 
         public static string Title(Slot s) => s switch
         {
-            Slot.Base => "Base body", Slot.FacialHair => "Facial hair", Slot.Legwear => "Socks / stockings", Slot.Drawers => "Lower underlayer", Slot.Bust => "Brassiere", Slot.Foundation => "Corset / girdle", _ => s.ToString()
+            Slot.Base => "Base body", Slot.BaseLayer => "Base layer", Slot.Underlayers => "Underlayer", Slot.FacialHair => "Facial hair", Slot.Legwear => "Socks / stockings", Slot.Drawers => "Lower underlayer", Slot.Bust => "Brassiere", Slot.Foundation => "Corset / girdle", _ => s.ToString()
         };
 
         public static bool IsLeft(FigureJoint j) => j is >= FigureJoint.LeftUpperArm and <= FigureJoint.LeftHand or >= FigureJoint.LeftThigh and <= FigureJoint.LeftFoot;
