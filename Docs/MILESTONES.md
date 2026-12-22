@@ -19,6 +19,25 @@ None. The next one waits for the owner.
 
 ## History
 
+### U012 - The People of Chicago
+- Status: Delivered (2026-12-22) as GitHub pre-release `u012`, branch `claude/chicago-unity-u012-people-of-chicago` from the
+  delivered U011 (`cb3def9`) with MC001.1 (`a73e6c1`) brought in; neither U011 nor `experiment/character-designer` was changed.
+- Scope (the owner's brief of 2026-12-22): Morten's U011 notes (bodies that stay and have consequences, a policeman killed, the
+  carjack throw, cars that hurt, searching the dead once, getting rid of bodies, an inventory, a controls card that closes and
+  comes back, smaller fallen figures with the blood under the torso); the Character Studio on the title (create citizens with roles
+  and frequency, the named characters' looks, manage, import, export), build and face beyond MC001's five figures, the 3D-to-pixel
+  baker with a cache, saves.
+- Verification on the Shadow PC, release build, in a window at 1600x900: compile passed; build passed; `u012` 45 of 45. Regression:
+  `u011` 68, `u008` 59, `u0105` 33, `u0105streets` 9, `u0105night` 42, `u010` 24, `u009` 92, `u0085` 23, `u007` 49, `u006` 65,
+  `u005` 42 all passed. `u004` 31 passed and 3 failed, the same 3 that fail on the U011 release on this machine. The older-save checks (4 loads in `u011`, 5 in
+  `u0105`, 4 in `u010`, 1 in `u009`) were skipped because no saves of those versions are on this machine. A U011-format save (the same file
+  without bodies) loaded. EditMode tests not run: there are none. Performance: `-bench` on the U011 release and on U012, twice each,
+  on the same machine: U012's median frame time is 1.4 % lower over all 26 scenes, which is within the noise (`Docs/PERFORMANCE.md`).
+- **No human playtest of this build has taken place** (`Docs/PLAYTEST_U012.md`).
+- Out of scope: merging to `main`, changes to other repositories, Unity or package upgrades.
+- Build required: yes (Win64), GitHub pre-release `u012`, `Chicago1932-U012-Windows.zip`.
+
+
 ### MC001 - Modular Character System (experiment)
 - Status: Delivered (2026-12-20), **local only**: branch `experiment/modular-characters` from the delivered U011 (`cb3def9`), neither
   pushed nor merged. Build passed; the testing room's own checks passed headless and in a window. EditMode tests not run: there are none.

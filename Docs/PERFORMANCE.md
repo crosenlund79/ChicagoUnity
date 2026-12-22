@@ -1,3 +1,30 @@
+# U012: no slower than U011
+
+Measured 22 December on the Shadow PC (AMD EPYC 9354, 8 threads; NVIDIA RTX 2000 Ada; 16 GB), in a window at 1600x900, with
+`-bench <folder>`. Both builds ran on the same machine: the U011 release as downloaded and the U012 release build. Each ran twice, and
+the figures are the means of the two runs. This machine is not the laptop of the tables below, so compare only these two columns.
+
+| Scene | FPS U011 | FPS U012 | median ms U011 | U012 | 99 % under, ms U011 | U012 |
+|---|---|---|---|---|---|---|
+| normal night rain | 708 | 715 | 1.36 | 1.35 | 2.85 | 2.55 |
+| normal noon | 808 | 796 | 1.20 | 1.21 | 1.97 | 2.28 |
+| people 250 | 568 | 571 | 1.67 | 1.67 | 3.01 | 2.81 |
+| people 500 | 406 | 428 | 2.29 | 2.17 | 3.86 | 3.75 |
+| cars 100 | 659 | 648 | 1.47 | 1.48 | 2.47 | 2.67 |
+| people 500 cars 100 | 327 | 378 | 2.35 | 2.39 | 6.96 | 4.63 |
+| ward 2000 | 532 | 544 | 1.79 | 1.74 | 2.91 | 2.91 |
+| busy fast | 582 | 601 | 1.64 | 1.60 | 3.06 | 2.96 |
+| drive-by | 604 | 618 | 1.60 | 1.56 | 2.78 | 2.72 |
+| in and out | 658 | 698 | 1.45 | 1.37 | 2.91 | 2.39 |
+
+- Over all 26 scenes U012's median frame time is 1.4 % lower than U011's (geometric mean), which is within the noise between runs.
+  Memory peaked at 443 MB for U011 and 451 MB for U012. The CSV files are in `C:\FrogBox\Bench\u011-1`, `u011-2`, `u012-1` and `u012-2`.
+- What U012 adds to a frame: the bodies are drawn as a handful of sprites, a search for who finds them runs every half second
+  (bodies × people near), and every moving car tests for people in its road, which it already did for Danny's car.
+- Citizens cost nothing while the game plays: each is drawn into its sheets once (about 0.9 s a figure for all four sheets on this
+  machine, measured by the smoke run), when it is saved in the studio or, the first time after an update, at the title. After that
+  the sheets come from the `Cache` folder. Opening the studio loads its scene over the title and hides the city; closing it unloads it.
+
 # U011: not measured in a window
 
 The laptop's screen was locked, so no frame rate here can be compared with the tables of the releases before U010. Without a

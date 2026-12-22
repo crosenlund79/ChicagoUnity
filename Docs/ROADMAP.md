@@ -3,6 +3,30 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U012: The People of Chicago
+
+Morten's U011 notes, and the MC001 designer brought into the game (`Docs/PLAYTEST_U012.md`).
+
+- **Bodies** (`Combat/Bodies.cs`, `Core/Game.Bodies.cs`): everybody killed leaves a body that stays where it fell, in the save too,
+  until it is taken away. Witnesses scatter and one fetches the police. An officer comes to look, and two coroner's men carry the
+  body off; at night the coroner takes what lies in the open. Danny can search a body once (cash, cartridges, things, hot if the body
+  was found) and drag it to a trunk, the river, an ash can or barrel, or a grave. Whoever sees him calls the police. Drowned and
+  binned bodies may be found later, and the heat rises.
+- **A policeman killed** sets off a four-minute manhunt: every officer near comes, the squads are sent at once, and nobody looks the
+  other way (`Law/Police.cs`).
+- **The carjack**: Danny steps to the door, hauls the driver out and throws him down backwards. The driver rolls, gets up and runs
+  (`Game.Crime.cs`, `Person.Tumble`).
+- **Cars strike**: every moving car hurts whoever is in its road, by speed (trucks harder). Slow ones push (`Vehicles/Car.cs`, `Person.Bumped`).
+- **Inventory** on I (`UI/InventoryScreen.cs`): money, guns, story things, goods with origin, value and heat, and throwing away.
+- **The controls card** closes with Esc or a click, and comes back on F1 or from the pause menu.
+- **The fallen** are drawn at 85 %, and the blood pools under the torso.
+- **The Character Studio** (`Characters/Designer/Studio.cs`, opened over the title): create citizens with roles, frequency and
+  on/off; give the named characters a new look and restore it; manage, import and export. Build and face (height, girth, shoulders,
+  legs, head, jaw, nose, ears, brow) and 15 ready-made people go beyond MC001's five figures (`Characters/Runtime/Profiles.cs`).
+- **3D to pixels** (`Game/Actors/Roster.cs`): citizens and named looks are drawn once by `PixelFigure` into the game's four sheets,
+  cached as PNGs, and handed to `Art` as if shipped. Every figure chosen by its look may be a citizen. File format 3; U011 saves load.
+- `-smoke <folder> u012` checks all of it.
+
 ## U011: The City Has a Price
 
 - **57 new places**, 55 before, 112 now: `Docs/POI_U011.md` lists them and says what was counted. `Resources/Data/venues.txt` is the rooms,
