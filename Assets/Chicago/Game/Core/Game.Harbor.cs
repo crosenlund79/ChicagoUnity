@@ -230,7 +230,8 @@ namespace Chicago
 
         Hand Put(string kind, string name, string look, int seed, Vector2 at, float facing, params Vector2[] round)
         {
-            var body = new Person(harborRoot, name, look, Appearances.Pick(look, null, seed), seed) { Active = true };
+            // U012: a dock hand may be a citizen of the player's who works the docks; a named man of the docks is only himself
+            var body = new Person(harborRoot, name, look, Appearances.Pick(kind == "docker" ? "characters/docker" : look, kind == "named" ? "harbor:" + name : null, seed), seed) { Active = true };
             body.Place(at, facing);
             Life.Others.Add(body);
             var h = new Hand { Body = body, Kind = kind, Name = name, Round = round.Length > 0 ? round : new[] { at } };

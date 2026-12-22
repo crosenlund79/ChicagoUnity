@@ -10,6 +10,8 @@ namespace Chicago.EditorTools
     public static class ChicagoSetup
     {
         public const string Scene = "Assets/Chicago/Scenes/Riverside.unity";
+        /// <summary>U012: the Character Studio, opened from the title over the game.</summary>
+        public const string Studio = "Assets/Chicago/Characters/Scenes/CharacterDesigner.unity";
         static readonly string[] Shaders = { "Chicago/World", "Chicago/Sprite", "Chicago/Fog", "Hidden/Chicago/Light", "Hidden/Chicago/Noir" };
 
         [MenuItem("Chicago/Set up project")]
@@ -102,7 +104,7 @@ namespace Chicago.EditorTools
                 new GameObject("Game").AddComponent<Game>();
                 EditorSceneManager.SaveScene(scene, Scene);
             }
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true), new EditorBuildSettingsScene(Studio, true) };
         }
     }
 }

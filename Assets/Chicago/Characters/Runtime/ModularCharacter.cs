@@ -126,7 +126,7 @@ namespace Chicago.Characters
             catalog = wardrobe;
             definition = who;
             startOutfit = outfit;
-            Measures = new Measures(who.body == BodyTypes.Woman, who.girth);
+            Measures = new Measures(who.body == BodyTypes.Woman, who.girth, who.shoulders, who.legs);
             Joints();
             heldThings = Tailor.MakeHeld(this, held);
             Batch(() =>
@@ -171,7 +171,7 @@ namespace Chicago.Characters
             root.localScale = Vector3.one * definition.height;
             var hips = Make(FigureJoint.Hips, root, new Vector3(0, m.HipY, 0));
             var chest = Make(FigureJoint.Chest, hips, Vector3.zero);
-            Make(FigureJoint.Head, chest, new Vector3(0, m.ShoulderY - m.HipY + .17f, 0));
+            Make(FigureJoint.Head, chest, new Vector3(0, m.ShoulderY - m.HipY + .17f, 0)).localScale = Vector3.one * definition.headSize;   // U012: and all it wears
             foreach (int side in new[] { -1, 1 })
             {
                 int arm = (int)(side < 0 ? FigureJoint.LeftUpperArm : FigureJoint.RightUpperArm), leg = (int)(side < 0 ? FigureJoint.LeftThigh : FigureJoint.RightThigh);

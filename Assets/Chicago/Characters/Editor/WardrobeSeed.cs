@@ -14,7 +14,7 @@ namespace Chicago.Characters.EditorTools
     /// </summary>
     public static class WardrobeSeed
     {
-        public const string Root = "Assets/Chicago/Characters/Data", CatalogPath = Root + "/Wardrobe.asset";
+        public const string Root = "Assets/Chicago/Characters/Data", CatalogPath = "Assets/Chicago/Characters/Resources/Wardrobe.asset";   // U012: in Resources, so the game can load it
         const BodyTypes Man = BodyTypes.Man, Woman = BodyTypes.Woman, Both = BodyTypes.Both;
         const Region Arms = Region.UpperArms | Region.Forearms, Upper = Region.Torso | Region.Shoulders | Arms,
             JacketCovers = Upper | Region.Belt | Region.Seat | Region.Braces, CoatCovers = JacketCovers | Region.Lapels | Region.Waist | Region.JacketSkirt | Region.Thighs,

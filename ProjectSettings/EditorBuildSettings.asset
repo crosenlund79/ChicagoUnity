@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Chicago/Scenes/Riverside.unity
     guid: e92a5cd8868ef9f40a015b9e31727f91
+  - enabled: 1
+    path: Assets/Chicago/Characters/Scenes/CharacterDesigner.unity
+    guid: cde74e273a545ef4187f744209c661d6
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

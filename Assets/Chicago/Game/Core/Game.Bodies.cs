@@ -46,6 +46,12 @@ namespace Chicago
         int coronerSeed;
 
         public Bodies Dead => bodies;
+        // U012, for the smoke checks: what Danny's E does to a body, the targets he has, the work under way
+        internal bool DevBody(string kind, Bodies.Body b, Car car = null) => UseBody(new BodyAct { Kind = kind, Body = b, Car = car });
+        internal bool BodyWorkGoing => BodyBusy;
+        internal void DevSearched(Bodies.Body b) => Searched(b);
+        internal void DevOvernight(List<string> news) => BodiesOvernight(news);
+        internal Hud HudForChecks => hud;
         public Bodies.Body Dragging => dragging;
         bool BodyBusy => bodyWork != null;
 
@@ -108,7 +114,8 @@ namespace Chicago
             bool officer = p.Id.StartsWith("police") || p.Look is "characters/police" or "characters/police_armed" || Police.Everyone().Any(o => o.Body == p);
             bool byDanny = Police.DannyFiredRecently || Player.Car != null && Player.Car.Speed > 30f && (Player.Car.Pos - p.Pos).magnitude < 140f;
             var room = Rooms.At(p.Pos);
-            var b = bodies.Add(p, Incidents.NameOf(p) ?? "a stranger", officer, byDanny, room != null, Rackets?.Night ?? 0);
+            string name = officer ? "a policeman" : Incidents.NameOf(p) is { } n && n != "a passer-by" ? n : p.Look is "characters/lady" or "characters/patron_woman" or "characters/singer" ? "a woman" : "a man";
+            var b = bodies.Add(p, name, officer, byDanny, room != null, Rackets?.Night ?? 0);
             if (Mode == Modes.Title) return;
             if (room != null)
             {

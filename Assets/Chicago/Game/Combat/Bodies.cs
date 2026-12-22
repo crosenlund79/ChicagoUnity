@@ -140,7 +140,7 @@ namespace Chicago
         {
             bool seen = shown && b.Seen && Map.Grow(camera.View, 80f).Contains(b.Pos);
             if (!seen) { if (b.Sprite != null && b.Sprite.enabled) b.Sprite.enabled = false; return; }
-            string app = Roster.Resolve(b.Appearance, b.Profile);
+            string app = Roster.Resolve(b.Appearance, b.Look, b.Seed);
             bool px = Visuals.Pixel && Art.HasFigure(app, "down");
             string sheet = px ? "px/people/" + app + "_down" : "people/" + (Art.Has("people/" + app + "_down") ? app : "worker_a") + "_down";
             if (b.Sprite == null)

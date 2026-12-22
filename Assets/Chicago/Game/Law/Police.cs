@@ -372,6 +372,8 @@ namespace Chicago
         public float Manhunt;
         /// <summary>Danny's gun went off a moment ago.</summary>
         public bool DannyFiredRecently => Time.time - dannyShot < 2f;
+        /// <summary>For the smoke checks: as if Danny had just fired.</summary>
+        internal void DevFired() => dannyShot = Time.time;
 
         /// <summary>
         /// U012: a policeman killed by Danny. Far more than another death: the heat goes high at once, every copper in the

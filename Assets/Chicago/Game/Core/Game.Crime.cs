@@ -496,10 +496,17 @@ namespace Chicago
                     p.Tumble(away, 38f, 1.05f);
                     sounds.PlayAt("fight/fall", p.Pos, -8f, 1f, 700f);
                 }
-                if (!f.Entered && f.T >= 1.15f && !Gone(car) && Player.OnFoot && (Player.Danny.Pos - car.Pos).magnitude < 80f)
+                if (!f.Entered && f.T >= 1.15f && !Gone(car) && Player.OnFoot)
                 {
-                    f.Entered = true;
-                    Player.Enter(car);
+                    // the man is down and clear: Danny gets in (back to the door first, if the scuffle took him from it)
+                    float reach = car.Type.size.x * .5f + 40f;
+                    if ((Player.Danny.Pos - car.Pos).magnitude < reach || f.T > 2.6f) { f.Entered = true; Player.Enter(car); }
+                    else
+                    {
+                        var d = Player.Danny;
+                        Vector2 to = grip - d.Pos;
+                        d.Place(d.Pos + Vector2.ClampMagnitude(to, 200f * dt), MapMath.Angle(door - d.Pos));
+                    }
                 }
                 bool up = f.Thrown && !p.Tumbling && p.Knocked <= 0;
                 if (up)

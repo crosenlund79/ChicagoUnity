@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Chicago.Simulation;
 using UnityEngine;
@@ -65,10 +66,58 @@ namespace Chicago
             if (!hud.HelpShown) hud.ToggleHelp();
         }
 
-        public void CharacterStudio() { }
+        // ------------------------------------------------------------------ U012: the Character Studio
+
+        /// <summary>The Character Studio is open over the title (the city stands still and unseen).</summary>
+        public bool StudioOpen { get; private set; }
+        public const string StudioScene = "CharacterDesigner";
+        readonly List<GameObject> hiddenForStudio = new();
+
+        public void CharacterStudio()
+        {
+            if (StudioOpen || Mode != Modes.Title) return;
+            StudioOpen = true;
+            menus.Close();
+            hud.Visible = false;
+            View.Camera.enabled = false;
+            // the city's pictures lie in the plane the studio's camera looks across: out of its way while it is open
+            hiddenForStudio.Clear();
+            foreach (Transform c in transform)
+                if (c.gameObject.activeSelf) { c.gameObject.SetActive(false); hiddenForStudio.Add(c.gameObject); }
+            AudioListener.pause = true;
+            StudioLink.FromGame = true;
+            StudioLink.Closed = CloseStudio;
+            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(StudioScene, UnityEngine.SceneManagement.LoadSceneMode.Additive);
+        }
+
+        void CloseStudio()
+        {
+            if (!StudioOpen) return;
+            StudioLink.FromGame = false;
+            StudioLink.Closed = null;
+            var s = UnityEngine.SceneManagement.SceneManager.GetSceneByName(StudioScene);
+            if (s.isLoaded) UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(s);
+            Application.targetFrameRate = -1;
+            View.Camera.enabled = true;
+            foreach (var g in hiddenForStudio) if (g != null) g.SetActive(true);
+            hiddenForStudio.Clear();
+            AudioListener.pause = false;
+            StudioOpen = false;
+            Roster.Reload();   // what was made or changed is drawn now, and named people look as they were given
+            menus.ShowTitle();
+        }
 
         /// <summary>The inventory, for the smoke checks.</summary>
         public bool InventoryOpen => inventoryScreen != null && inventoryScreen.Open;
         public InventoryScreen.Contents InventoryNow() => Pockets();
+        /// <summary>For the smoke checks: the inventory opened or closed as the I key does.</summary>
+        internal void DevInventory(bool open)
+        {
+            inventoryScreen ??= new InventoryScreen(transform);
+            if (open && !inventoryScreen.Open && Mode == Modes.Playing) { Mode = Modes.Paused; Pause(true); inventoryScreen.Show(Pockets); }
+            else if (!open && inventoryScreen.Open) { inventoryScreen.Hide(); Resume(); }
+        }
+        internal void DevPut(Vector2 at, float facing) => Put(at, facing);
+        internal List<string> PromptsNow => targets.Select(t => t.Prompt).ToList();
     }
 }

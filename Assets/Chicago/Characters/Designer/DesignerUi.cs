@@ -13,7 +13,10 @@ namespace Chicago.Characters.Designer
     /// <summary>Left: who, what there is, what is worn. Right: the garment picked, its colour and cloth. Below: the preview and the files.</summary>
     public class DesignerUi : MonoBehaviour
     {
-        const float Left = 290, Right = 316, Under = 106;
+        public const float Left = 290, Right = 316, Under = 106;
+        /// <summary>U012: room taken beside the left panel (the Character Studio's).</summary>
+        public float Beside;
+        public Transform Canvas => left.parent;
 
         static readonly (string title, Predicate<ClothingItem> has)[] Categories =
         {
@@ -244,7 +247,7 @@ namespace Chicago.Characters.Designer
 
         // ------------------------------------------------------------------ dialogs
 
-        RectTransform Ask(string head, float w, float h)
+        public RectTransform Ask(string head, float w, float h)
         {
             Close();
             var shade = UiKit.Box(left.parent, new Color(0, 0, 0, .55f)).Fill();
@@ -561,7 +564,7 @@ namespace Chicago.Characters.Designer
             if (message.text != room.Said) message.text = room.Said;
             message.color = room.Trouble ? UiKit.Tired : UiKit.Dim;
             var all = ((RectTransform)left.parent).rect;
-            room.View = new Vector2(Left / all.width, 1 - Right / all.width);
+            room.View = new Vector2((Left + Beside) / all.width, 1 - Right / all.width);
             room.Below = Under / all.height;
         }
 

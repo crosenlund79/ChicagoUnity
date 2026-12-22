@@ -5,6 +5,29 @@ no save. How the figures work is in [MODULAR_CHARACTERS.md](MODULAR_CHARACTERS.m
 
 ![The designer](img/mc001/designer.png)
 
+## U012: the Character Studio in the game
+
+Since U012 the designer is also part of the game. Choose **Character Studio** on the title. The same scene opens over the title (the
+city waits, unseen), with a panel of its own beside the figure. Its pages are **Create citizen**, **Named characters** and **Manage**
+(`Docs/PLAYTEST_U012.md` says what each does). **Back to the game** closes it.
+
+- **Files:** in the game the designs live in the player's data, `AppData\LocalLow\Chicago 1932\Chicago 1932\Characters` (Characters,
+  Outfits, Import, Export, and `Cache` for the drawn sprites), not beside the program, so an update of the game keeps them.
+  `-designs FOLDER` puts them elsewhere. The stand-alone designer keeps using `Configurations`.
+- **File format 3** adds `purpose` ("citizen" or "named"), `target` (the named person's id), `enabled`, `base` (the ready-made person
+  begun from) and `physique` (height, girth, shoulders, legs, head, jaw, nose, nose length, ears, brow; 1 is the figure as it is).
+  For older files `enabled` takes the value of `maySpawn`. They load as they always did.
+- **Roles** (`Characters/Runtime/Profiles.cs`, `Roles`): each role stands in for some of the game's looks (`appearances.json`). A role
+  with a uniform (police, workman, dockworker, clerk for women, bartender, croupier) gets a second set of sprites in it.
+- **Sprites** (`Game/Actors/Roster.cs`): each switched-on citizen and named look is drawn once by `PixelFigure` into the game's four
+  sheets (main 480x864, aim, tommy, down), kept as PNGs in `Cache` under a fingerprint of the figure, and read from there next time.
+  About one second per figure. Nothing is drawn in 3D while the game plays.
+- **In the city:** whenever a figure is chosen by its look (`Appearances.Of`/`Pick` for people without a name of their own), a
+  citizen in that role is picked now and then, as often as their frequency says (at most 80 % of a role's figures). The same person of
+  the crowd always gets the same answer, and a citizen who is already about is not chosen again. Named characters keep their id,
+  words, voices and stories; only `Appearances.Pick` answers with their new sheet. A deleted citizen in an old save is drawn as an
+  ordinary figure of that look.
+
 ## Using it
 
 - **Left:** who, what there is to wear, and what is worn, outermost first. *Shown/hidden* hides a garment without taking it off, *x* takes

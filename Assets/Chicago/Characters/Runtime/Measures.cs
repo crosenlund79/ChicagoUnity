@@ -10,17 +10,19 @@ namespace Chicago.Characters
     {
         public const float UpperArm = .29f, Forearm = .26f;
         public readonly bool Woman;
+        /// <summary>U012: broader or narrower shoulders, longer or shorter legs (1 = the standard figure).</summary>
+        public readonly float Shoulders = 1, Legs = 1;
         public readonly float Girth, HipY, ShoulderWidth, ShoulderY, Thigh, Shin, Arm, Depth, TrunkTop, TrunkBottom, Front, Mid, Neck, UpperLeg, LowerLeg, HipX;
         /// <summary>The limbs under the cloth: a man's are a little thinner than his sleeves and trousers, so these hang over them.</summary>
         public readonly float BareArm, BareThigh, BareShin;
 
-        public Measures(bool woman, float girth)
+        public Measures(bool woman, float girth, float shoulders = 1, float legs = 1)
         {
             float G(float k) => Mathf.Lerp(1, girth, k);
-            Woman = woman; Girth = girth;
-            HipY = woman ? .93f : .95f;
-            ShoulderWidth = (woman ? .37f : .47f) * G(.5f);
-            ShoulderY = woman ? 1.37f : 1.45f;
+            Woman = woman; Girth = girth; Shoulders = shoulders; Legs = legs;
+            HipY = (woman ? .93f : .95f) * legs;
+            ShoulderWidth = (woman ? .37f : .47f) * G(.5f) * shoulders;
+            ShoulderY = (woman ? 1.37f : 1.45f) + (woman ? .93f : .95f) * (legs - 1);
             Thigh = (woman ? .058f : .069f) * G(.6f);
             Shin = (woman ? .045f : .057f) * G(.4f);
             Arm = (woman ? .046f : .056f) * G(.5f);

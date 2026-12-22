@@ -50,13 +50,43 @@ namespace Chicago.Characters.Designer
         public string Id = "", Name = "", Description = "";
         /// <summary>Whose build they have: a character of the catalogue.</summary>
         public string BasedOn = "";
-        /// <summary>For later; nothing reads these three.</summary>
+        /// <summary>U012: the roles a citizen may have in the city (Roles.All), how often they turn up (0 to 10) and whether at all.</summary>
         public List<string> Occupations = new();
         public bool MaySpawn;
         public float SpawnWeight = 1;
+        /// <summary>U012: "citizen" (somebody new for the city's crowds) or "named" (how one of the story's people looks).</summary>
+        public string Purpose = "citizen";
+        /// <summary>U012, for "named": whose look this is (the game's id: danny, rourke, augie...).</summary>
+        public string Target = "";
+        /// <summary>U012: switched on (a citizen turns up, a look is worn). Older files: as MaySpawn said.</summary>
+        public bool Enabled = true;
+        /// <summary>U012: the ready-made person this one was begun from (CitizenBases), for people to read.</summary>
+        public string Base = "";
+        /// <summary>U012: build and face (null: as the character they are based on).</summary>
+        public SavedPhysique Physique;
         /// <summary>Body, head and hair.</summary>
         public List<SavedGarment> Person = new();
         public List<SavedGarment> Garments = new();
+    }
+
+    /// <summary>U012: a body's build and face; 1 is the figure as it is (brow: 0).</summary>
+    public sealed class SavedPhysique
+    {
+        public float Height = 1, Girth = 1, Shoulders = 1, Legs = 1, Head = 1, Jaw = 1, Nose = 1, NoseLength = 1, Ears = 1, Brow;
+
+        public static SavedPhysique Of(CharacterDefinition d) => new()
+        {
+            Height = d.height, Girth = d.girth, Shoulders = d.shoulders, Legs = d.legs, Head = d.headSize, Jaw = d.jaw, Nose = d.nose, NoseLength = d.noseLength, Ears = d.ears, Brow = d.brow
+        };
+
+        public void ApplyTo(CharacterDefinition d)
+        {
+            d.height = Mathf.Clamp(Height, .8f, 1.2f); d.girth = Mathf.Clamp(Girth, .8f, 1.4f); d.shoulders = Mathf.Clamp(Shoulders, .85f, 1.15f); d.legs = Mathf.Clamp(Legs, .9f, 1.1f);
+            d.headSize = Mathf.Clamp(Head, .9f, 1.12f); d.jaw = Mathf.Clamp(Jaw, .8f, 1.25f); d.nose = Mathf.Clamp(Nose, .7f, 1.4f); d.noseLength = Mathf.Clamp(NoseLength, .7f, 1.4f);
+            d.ears = Mathf.Clamp(Ears, .7f, 1.4f); d.brow = Mathf.Clamp(Brow, -1, 1);
+        }
+
+        public SavedPhysique Copy() => (SavedPhysique)MemberwiseClone();
     }
 
     public sealed class SavedCollection
@@ -86,7 +116,7 @@ namespace Chicago.Characters.Designer
         /// 1: the first designer's. 2: what everybody has on under everything is a garment like the others (before, it was part of
         /// the body), and the opacity is the garment's own, whatever its fabric lets through. A file that does not say is taken for a 1.
         /// </summary>
-        public const int Version = 2;
+        public const int Version = 3;   // U012: citizens, roles, named looks, build and face
 
         public readonly string Root;
         public string Characters => Path.Combine(Root, "Characters");
@@ -155,6 +185,10 @@ namespace Chicago.Characters.Designer
 
         static SavedCharacter Whole(SavedCharacter c)
         {
+            if (c.Version < 3) c.Enabled = c.MaySpawn;   // U012: what an older file asked for, nothing more
+            c.Purpose = c.Purpose is "named" ? "named" : "citizen";
+            c.Target ??= "";
+            c.Base ??= "";
             c.Person = Whole(c.Person);
             c.Garments = Whole(c.Garments);
             Newer(c.Garments, ref c.Version);
@@ -237,6 +271,38 @@ namespace Chicago.Characters.Designer
         }
 
         public string Save(SavedCharacter c) { c.Id = Free(Characters, c.Name); return Put(Characters, c.Id, c); }
+        /// <summary>U012: written again under its own id (a new one if it has none yet).</summary>
+        public string Keep(SavedCharacter c) { if (string.IsNullOrEmpty(c.Id)) c.Id = Free(Characters, c.Name); c.Version = Version; return Put(Characters, c.Id, c); }
+        /// <summary>U012: a saved character, gone.</summary>
+        public bool Delete(string id)
+        {
+            string path = Path.Combine(Characters, id + ".json");
+            if (!File.Exists(path)) return false;
+            File.Delete(path);
+            return true;
+        }
+
+        /// <summary>U012: every character saved, read; what cannot be read is left out (and said in the log).</summary>
+        public List<SavedCharacter> AllCharacters()
+        {
+            var all = new List<SavedCharacter>();
+            foreach (var (path, _) in List(Characters))
+                try { if (ReadFile(path) is SavedCharacter c) { c.Id = Path.GetFileNameWithoutExtension(path); all.Add(c); } }
+                catch (Exception e) when (e is FormatException or IOException) { Debug.LogWarning($"[Characters] {path} left out: {e.Message}"); }
+            return all;
+        }
+
+        /// <summary>
+        /// U012: where the game keeps its Character Studio's files: among the player's own data, so a new build of the game
+        /// finds them. -designs FOLDER puts them elsewhere.
+        /// </summary>
+        public static DesignFiles ForGame()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-designs");
+            if (i >= 0 && i + 1 < args.Length) return new DesignFiles(args[i + 1]);
+            return new DesignFiles(Path.Combine(Application.persistentDataPath, "Characters"));
+        }
         public string Save(SavedOutfit o) { o.Id = Free(Outfits, o.Name); return Put(Outfits, o.Id, o); }
 
         static string Put(string folder, string id, object o)

@@ -35,8 +35,14 @@ namespace Chicago
         public void RunDown(Vector2 at, Vector2 along) => Add(rng.Next(5), at + along.normalized * 8f, MapMath.Angle(along), new Vector2(60, 22), .85f);
 
         /// <summary>U012: a pool spreading from the middle of a lying body's torso (Person.TorsoOf), not from its feet.</summary>
-        public void Pool(Vector2 torso, float facing) =>
+        public void Pool(Vector2 torso, float facing)
+        {
+            LastPool = torso;
             Add(5 + rng.Next(3), torso, facing + Mathf.PI * .5f, new Vector2(24, 17), .92f).Grow = 8f;
+        }
+
+        /// <summary>U012: where the last pool was put (for the smoke checks).</summary>
+        public Vector2 LastPool { get; private set; }
 
         Mark Add(int kind, Vector2 at, float rot, Vector2 size, float alpha)
         {

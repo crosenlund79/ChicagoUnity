@@ -52,7 +52,7 @@ namespace Chicago.Characters.Room
             // the game's noir picture is for the city: no camera here gets it
             RenderPipelineManager.beginCameraRendering += Plain;
             Application.targetFrameRate = 60;
-            Art.Load();   // the game's own pictures: the shipped sheets to compare with
+            if (!Art.Ready) Art.Load();   // the game's own pictures: the shipped sheets to compare with (U012: already read when the game opens the studio)
             Pixels = new PixelFigure(catalog);
             floor = Make("2f3034", .95f);
             wood = Make("5a3c24", .6f);

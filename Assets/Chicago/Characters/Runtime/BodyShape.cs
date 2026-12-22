@@ -17,7 +17,7 @@ namespace Chicago.Characters
         public BodyShape(Measures measures)
         {
             m = measures;
-            key = $"{m.Woman} {m.Girth}";
+            key = $"{m.Woman} {m.Girth} {m.Shoulders} {m.Legs}";
             bend = m.Neck - .1f;
             top = m.Neck + .012f;
             yoke = m.Woman ? .058f : .075f;

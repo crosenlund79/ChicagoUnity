@@ -78,6 +78,7 @@ namespace Chicago
             Time.maximumDeltaTime = .1f;
             Physics2D.simulationMode = SimulationMode2D.Script;   // bodies are moved by Motion alone
             Art.Load();
+            Roster.Begin(this);   // U012: the Character Studio's people, before anybody is made
             whole = City.Load();
             data = whole.All;
             var vehicles = CityFiles.Load<Dictionary<string, VehicleData>>("vehicles");
@@ -515,6 +516,7 @@ namespace Chicago
 
         void FixedUpdate()
         {
+            if (StudioOpen) return;   // U012: the city waits while the Character Studio is open
             float dt = Time.fixedDeltaTime;
             Car.Step++;
             Meter.Step.Begin();
@@ -588,6 +590,7 @@ namespace Chicago
 
         void Update()
         {
+            if (StudioOpen) return;
             if (!Scripted) Controls.Sample();
             if (DevKeys != null && DevKeys()) { Controls.Clear(); return; }   // U010.5: the developer window is open
             if (menus.Open && menus.Tick()) { Controls.Clear(); return; }   // U008.5: a key is being chosen for an action
@@ -619,6 +622,7 @@ namespace Chicago
 
         void LateUpdate()
         {
+            if (StudioOpen) return;
             float dt = Time.deltaTime;
             Meter.Late.Begin();
             Between = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);

@@ -46,7 +46,7 @@ namespace Chicago.Characters.Designer
 
         protected override void Begin()
         {
-            Files = DesignFiles.Open();
+            Files = StudioLink.FromGame ? DesignFiles.ForGame() : DesignFiles.Open();   // U012: the game's studio keeps them where the game reads them
             string wrong = Files.LoadFabrics();
             foreach (var p in People)
             {
@@ -56,10 +56,14 @@ namespace Chicago.Characters.Designer
             }
             Ui = gameObject.AddComponent<DesignerUi>();
             Ui.Make(this);
+            if (StudioLink.FromGame) gameObject.AddComponent<Studio>().Make(this, Ui);   // U012
             if (wrong != "") Say(wrong, true);
             else Say("Designs are kept in " + Files.Root);
             RoomChecks.StartIfAsked<DesignerChecks>(this);
         }
+
+        /// <summary>U012: what the character on the stage is to be saved as, from now on.</summary>
+        public void Take(SavedCharacter notes, string file) => cards[Who] = new Card { Saved = notes, File = file ?? "" };
 
         static SavedCharacter Blank(ModularCharacter p) => new() { Name = p.Definition.Title, BasedOn = p.Definition.id };
 
@@ -271,6 +275,7 @@ namespace Chicago.Characters.Designer
             return new SavedCharacter
             {
                 Id = n.Id, Name = n.Name, Description = n.Description, BasedOn = Who.Definition.id, Occupations = n.Occupations.ToList(), MaySpawn = n.MaySpawn, SpawnWeight = n.SpawnWeight,
+                Purpose = n.Purpose, Target = n.Target, Enabled = n.Enabled, Base = n.Base, Physique = SavedPhysique.Of(Who.Definition),   // U012
                 Person = DesignFiles.Worn(Who, Slots.IsIdentity), Garments = DesignFiles.Worn(Who, IsClothing, Price)
             };
         }
@@ -316,12 +321,14 @@ namespace Chicago.Characters.Designer
             if (i < 0) throw new FormatException($"it is based on \"{c.BasedOn}\", who is not here; one of {string.Join(", ", People.Select(p => p.Definition.id))} is needed");
             if (i != Selected || LineUp) Select(i);
             var left = new List<string>();
-            Who.Batch(() =>
-            {
-                Who.ResetAppearance();
-                if (c.Person.Count > 0) left.AddRange(DesignFiles.Dress(Who, c.Person, Slots.IsIdentity));
-                left.AddRange(DesignFiles.Dress(Who, c.Garments, IsClothing));
-            });
+            if (c.Physique != null) left = Profiles.Dress(Who, catalog, c);   // U012: their own build and face, then what they wear
+            else
+                Who.Batch(() =>
+                {
+                    Who.ResetAppearance();
+                    if (c.Person.Count > 0) left.AddRange(DesignFiles.Dress(Who, c.Person, Slots.IsIdentity));
+                    left.AddRange(DesignFiles.Dress(Who, c.Garments, IsClothing));
+                });
             cards[Who] = new Card { Saved = c, File = path };
             Prices(c.Garments);
             Loaded(c.Name, left);

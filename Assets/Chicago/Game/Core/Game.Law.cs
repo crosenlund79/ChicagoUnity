@@ -378,7 +378,7 @@ namespace Chicago
             Rackets.Thefts.Stolen++;
             Rackets.Memory.Remember("rourke", "took_car", Rackets.Night);
             Rackets.Name.Did("car", true, Rackets.Night);
-            hud.Notice("You yank the door open. The driver scrambles out and runs, yelling for the police.");
+            hud.Notice("You yank the door open, haul the driver out by the collar and throw him down.");
             Police.Theft(car.Pos, true, car.Type.id == "police");
             Police.Report(car.Pos, whole.At(car.Pos).id, 8f, "carjacking", .75f);
             return true;

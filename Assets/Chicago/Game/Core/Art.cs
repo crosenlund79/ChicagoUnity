@@ -76,6 +76,38 @@ namespace Chicago
             pixelUnlit = new Material(pixelLit);
             pixelUnlit.SetFloat("_Lit", 0);
             LoadPixels();
+            Reloaded?.Invoke();
+        }
+
+        /// <summary>U012: the pictures were read anew (the figures made at run time are given again).</summary>
+        public static event System.Action Reloaded;
+        /// <summary>U012: Load has been called.</summary>
+        public static bool Ready => specs != null;
+
+        /// <summary>
+        /// U012: a figure made at run time (the Character Studio's), as if its sheets were among the shipped ones: "main", "aim",
+        /// "tommy", "down", laid out as Resources/Art/px/people has them. Anything of the same name before goes.
+        /// </summary>
+        public static void AddFigure(string who, IReadOnlyDictionary<string, Texture2D> sheets)
+        {
+            foreach (var kind in new[] { "main", "aim", "tommy", "down" })
+            {
+                string name = "px/people/" + who + (kind == "main" ? "" : "_" + kind);
+                Forget(name);
+                if (!sheets.TryGetValue(kind, out var t) || t == null) continue;
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.filterMode = FilterMode.Bilinear;
+                pixelTextures.Add(t);
+                textures[name] = t;
+            }
+            pixelFigures[who] = new HashSet<string>(sheets.Keys);
+        }
+
+        /// <summary>U012: a figure made at run time, no more.</summary>
+        public static void RemoveFigure(string who)
+        {
+            foreach (var kind in new[] { "", "_aim", "_tommy", "_down" }) Forget("px/people/" + who + kind);
+            pixelFigures.Remove(who);
         }
 
         /// <summary>U008.5: what there is in pixel art (nothing with the old look).</summary>

@@ -16,6 +16,8 @@ namespace Chicago.Characters
     public sealed class PixelFigure : IDisposable
     {
         public const int Dirs = 16, Over = 6;
+        /// <summary>U012: changes when the sheets come out differently, so cached ones are made again.</summary>
+        public const int Version = 1;
         // PixelBaker's scale: art pixels a metre
         public const float ArtPerMetre = 128f / 2.5f * (91f / 128f * .9f) / (600f / 540f);
 

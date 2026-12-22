@@ -95,6 +95,7 @@ namespace Chicago
             Look = look;
             Appearance = appearance;
             painted = string.IsNullOrEmpty(appearance);
+            Profile = Roster.ProfileOf(appearance);
             Rng = new System.Random(seed);
             Root = new GameObject(id) { layer = PhysicsLayers.People };
             Root.transform.SetParent(parent, false);
@@ -111,6 +112,17 @@ namespace Chicago
             figure = Art.MakeSprite(view, "Figure", painted ? Art.Frame(look, 5, 1, 0) : Art.Frame(SheetName(""), 10, 16, 0), Vector2.one * 44f, Standing);
             if (withCrate) MakeCrate();
             Vary(seed);
+            Roster.Track(this);
+        }
+
+        /// <summary>U012: the same person in another figure (the player changed how a named character looks).</summary>
+        public void Restyle(string appearance)
+        {
+            Appearance = appearance;
+            painted = string.IsNullOrEmpty(appearance);
+            Profile = Roster.ProfileOf(appearance);
+            shown = int.MinValue;
+            sheet = "";
         }
 
         /// <summary>The same figure is not the same man: a little taller or shorter, a little paler or ruddier, a smoker or not, always the same for the seed.</summary>
@@ -144,6 +156,7 @@ namespace Chicago
             Look = look;
             Appearance = appearance;
             painted = string.IsNullOrEmpty(appearance);
+            Profile = Roster.ProfileOf(appearance);
             Rng = new System.Random(seed);
             shown = int.MinValue;
             sheet = "";
@@ -154,6 +167,7 @@ namespace Chicago
             Vary(seed);
             Revive();
             Active = true;
+            Roster.Track(this);
         }
 
         /// <summary>Nobody's for now: out of the way, and nobody listens to it any more.</summary>
@@ -266,8 +280,8 @@ namespace Chicago
         }
 
         /// <summary>0 standing, to 1 when he has gone over backwards; the roll after that (radians turned about the long axis).</summary>
-        float TumbleFall => tumbleT < 0 ? 0 : Mathf.Clamp01(tumbleT / .22f);
-        float TumbleRoll => tumbleT < .22f ? 0 : Mathf.Clamp01((tumbleT - .22f) / (tumbleFor * .62f)) * Mathf.PI * 2f;
+        internal float TumbleFall => tumbleT < 0 ? 0 : Mathf.Clamp01(tumbleT / .22f);
+        internal float TumbleRoll => tumbleT < .22f ? 0 : Mathf.Clamp01((tumbleT - .22f) / (tumbleFor * .62f)) * Mathf.PI * 2f;
 
         void Gesturing(float dt)
         {

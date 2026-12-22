@@ -113,13 +113,15 @@ namespace Chicago.Characters
         void Head()
         {
             Cloth skin = C("skin");
-            // size: a broader or a finer jaw
-            OnHead("head", Region.None, skin, BodyShape.Head(m.Woman, s.size));
-            Add(FigureJoint.Head, "nose", Region.None, Ball(m.Woman ? .0125f : .0145f, .052f), skin, V(0, -.008f, -.102f), V(14, 0, 0), V(1, 1, 1.1f));
-            Add(FigureJoint.Head, "nose tip", Region.None, Ball(m.Woman ? .0135f : .017f, m.Woman ? .02f : .024f), skin, V(0, -.027f, -.109f));
+            // size: a broader or a finer jaw; U012: and the person's own jaw, nose, ears and brow on top of it
+            var d = who.Definition;
+            float jaw = Mathf.Round(s.size * d.jaw * 50f) / 50f, nose = d.nose, along = d.noseLength, ears = d.ears, brow = d.brow * .006f;
+            OnHead("head", Region.None, skin, BodyShape.Head(m.Woman, jaw));
+            Add(FigureJoint.Head, "nose", Region.None, Ball(m.Woman ? .0125f : .0145f, .052f), skin, V(0, -.008f, -.102f), V(14, 0, 0), V(nose, nose, 1.1f * along));
+            Add(FigureJoint.Head, "nose tip", Region.None, Ball(m.Woman ? .0135f : .017f, m.Woman ? .02f : .024f), skin, V(0, -.027f, -.102f - .007f * along), default, V(nose, nose, nose * along));
             foreach (int side in Sides)
             {
-                Add(FigureJoint.Head, "ear", Region.None, Ball(.022f, .05f), skin, V(.094f * side, -.008f, .01f), V(0, 14 * side, 0), V(.5f, 1, .95f));
+                Add(FigureJoint.Head, "ear", Region.None, Ball(.022f, .05f), skin, V(.094f * side, -.008f, .01f), V(0, 14 * side, 0), V(.5f * ears, ears, .95f * ears));
                 // a face, which nobody sees from straight above
                 Feature("eye", Fixed("e9e4da", .4f), Ball(.0135f, .0145f), .39f * side, .006f, -.004f, V(1.1f, 1, .6f));
                 Feature("iris", Fixed("3a2c20", .3f), Ball(.0062f), .385f * side, .0055f, .0026f, V(1, 1, .45f));
@@ -127,7 +129,7 @@ namespace Chicago.Characters
                 Line("brow" + side, C("hair", .15f, .8f), .2f * side, .6f * side, .0035f, a =>
                 {
                     float k = (Mathf.Abs(a) - .2f) / .4f;
-                    return m.Woman ? (.0325f + .0045f * Mathf.Sin(Mathf.PI * Mathf.Min(1, k * .95f)) - .002f * k, .0016f * (1.2f - k)) : (.0295f + .0025f * Mathf.Sin(Mathf.PI * k) - .0015f * k, .0034f * (1.15f - k * .6f));
+                    return m.Woman ? (brow + .0325f + .0045f * Mathf.Sin(Mathf.PI * Mathf.Min(1, k * .95f)) - .002f * k, .0016f * (1.2f - k)) : (brow + .0295f + .0025f * Mathf.Sin(Mathf.PI * k) - .0015f * k, .0034f * (1.15f - k * .6f));
                 });
             }
             if (m.Woman) Line("lips", Fixed("9b3434", .4f), -.2f, .2f, .0022f, a => (-.0595f + Mathf.Abs(a) * .006f, .0066f * Mathf.Sqrt(Mathf.Max(.01f, 1 - a * a / .04f))));

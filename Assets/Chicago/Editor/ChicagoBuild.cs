@@ -23,7 +23,7 @@ namespace Chicago.EditorTools
             PlayerSettings.enableFrameTimingStats = true;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { ChicagoSetup.Scene }, locationPathName = target, target = BuildTarget.StandaloneWindows64, options = options
+                scenes = new[] { ChicagoSetup.Scene, ChicagoSetup.Studio }, locationPathName = target, target = BuildTarget.StandaloneWindows64, options = options
             });
             var s = report.summary;
             Debug.Log($"Chicago build: {s.result}, {s.totalSize / 1048576} MB, {s.totalTime.TotalSeconds:0} s, {s.totalErrors} errors -> {target}");
