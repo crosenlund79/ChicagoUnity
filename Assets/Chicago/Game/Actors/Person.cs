@@ -17,6 +17,8 @@ namespace Chicago
         public readonly string Id;
         public string Look { get; private set; }
         public string Appearance { get; private set; }
+        /// <summary>U012: the Character Studio profile this person is (a citizen made by the player), or "".</summary>
+        public string Profile { get; set; } = "";
         /// <summary>How many people this body has been.</summary>
         public int Worn { get; private set; }
         public readonly GameObject Root;
@@ -52,6 +54,20 @@ namespace Chicago
         /// <summary>Hit by a round: where, and which way it flew.</summary>
         public event Action<Person, Vector2, Vector2> ShotAt;
         public event Action<Person> Fell;
+        /// <summary>U012: anybody at all has died: the city's record of bodies keeps them from here on.</summary>
+        public static event Action<Person> Died;
+        /// <summary>U012: the body lies in the city's record of the dead, which draws it; this figure stays out of sight.</summary>
+        public bool Corpsed;
+        /// <summary>U012: lying figures are drawn this much smaller than the sheet (the playtest found them too large).</summary>
+        public const float DownScale = .85f;
+        /// <summary>U012: from where a lying body's feet are (Pos) to the middle of its torso, in map pixels, against its facing.</summary>
+        public const float TorsoBack = 5f + 8f * Visuals.ArtPixel * DownScale;
+        /// <summary>U012: the middle of a lying body's torso, where its blood gathers and where hands go to search it.</summary>
+        public static Vector2 TorsoOf(Vector2 feet, float facing) => feet - MapMath.FromAngle(facing) * TorsoBack;
+        // U012: thrown off his feet: backwards along `tumbleDir`, falling, then rolling over, then lying a moment
+        Vector2 tumbleDir;
+        float tumbleT = -1f, tumbleFor, tumbleDist;
+        public bool Tumbling => tumbleT >= 0;
 
         readonly Rigidbody2D body;
         readonly CircleCollider2D shape;
@@ -184,6 +200,7 @@ namespace Chicago
         {
             previous = Pos;
             if (!active || Down) return;
+            if (tumbleT >= 0) { Tumbled(dt); return; }
             if (Knocked > 0)
             {
                 Knocked -= dt;
@@ -213,6 +230,44 @@ namespace Chicago
             }
             Stride();
         }
+
+        /// <summary>
+        /// U012: pulled out and thrown: he falls back the way `away` points (his feet toward where he was pulled from), rolls over
+        /// once along the ground, lies a moment and gets up (Knocked, then "recover").
+        /// </summary>
+        public void Tumble(Vector2 away, float distance = 34f, float seconds = 1.05f)
+        {
+            if (Down) return;
+            tumbleDir = away.sqrMagnitude > 0 ? away.normalized : -MapMath.FromAngle(Facing);
+            tumbleT = 0;
+            tumbleFor = seconds;
+            tumbleDist = distance;
+            Facing = MapMath.Angle(-tumbleDir);
+            AimPoint = Pos - tumbleDir * 50f;
+            Velocity = Move = Vector2.zero;
+            Running = false;
+            Gesture = "";
+        }
+
+        void Tumbled(float dt)
+        {
+            float was = tumbleT;
+            tumbleT += dt;
+            // fast at first, slowing as he rolls to a stop
+            float Along(float t) { float k = Mathf.Clamp01(t / tumbleFor); return 1 - (1 - k) * (1 - k); }
+            Vector2 step = tumbleDir * (tumbleDist * (Along(tumbleT) - Along(was)));
+            if (step.sqrMagnitude > 0)
+            {
+                Motion.Cast(body, Map.ToUnity(step), Motion.Filter(PhysicsLayers.WorldMask | PhysicsLayers.CarsMask), out _, out _);
+                Pos = Map.FromUnity(body.position);
+            }
+            Velocity = Vector2.zero;
+            if (tumbleT >= tumbleFor) { tumbleT = -1f; Knocked = .8f; }
+        }
+
+        /// <summary>0 standing, to 1 when he has gone over backwards; the roll after that (radians turned about the long axis).</summary>
+        float TumbleFall => tumbleT < 0 ? 0 : Mathf.Clamp01(tumbleT / .22f);
+        float TumbleRoll => tumbleT < .22f ? 0 : Mathf.Clamp01((tumbleT - .22f) / (tumbleFor * .62f)) * Mathf.PI * 2f;
 
         void Gesturing(float dt)
         {
@@ -290,19 +345,38 @@ namespace Chicago
             else Knocked = impact < 150f ? 1.3f : 3.2f;
         }
 
+        /// <summary>U012: a car came on too slowly to run him down: knocked aside, a bruise, a stagger.</summary>
+        public void Bumped(Vector2 velocity, float impact, Vector2 car)
+        {
+            if (Down || tumbleT >= 0) return;
+            Vector2 across = MapMath.Orthogonal(velocity).normalized;
+            float side = Vector2.Dot(across, Pos - car) >= 0 ? 1f : -1f;
+            Condition.Hurt(Vector2.Dot(MapMath.FromAngle(Facing + Mathf.PI * .5f), car - Pos) > 0 ? "right_leg" : "left_leg", 3 + impact * .1f);
+            Motion.Cast(body, Map.ToUnity(across * side * 14f + velocity.normalized * 6f), Motion.Filter(PhysicsLayers.WorldMask), out _, out _);
+            Pos = Map.FromUnity(body.position);
+            Velocity = Move = Vector2.zero;
+            flash = .5f;
+            Knocked = Mathf.Max(Knocked, .35f + impact * .006f);
+            Act("flinch", .5f);
+        }
+
         void Fall()
         {
             Down = true;
+            tumbleT = -1f;
             Velocity = Move = Vector2.zero;
             SetShape();
-            Blood.Instance?.Pool(Pos, Facing);
+            Blood.Instance?.Pool(TorsoOf(Pos, Facing), Facing);   // U012: under the torso
             Fell?.Invoke(this);
+            Died?.Invoke(this);
         }
 
         public void Revive()
         {
             Condition.HealAll();
             Knocked = flash = 0;
+            tumbleT = -1f;
+            Corpsed = false;
             Down = false;
             SetShape();
         }
@@ -314,11 +388,11 @@ namespace Chicago
         {
             if (!active) return;
             Vector2 p = DrawnPos;
-            bool seen = Map.Grow(camera.View, 80f).Contains(p);
+            bool seen = Map.Grow(camera.View, 80f).Contains(p) && !(Down && Corpsed);
             if (view.gameObject.activeSelf != seen) view.gameObject.SetActive(seen);
             if (!seen) return;
             view.position = Map.ToUnity(p, -p.y * 1e-5f);   // nearer the viewer the further south they stand
-            bool lying = Down || Knocked > 0;
+            bool lying = Down || Knocked > 0 || TumbleFall >= 1f;
             if (painted) Painted();
             else Baked(lying);
             flash = Mathf.Max(0, flash - Time.deltaTime / .3f);
@@ -452,17 +526,31 @@ namespace Chicago
                 if (anew)
                 {
                     figure.sharedMaterial = Art.SpriteMaterial(figure.sprite);
-                    Art.Scale(figure, px ? new Vector2(cell.w, cell.h) * Visuals.ArtPixel : Vector2.one * ((want == "" ? 80f : aiming ? 96f : 128f) * Texel));
+                    Art.Scale(figure, (px ? new Vector2(cell.w, cell.h) * Visuals.ArtPixel : Vector2.one * ((want == "" ? 80f : aiming ? 96f : 128f) * Texel)) * (lying ? DownScale : 1f));
                 }
                 shown = frame;
                 sheet = want;
             }
             figure.transform.localRotation = lying ? Map.Rotation(Facing - Mathf.PI * .5f) : Quaternion.identity;
+            if (!lying && tumbleT >= 0)
+            {
+                // U012: going over backwards: the standing figure tips away from his feet and shortens as it falls
+                float k = TumbleFall;
+                figure.transform.localRotation = Quaternion.Euler(0, 0, Vector2.SignedAngle(Vector2.up, Map.ToUnity(-tumbleDir)) * k * .35f);
+            }
+            if (lying && tumbleT >= 0 && px)
+            {
+                // U012: a roll is the body seen turning over about its length: narrower, then its other side
+                float roll = Mathf.Cos(TumbleRoll);
+                Art.Scale(figure, new Vector2(cell.w, cell.h) * Visuals.ArtPixel * DownScale);
+                var sc = figure.transform.localScale;
+                figure.transform.localScale = new Vector3(sc.x * (roll < 0 ? -1 : 1) * Mathf.Max(.3f, Mathf.Abs(roll)), sc.y, sc.z);
+            }
             Vector2 at;
             if (px)
             {
                 // the sheet puts the feet (lying: the body's middle) at cx, cy of the cell; the sprite turns about the cell's middle
-                Vector2 off = new Vector2(cell.w * .5f - cell.cx, cell.h * .5f - cell.cy) * Visuals.ArtPixel;
+                Vector2 off = new Vector2(cell.w * .5f - cell.cx, cell.h * .5f - cell.cy) * Visuals.ArtPixel * (lying ? DownScale : 1f);
                 at = lying ? MapMath.Rotate(off, Facing - Mathf.PI * .5f) + MapMath.FromAngle(Facing) * -5f : off;
             }
             else

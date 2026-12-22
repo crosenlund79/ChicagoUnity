@@ -13,7 +13,7 @@ namespace Chicago
     /// </summary>
     public partial class Game
     {
-        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train, Crime, Phone, Guest, Mechanic }
+        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train, Crime, Phone, Guest, Mechanic, Body }
 
         public struct Target
         {
@@ -53,6 +53,7 @@ namespace Chicago
             if (sitting) { FromHisSeat(Player.Danny.Pos); Rank(Player.Danny.Pos); return; }   // U010.5
             Vector2 me = Player.Danny.Pos;
             var room = Rooms.Current;
+            if (dragging != null) { BodyTargets(me); Rank(me); return; }   // U012: a body in his hands, nothing else
             if (Subway.Riding != null) { Trains(me); Rank(me); return; }   // U007: aboard, only the doors
             if (room != null)
             {
@@ -82,6 +83,7 @@ namespace Chicago
                 LootTargets(room, me);   // U008
                 RoomPhones(room, me);   // U010.5
                 HarborTargets(room, me);   // U009
+                BodyTargets(me);   // U012
                 if (room.Network) Trains(me);
                 foreach (var d in room.Data.doors)
                 {
@@ -105,6 +107,7 @@ namespace Chicago
                 PhoneTargets(me);   // U010.5
                 MechanicTargets(me);
                 HarborTargets(null, me);   // U009
+                BodyTargets(me);   // U012
                 foreach (var o in Police.Officers)
                     if (!o.Down && !o.Brain.Hunting && o.Body.Active) Add(TargetKind.Officer, o, o.Body.Pos, (o.Body.Pos - me).magnitude, 46f, 0, Rooms.Say("Talk to ", o.Name));
             }
@@ -274,6 +277,7 @@ namespace Chicago
                 case TargetKind.Phone: return UsePhone(t.What);
                 case TargetKind.Guest: return Chat((Person)t.What);
                 case TargetKind.Mechanic: return UseMechanic();
+                case TargetKind.Body: return UseBody((BodyAct)t.What);
             }
             return false;
         }

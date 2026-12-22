@@ -18,6 +18,10 @@ namespace Chicago
             void Quit();
             Options Options { get; }
             void OptionsChanged();
+            /// <summary>U012: back to the street with the keys card up.</summary>
+            void ControlsCard();
+            /// <summary>U012: the Character Studio, over the title.</summary>
+            void CharacterStudio();
         }
 
         readonly IHost host;
@@ -50,10 +54,11 @@ namespace Chicago
             titleContinue = Entry(column, "Continue", () => Load(SaveGame.Latest()));
             Entry(column, "New Game", host.NewGame);
             titleLoad = Entry(column, "Load Game", () => SlotPage(false));
+            Entry(column, "Character Studio", host.CharacterStudio);   // U012
             Entry(column, "Options", OptionsPage);
             Entry(column, "Credits", CreditsPage);
             Entry(column, "Quit", host.Quit);
-            UiKit.Label(title, "Unity U010.5 playtest build", 13, UiKit.Fade(UiKit.Gilt, .5f), UiKit.Serif, TextAnchor.MiddleRight).At(new Vector2(1, 0), new Vector2(-24, -16));
+            UiKit.Label(title, "Unity U012 playtest build", 13, UiKit.Fade(UiKit.Gilt, .5f), UiKit.Serif, TextAnchor.MiddleRight).At(new Vector2(1, 0), new Vector2(-24, -16));
 
             pause = UiKit.Node(canvas.transform, "Pause").Fill();
             UiKit.Box(pause, new Color(.02f, .015f, .01f, .62f)).Fill().raycastTarget = true;
@@ -64,6 +69,7 @@ namespace Chicago
             Entry(card, "Resume", host.Resume, 21);
             Entry(card, "Save Game", () => SlotPage(true), 21);
             Entry(card, "Load Game", () => SlotPage(false), 21);
+            Entry(card, "Controls card", host.ControlsCard, 21);   // U012
             Entry(card, "Options", OptionsPage, 21);
             Entry(card, "Main Menu", () => Ask("Leave the night for the main menu?\nAnything since your last save is lost.", "Main Menu", host.ToTitle), 21);
             Entry(card, "Quit", () => Ask("Quit to Windows?\nAnything since your last save is lost.", "Quit", host.Quit), 21);

@@ -93,6 +93,7 @@ namespace Chicago
             sky = new SkyView(city, Clock, Weather, transform);
             sounds = new Sounds(transform, this);
             blood = new Blood(transform);
+            WireBodies();   // U012
             gunfire = new Gunfire(transform, sounds);
             Rooms = new Rooms(city, transform);
             club = Rooms.PlaceOf("copper_owl").Plan;
@@ -263,6 +264,7 @@ namespace Chicago
             BeginHarbor();
             BeginGarage();
             BeginCrime();
+            BeginBodies(from);   // U012
             BeginCemetery();
             BeginJoyride();
             Guide.Restore(from?.Destination);
@@ -363,6 +365,7 @@ namespace Chicago
             s.Untreated = d.Condition.Untreated;
             s.Dressed = d.Condition.Dressed;
             SaveLaw(s);
+            SaveBodies(s);   // U012
             s.Destination = Guide.Chosen;
             // U004: what is on a table counts as Danny's (a hand under way as folded), only in the file
             int held = GamingForSave();
@@ -461,7 +464,10 @@ namespace Chicago
             Life.Reset(Clock.Minute, Weather.Rain);
             SleptWorks(slept, NowAbs);
             SleptHarbor();
+            var found = new List<string>();
+            BodiesOvernight(found);   // U012
             string news = until == "evening" ? "The street lamps are coming on." : "The city's been up for hours.";
+            if (found.Count > 0) news += "\n\n" + string.Join("\n", found);
             if (worse.Count > 0) news += $"\n\nYour {BodyCondition.Names[worse[0]].ToLowerInvariant()} throbs. It wants a doctor.";
             else if (Player.Danny.Condition.Worst >= BodyCondition.Wounded) news += "\n\nThe wounds are still there. Doc Pettibone's on Pruitt Street.";
             hud.BlackCard($"{words}\n\n{Clock.Weekday(Rackets.Night)} {Clock.Period.ToUpperInvariant()}\n{Clock.Text}\n\n{news}", 4.5f);
@@ -517,7 +523,7 @@ namespace Chicago
             Vector2 aim = View.ScreenToMap(Controls.Mouse);
             if (playing)
             {
-                bool busy = Talk.Going || hud.Covered || LawBusy || GamingBusy;
+                bool busy = Talk.Going || hud.Covered || LawBusy || GamingBusy || BodyBusy;
                 if (Talk.Going) Talk.Tick(Controls);
                 else if (Controls.Next && !busy) NextTarget();
                 else if (Controls.Pick != 0 && !busy && Player.OnFoot) NextTarget(Controls.Pick > 0 ? 1 : -1);   // U010.5
@@ -545,6 +551,7 @@ namespace Chicago
             TickCity(dt, playing);
             TickWorks(dt, playing);
             TickCrime(dt, playing);
+            TickBodies(dt, playing);   // U012
             TickCemetery(dt, playing);
             TickHarbor(dt, playing);
             TickJoyride(dt, playing);
@@ -587,6 +594,7 @@ namespace Chicago
             LawKeys();
             if (GamingKeys()) { Controls.Clear(); return; }
             if (JournalKeys()) { Controls.Clear(); return; }
+            if (InventoryKeys()) { Controls.Clear(); return; }   // U012
             if (Mode == Modes.Map)
             {
                 var mouse = UnityEngine.InputSystem.Mouse.current;
@@ -599,6 +607,7 @@ namespace Chicago
                 return;
             }
             if (Mode == Modes.Opening && (Controls.Interact || GameInput.Pressed(Key.Escape))) { opening.Skip(); Controls.Clear(); }
+            else if (Mode == Modes.Playing && hud.HelpShown && (GameInput.Pressed(Key.Escape) || HelpClicked())) { hud.HideHelp(); Controls.Clear(); return; }   // U012
             else if (GameInput.Pressed(Key.Escape) || (Mode == Modes.Playing && GameInput.Pressed(Act.Pause)))
             {
                 if (Mode == Modes.Playing) { if (Talk.Going) Talk.End(); else OpenPause(); }
@@ -626,6 +635,7 @@ namespace Chicago
             DrawCity();
             DrawWorks(dt);
             DrawCrime();
+            DrawBodies();   // U012
             DrawCemetery();
             DrawHarbor(dt);
             Crews.Draw(city, View, light);
@@ -730,6 +740,7 @@ namespace Chicago
 
         void OnDestroy()
         {
+            UnwireBodies();
             light?.Dispose();
             Life?.Dispose();
             Time.timeScale = 1;

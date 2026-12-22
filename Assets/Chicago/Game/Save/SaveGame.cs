@@ -48,6 +48,8 @@ namespace Chicago
         public Guide.Target Destination;
         /// <summary>U010.5: the developer tools changed this game (false in older saves and in ordinary play).</summary>
         public bool Dev;
+        /// <summary>U012: the dead the city still has: lying, hidden, in a trunk (null in older saves).</summary>
+        public List<Bodies.Body> Bodies;
 
         static string folder;
         public static string Folder { get => folder ?? Path.Combine(Application.persistentDataPath, "saves"); set => folder = value; }

@@ -185,7 +185,7 @@ namespace Chicago
             {
                 o.Icon.enabled = false;
                 Notice?.Invoke(o.FromCar ? "A policeman is down." : $"{o.Name} is down.");
-                if (Time.time - dannyShot < 3f) { Heat(3f); Report(o.Body.Pos, o.District, 0, "an officer shot"); }
+                if (Time.time - dannyShot < 3f) { Heat(3f); Report(o.Body.Pos, o.District, 0, "an officer shot"); OfficerKilled(o.Body.Pos); }
             };
         }
 
@@ -225,6 +225,7 @@ namespace Chicago
             Car = null;
             reports.Clear();
             squadWait = 0;
+            Manhunt = 0;
         }
 
         /// <summary>Danny is down or taken: every copper thinks the matter is closed.</summary>
@@ -258,7 +259,7 @@ namespace Chicago
         /// <summary>A minor offence of Danny's goes unseen by a copper who has been paid.</summary>
         public bool LooksAway(Officer o)
         {
-            if (o.FromCar || R == null || !R.Underworld.LooksAway(o.District, R.Night)) return false;
+            if (o.FromCar || R == null || Manhunt > 0 || !R.Underworld.LooksAway(o.District, R.Night)) return false;   // U012: not with a policeman dead
             if (Time.time - blindSaid > 20f) { blindSaid = Time.time; Say?.Invoke(o.Body, Blind[rng.Next(Blind.Length)]); }
             return true;
         }
@@ -365,6 +366,39 @@ namespace Chicago
 
         // ------------------------------------------------------------------ the squad car
 
+        // ------------------------------------------------------------------ U012: the dead
+
+        /// <summary>Seconds left of the hunt for whoever killed a policeman (0: none).</summary>
+        public float Manhunt;
+        /// <summary>Danny's gun went off a moment ago.</summary>
+        public bool DannyFiredRecently => Time.time - dannyShot < 2f;
+
+        /// <summary>
+        /// U012: a policeman killed by Danny. Far more than another death: the heat goes high at once, every copper in the
+        /// quarter is told who to look for and draws his gun, no paid man looks away, and squad cars keep coming for four minutes.
+        /// </summary>
+        public void OfficerKilled(Vector2 at)
+        {
+            if (R != null && R.Underworld.Heat < 6f) Heat(6f - R.Underworld.Heat);
+            foreach (var o in All())
+                if (!o.Down && (o.Body.Pos - at).magnitude < 1800f) o.Brain.WitnessViolence(player.Pos);
+            Manhunt = 240f;
+            squadWait = 0;
+            Dispatch(at, "an officer killed");
+            Notice?.Invoke("A policeman is dead. Every copper in the city is looking for his killer.");
+        }
+
+        /// <summary>U012: the nearest free copper goes to look at what was reported (a body); null if none is near enough.</summary>
+        public Officer Investigate(Vector2 at)
+        {
+            Officer best = null;
+            foreach (var o in Officers)
+                if (!o.Down && o.Body.Active && !o.Brain.Hunting && (best == null || (o.Body.Pos - at).sqrMagnitude < (best.Body.Pos - at).sqrMagnitude)) best = o;
+            if (best == null || (best.Body.Pos - at).magnitude > 2600f) return null;
+            best.Brain.Reported(at);
+            return best;
+        }
+
         /// <summary>The precinct sends its car to a place (never more than one at a time, and not straight after the last).</summary>
         public void Dispatch(Vector2 to, string why)
         {
@@ -383,6 +417,12 @@ namespace Chicago
         {
             squadWait -= dt;
             Reports();
+            if (Manhunt > 0)
+            {
+                // U012: while they hunt for a policeman's killer a squad car is always out, sent to where Danny was last seen
+                Manhunt -= dt;
+                if (Car == null && squadWait <= 0 && !DannyIndoors()) { Dispatch(player.Pos, "the manhunt"); if (Car != null) squadWait = 45f; }
+            }
             Vector2 danny = player.Pos;
             foreach (var o in Officers) Posts(o, minute, dt);
             foreach (var o in All())

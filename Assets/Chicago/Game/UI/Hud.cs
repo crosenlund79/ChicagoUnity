@@ -18,11 +18,11 @@ namespace Chicago
             string K(Act a) => Bindings.Name(a);
             string walk = $"{K(Act.Up)} {K(Act.Left)} {K(Act.Down)} {K(Act.Right)}";
             string inOut = Bindings.Get(Act.EnterExit, 0) == Bindings.Get(Act.Interact, 0) ? "" : $"      {K(Act.EnterExit)}   get in a car";
-            return $"ON FOOT\n{walk}   walk      {K(Act.Sprint)}   run\nMouse   aim      {K(Act.LookAhead)} (hold)   look ahead\n1   draw the .45, or put it away      0   put it away\n" +
+            return $"<color=#e8b450>{K(Act.Help)}, Esc or a click on this card closes it.   {K(Act.Help)} brings it back; so does Controls card in the menu.</color>\n\nON FOOT\n{walk}   walk      {K(Act.Sprint)}   run\nMouse   aim      {K(Act.LookAhead)} (hold)   look ahead\n1   draw the .45, or put it away      0   put it away\n" +
                 $"2   Eddie's Thompson (on loan)      {K(Act.Switch)}   the other gun\n{K(Act.Fire)}   shoot (hold: the Thompson)      {K(Act.Reload)}   reload\n" +
                 $"{K(Act.Interact)}   talk / go in, out / use / get in a car      {K(Act.Next)}   the next thing in reach (or {K(Act.Pick)} + wheel){inOut}\n{K(Act.Fire)} (gun away)   on a ringed person or thing: use it\n1 - 4   answer (in a talk)\n\n" +
                 $"DRIVING\n{K(Act.Up)}   accelerate\n{K(Act.Down)}   brake / reverse\n{K(Act.Left)}  {K(Act.Right)}   steer\n{K(Act.Handbrake)}   handbrake\n{K(Act.EnterExit)}   get out\n1   the .45 out of the window      Mouse   aim      {K(Act.Fire)}   shoot\n\n" +
-                $"{K(Act.ZoomIn)} / {K(Act.ZoomOut)}   zoom      {K(Act.MapIn)} / {K(Act.MapOut)}   the little map's zoom\n{K(Act.Map)}   the city map (click a place to be shown the way)\n{K(Act.Journal)}   the journal      {K(Act.Status)}   Danny's condition\n{K(Act.Help)}   this card      Esc   the menu (Options: Controls to change the keys)";
+                $"{K(Act.ZoomIn)} / {K(Act.ZoomOut)}   zoom      {K(Act.MapIn)} / {K(Act.MapOut)}   the little map's zoom\n{K(Act.Map)}   the city map (click a place to be shown the way)\n{K(Act.Journal)}   the journal      {K(Act.Status)}   Danny's condition      {K(Act.Inventory)}   what he carries\n{K(Act.Help)}   this card      Esc   the menu (Options: Controls to change the keys)";
         }
 
         public readonly Canvas Canvas;
@@ -326,6 +326,11 @@ namespace Chicago
         }
 
         public void Notice(string text) { notice.text = text; noticeLeft = 2.6f + text.Length * .015f; }
+        /// <summary>U012: the keys card is up.</summary>
+        public bool HelpShown => helpPanel.gameObject.activeSelf;
+        public void HideHelp() { helpLeft = -1; Show(helpPanel, false); }
+        /// <summary>U012: a click at this screen point falls on the keys card.</summary>
+        public bool OnHelp(Vector2 screen) => HelpShown && RectTransformUtility.RectangleContainsScreenPoint(helpPanel, screen, null);
         public void ToggleHelp() { helpLeft = -1; helpText.text = HelpText(); Show(helpPanel, !helpPanel.gameObject.activeSelf); }
         public void ShowHelp(float seconds) { helpLeft = seconds; helpText.text = HelpText(); Show(helpPanel, true); }
         Text helpText;

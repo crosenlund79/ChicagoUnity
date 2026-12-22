@@ -42,8 +42,9 @@ namespace Chicago
             public Car Car;
             public Vector2 Side;
             public float T;
-            public bool Out, Said, Entered;
+            public bool Out, Said, Entered, Thrown;
             public string Line;
+            public Vector2 From;
         }
 
         class Busy { public CrimeAct Act; public Vector2 At; public float T, Takes; }
@@ -408,20 +409,22 @@ namespace Chicago
 
         // ------------------------------------------------------------------ the driver who gets out
 
-        /// <summary>Danny has pulled a car's door open: its driver gets out on whichever side is clear and runs.</summary>
+        /// <summary>
+        /// Danny has pulled a car's door open. U012: the door on his side if it is clear, else the other; he steps to it, hauls
+        /// the driver out by the collar and throws him down backwards: the man falls, rolls over once, gets up and runs.
+        /// </summary>
         void Jacked(Car car)
         {
             Vector2 f = MapMath.FromAngle(car.Heading), left = -RoadGraph.Right(f);
-            float half = car.Type.size.y * .5f + 11f;
-            Vector2 Door(Vector2 side) => car.Pos + side * half + f * (car.Type.size.x * .12f);
-            bool Clear(Vector2 at) => (at - Player.Danny.Pos).magnitude > 16f && !Blocked(at, car);
-            Vector2 sideOut = Clear(Door(left)) ? left : Clear(Door(-left)) ? -left : -f;
-            Vector2 at = sideOut == -f ? car.Pos - f * (car.Type.size.x * .5f + 12f) : Door(sideOut);
+            float half = car.Type.size.y * .5f;
+            Vector2 Door(Vector2 side) => car.Pos + side * (half + 11f) + f * (car.Type.size.x * .12f);
+            bool Clear(Vector2 at) => !Blocked(at, car) && !Blocked(at + (at - car.Pos).normalized * 30f, car);
+            Vector2 near = Vector2.Dot(Player.Danny.Pos - car.Pos, left) >= 0 ? left : -left;
+            Vector2 sideOut = Clear(Door(near)) ? near : Clear(Door(-near)) ? -near : near;
             string type = car.Type.id;
             string look = type is "bakery_van" or "dump_truck" or "freight_truck" ? "characters/worker" : (crimeRng.Next(4) == 0 ? "characters/lady" : "characters/patron_man");
             int seed = 9500 + crimeRng.Next(1000);
             var who = new Person(worksParent, "jacked", look, Appearances.Pick(look, null, seed), seed) { Active = false, OnPavement = false };
-            who.Place(car.Pos, MapMath.Angle(sideOut));
             string line = type switch
             {
                 "taxi" => "Hey! That's my cab! Police!",
@@ -430,8 +433,8 @@ namespace Chicago
                 "dump_truck" => "Brennan'll kill me! Police! Somebody!",
                 _ => crimeRng.Next(2) == 0 ? "Help! He took my car! Police!" : "Thief! Stop him, somebody!"
             };
-            flights.Add(new Flight { Who = who, Car = car, Side = sideOut, Line = line });
-            who.Pos = at;   // where he will stand once out
+            var flight = new Flight { Who = who, Car = car, Side = sideOut, Line = line, From = Player.Danny.Pos };
+            flights.Add(flight);
             who.Place(car.Pos + sideOut * 2f, MapMath.Angle(sideOut));
         }
 
@@ -442,6 +445,11 @@ namespace Chicago
             return false;
         }
 
+        /// <summary>
+        /// U012, the carjacking as it is seen: 0 to .4 s Danny steps to the door; .4 the door opens and the driver is in it;
+        /// .4 to .65 he is hauled out toward Danny; .65 to 1.7 he goes over backwards and rolls; then he lies a moment, gets up
+        /// and runs. Danny gets in once the man is down and clear of the door.
+        /// </summary>
         void Jacking(float dt)
         {
             for (int i = flights.Count - 1; i >= 0; i--)
@@ -450,34 +458,63 @@ namespace Chicago
                 var p = f.Who;
                 f.T += dt;
                 var car = f.Car;
-                if (!f.Out && f.T >= .45f)
+                Vector2 fwd = MapMath.FromAngle(car.Heading);
+                Vector2 door = car.Pos + f.Side * (car.Type.size.y * .5f + 4f) + fwd * (car.Type.size.x * .12f);
+                Vector2 grip = door + f.Side * 18f + fwd * 12f;   // where Danny stands to pull: beside the door, by its hinge
+                if (f.T < .4f && !Gone(car) && Player.OnFoot)
                 {
-                    // out of the door, a step clear of it
+                    // Danny steps to the door
+                    var d = Player.Danny;
+                    Vector2 to = grip - d.Pos;
+                    if (to.magnitude > 1.5f) d.Place(d.Pos + Vector2.ClampMagnitude(to, 260f * dt), MapMath.Angle(door - d.Pos));
+                }
+                if (!f.Out && f.T >= .4f)
+                {
                     f.Out = true;
-                    Vector2 stand = Gone(car) ? p.Pos : car.Pos + f.Side * (car.Type.size.y * .5f + 12f);
-                    if (f.Side == -MapMath.FromAngle(car.Heading)) stand = car.Pos + f.Side * (car.Type.size.x * .5f + 12f);
-                    p.Place(stand, MapMath.Angle(f.Side));
+                    p.Place(door, MapMath.Angle(f.Side));
                     p.Active = true;
+                    p.Solid = false;
                     p.AimPoint = Player.Danny.Pos;
-                    p.Act("flinch", .5f);
+                    p.Act("flinch", .4f);
                     Life.Others.Add(p);
-                    sounds.PlayAt("vehicles/door", stand, -4f, 1.05f, 800f);
+                    sounds.PlayAt("vehicles/door", door, -4f, 1.05f, 800f);
+                    if (Player.OnFoot) Player.Danny.AimPoint = door;
                 }
                 if (!f.Out) continue;
-                if (!f.Entered && f.T >= 1.05f && !Gone(car) && Player.OnFoot && (Player.Danny.Pos - car.Pos).magnitude < 70f)
+                if (!f.Thrown && f.T < .65f)
+                {
+                    // hauled out by the collar: toward Danny and clear of the door
+                    Vector2 pull = door + f.Side * 14f * ((f.T - .4f) / .25f);
+                    p.Place(pull, MapMath.Angle(car.Pos - pull));
+                }
+                else if (!f.Thrown)
+                {
+                    // thrown down: backwards, away from the car and from Danny, and rolled over once
+                    f.Thrown = true;
+                    p.Solid = true;
+                    Vector2 away = (f.Side * 1.4f + (p.Pos - Player.Danny.Pos).normalized * .6f - fwd * .3f).normalized;
+                    p.Tumble(away, 38f, 1.05f);
+                    sounds.PlayAt("fight/fall", p.Pos, -8f, 1f, 700f);
+                }
+                if (!f.Entered && f.T >= 1.15f && !Gone(car) && Player.OnFoot && (Player.Danny.Pos - car.Pos).magnitude < 80f)
                 {
                     f.Entered = true;
                     Player.Enter(car);
                 }
-                // clear of the car first, then away from Danny, the way the pavement lets him
-                Vector2 from = Player.Pos, away = p.Pos - from;
-                if (away.sqrMagnitude < 1f) away = f.Side;
-                Vector2 go = f.T < .9f ? f.Side : (away.normalized + f.Side * .4f).normalized;
-                p.Move = go;
-                p.Running = f.T > .8f;
-                p.AimPoint = p.Pos + go * 40f;
-                p.Tick(dt);
-                if (!f.Said && f.T > 1.3f)
+                bool up = f.Thrown && !p.Tumbling && p.Knocked <= 0;
+                if (up)
+                {
+                    // on his feet again: clear of the car first, then away from Danny, the way the pavement lets him
+                    Vector2 from = Player.Pos, away = p.Pos - from;
+                    if (away.sqrMagnitude < 1f) away = f.Side;
+                    Vector2 go = (away.normalized + f.Side * .4f).normalized;
+                    p.Move = go;
+                    p.Running = true;
+                    p.AimPoint = p.Pos + go * 40f;
+                }
+                else p.Move = Vector2.zero;
+                if (f.Thrown) p.Tick(dt);
+                if (!f.Said && up)
                 {
                     f.Said = true;
                     hud.Say(p, f.Line);
@@ -485,10 +522,10 @@ namespace Chicago
                     foreach (var w in Life.Everyone())
                         if (w.Body.Active && !w.Body.Down && (w.Body.Pos - p.Pos).magnitude < 320f) { w.Body.Glance(p.Pos, 3f); if (w.Body.Seed() % 3 == 0) w.Brain.PauseFor(p.Pos, 2.5f); }
                 }
-                bool far = !Map.Grow(View.View, 80f).Contains(p.Pos) && f.T > 3f;
-                if (f.T > 14f || far || p.Down)
+                bool far = !Map.Grow(View.View, 80f).Contains(p.Pos) && f.T > 4f;
+                if (f.T > 16f || far || p.Down)
                 {
-                    if (p.Down && f.T < 30f) continue;   // knocked down: he lies there until he is out of sight like anybody
+                    // U012: dead, he is the city's record's now (Bodies); his figure can go
                     Life.Others.Remove(p);
                     p.Destroy();
                     flights.RemoveAt(i);

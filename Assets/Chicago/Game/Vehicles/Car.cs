@@ -8,7 +8,7 @@ namespace Chicago
     /// <summary>One car: the driving model, its solid body and its picture. Someone else turns the wheel.</summary>
     public class Car
     {
-        const float StrikeSpeed = 70f, StrikeKeep = .86f, PassTime = .7f;
+        const float StrikeSpeed = 70f, BumpSpeed = 38f, StrikeKeep = .86f, PassTime = .7f;
         static readonly ContactFilter2D Blocks = Motion.Filter(PhysicsLayers.All);
         static readonly Func<Collider2D, bool> IgnorePeople = c => ActorLink.OwnerOf(c) is Person;
 
@@ -244,10 +244,21 @@ namespace Chicago
                 Vector2 normal = new(hit.normal.x, -hit.normal.y), left = Map.FromUnity(rest);
                 object other = ActorLink.OwnerOf(hit.collider);
                 float impact = -Vector2.Dot(Model.Velocity, normal);
-                if (other is Person person && StrikesPeople && Driven && impact >= StrikeSpeed)
+                // U012: every moving car can strike somebody: Danny's at the speed it always could; anybody else's strikes
+                // Danny the same, and others only when it is going too fast to have stopped. A heavy truck strikes harder.
+                bool dannyHit = other is Person { Id: "danny" };
+                float strikeAt = StrikesPeople || dannyHit ? StrikeSpeed : 115f, hard = impact * (Type.size.x > 120f ? 1.2f : 1f);
+                if (other is Person bumped && Driven && impact >= BumpSpeed && hard < strikeAt && !passing.ContainsKey(bumped))
+                {
+                    passing[bumped] = PassTime;
+                    bumped.Bumped(Model.Velocity, impact, Map.FromUnity(body.position));
+                    Model.Velocity *= .7f;
+                    motion = left * .7f;
+                }
+                else if (other is Person person && Driven && hard >= strikeAt)
                 {
                     passing[person] = PassTime;
-                    person.HitByCar(Model.Velocity, impact, Map.FromUnity(body.position));
+                    person.HitByCar(Model.Velocity, hard, Map.FromUnity(body.position));
                     Model.Velocity *= StrikeKeep;
                     Struck?.Invoke(person, impact);
                     motion = left * StrikeKeep;
