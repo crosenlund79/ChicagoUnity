@@ -27,7 +27,7 @@ None. The next one waits for the owner.
   comes back, smaller fallen figures with the blood under the torso); the Character Studio on the title (create citizens with roles
   and frequency, the named characters' looks, manage, import, export), build and face beyond MC001's five figures, the 3D-to-pixel
   baker with a cache, saves.
-- Verification on the Shadow PC, release build, in a window at 1600x900: compile passed; build passed; `u012` 45 of 45. Regression:
+- Verification on the Shadow PC, release build, in a window at 1600x900: compile passed; build passed; `u012` 44 of 44 (also on the final release build). Regression, on the build before the documents were committed (the same code):
   `u011` 68, `u008` 59, `u0105` 33, `u0105streets` 9, `u0105night` 42, `u010` 24, `u009` 92, `u0085` 23, `u007` 49, `u006` 65,
   `u005` 42 all passed. `u004` 31 passed and 3 failed, the same 3 that fail on the U011 release on this machine. The older-save checks (4 loads in `u011`, 5 in
   `u0105`, 4 in `u010`, 1 in `u009`) were skipped because no saves of those versions are on this machine. A U011-format save (the same file
