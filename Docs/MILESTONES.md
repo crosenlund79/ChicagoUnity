@@ -5,14 +5,7 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-### U013 - Quest Framework & Journal
-- Status: In progress (2026-12-23), branch `claude/chicago-unity-u013-quest-framework` from the delivered U012 (`9cad617`).
-- Scope (the owner's brief of 2026-12-23): a data-driven quest framework that extends what is there; the journal redesigned; eight
-  playable pilot missions over The Mercer Family, A Man of the People, Corruption Leech and Political Squeeze; a validator and
-  developer controls; a catalogue and Mermaid diagrams generated from the data.
-- Out of scope: the 85-mission catalogue (a design document), unrelated improvements, exhaustive unrelated testing.
-- Acceptance (owner tests): `Docs/PLAYTEST_U013.md`.
-- Build required: yes (Win64), GitHub pre-release `u013`, `Chicago1932-U013-Windows.zip`.
+None. The next one waits for the owner.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>
@@ -25,6 +18,21 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 -->
 
 ## History
+
+### U013 - Quest Framework & Journal
+- Status: Delivered (2026-12-23) as GitHub pre-release `u013`, branch `claude/chicago-unity-u013-quest-framework` from the delivered U012 (`9cad617`).
+- Scope (the owner's brief of 2026-12-23): a data-driven quest framework that extends what is there; the journal redesigned; eight
+  playable pilot missions over The Mercer Family, A Man of the People, Corruption Leech and Political Squeeze; a validator and
+  developer controls; a catalogue and Mermaid diagrams generated from the data.
+- Out of scope: the 85-mission catalogue (a design document), unrelated improvements, exhaustive unrelated testing.
+- Acceptance (owner tests): `Docs/PLAYTEST_U013.md`.
+- Build required: yes (Win64), GitHub pre-release `u013`, `Chicago1932-U013-Windows.zip`.
+- Verification, release build from `e07b1f7`, run without a display from the unzipped zip: compile passed; build passed; `u013` 89 of 89
+  (every quest to each of its 30 outcomes, 14 kinds of planted fault noticed by the validator, journal, cards, atlas, saves, developer
+  buttons); regression `u009` 92 and `u0105` 33 all passed; `u011` 68 of 68 on the build before the last journal polish. The older-save
+  checks in those three were skipped: no saves of those versions are on this machine. A U013 save with the quests taken out loaded.
+  The other parts were not run. EditMode tests not run: there are none. No performance comparison was made.
+- **No human playtest of this build has taken place** (`Docs/PLAYTEST_U013.md`). The missions' texts are provisional until Chris and Atlas have reviewed them.
 
 ### U012 - The People of Chicago
 - Status: Delivered (2026-12-22) as GitHub pre-release `u012`, branch `claude/chicago-unity-u012-people-of-chicago` from the
