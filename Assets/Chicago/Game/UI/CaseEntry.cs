@@ -26,6 +26,17 @@ namespace Chicago
         /// he knows, what he doesn't, and his leads. Only what he has been told or found out.</summary>
         public string Standing = "";
         public List<string> Things = new(), Persons = new(), Places = new(), Known = new(), Unknown = new(), Leads = new();
+        /// <summary>U013: the storyline it belongs to (in the journal's order; main ones first), and what a quest's sheet has besides.</summary>
+        public class Step { public string Text; public bool Done, Optional; }
+        public string Story = "", StoryAbout = "", About = "", Reward = "", Ending = "", Urgent = "";
+        public int StoryOrder = 100, Night;
+        public bool Main, ChainOpen;
+        public readonly List<Step> Steps = new();
+        public readonly List<(string title, States state, bool here)> Chain = new();
+        public readonly List<string> CameOf = new();
+        /// <summary>Every place where something of it can be done now (Where is the next of them).</summary>
+        public readonly List<(string name, Vector2 at)> Marks = new();
+
         /// <summary>A sure mark (he knows he has to go there) or an unsure one (a hunch).</summary>
         public bool Sure = true;
 

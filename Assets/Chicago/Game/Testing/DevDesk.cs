@@ -37,8 +37,8 @@ namespace Chicago
             public Row Type(string label, string hint, Func<string, string> act) { Custom = new Typed { Label = label, Hint = hint, Do = act }; return this; }
         }
 
-        public const string Player = "Player", Vehicles = "Vehicles", World = "World", Travel = "Travel", Missions = "Missions & Story", Crime = "Crime & Police", People = "People", Diagnostics = "Diagnostics", Help = "Help";
-        public static readonly string[] Sections = { Player, Vehicles, World, Travel, Missions, Crime, People, Diagnostics, Help };
+        public const string Player = "Player", Vehicles = "Vehicles", World = "World", Travel = "Travel", Missions = "Missions & Story", QuestBook = "Quests", Crime = "Crime & Police", People = "People", Diagnostics = "Diagnostics", Help = "Help";
+        public static readonly string[] Sections = { Player, Vehicles, World, Travel, Missions, QuestBook, Crime, People, Diagnostics, Help };
 
         readonly Game game;
         List<Row> into;
@@ -97,6 +97,7 @@ namespace Chicago
                 case World: WorldRows(); break;
                 case Travel: TravelRows(); break;
                 case Missions: MissionRows(); break;
+                case QuestBook: QuestRows(); break;
                 case Crime: CrimeRows(); break;
                 case People: PeopleRows(); break;
                 case Diagnostics: DiagnosticRows(); break;
@@ -217,6 +218,31 @@ namespace Chicago
             }
             group = "What the story remembers";
             R(null, null, game.DevFlags);
+        }
+
+        /// <summary>U013: every quest of the data, by storyline: where it stands, what it waits for, every step and every outcome.</summary>
+        void QuestRows()
+        {
+            group = "All of them";
+            R("The data", "Data/quests.txt; read through by the validator (Docs/QUESTS.md).", () => $"{Quests.Script.All.Count} quests in {Quests.Script.Arcs.Count} storylines").Looks("Check it", game.DevCheckQuests).Danger("Start all over", game.DevForgetQuests, "No quest will have begun; nothing else is touched.");
+            foreach (var arc in Quests.Script.Arcs.Values)
+            {
+                group = arc.Name;
+                foreach (var quest in Quests.Script.InArc(arc.Id))
+                {
+                    var q = quest;
+                    var s = game.Rackets.Quests.Of(q.Id);
+                    var row = R(q.Title, null, () => game.DevQuestState(q));
+                    if (s.Stage == "" && q.Needs.Count > 0) row.Can("Open the way", () => game.DevQuestOpen(q.Id));
+                    if (s.Stage == "") row.Can("Offer", () => game.DevQuest("offer", q.Id));
+                    if (s.Stage != "active") row.Can("Start", () => game.DevQuest("start", q.Id));
+                    if (s.Stage is "" or "offered" or "active") row.Can("Go there", () => game.DevQuestGo(q.Id));
+                    if (s.Stage == "active") foreach (var t in q.Steps.Where(t => !s.Done.Contains(t.Id))) row.Can("Do: " + t.Id, () => game.DevQuest("step", q.Id, t.Id));
+                    foreach (var e in q.Ends) row.Can($"End: {e.Id}{(e.Won ? "" : " (failed)")}", () => game.DevQuest("end", q.Id, e.Id));
+                    if (q.Window > 0 && s.Stage is "" or "offered" && q.Window > 0) row.Can("Let it go by", () => game.DevQuest("miss", q.Id));
+                    if (s.Stage != "") row.Danger("Reset", () => game.DevQuest("reset", q.Id), $"\"{q.Title}\" will not have begun; what it paid and what people remember stays.");
+                }
+            }
         }
 
         void CrimeRows()

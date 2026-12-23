@@ -236,6 +236,8 @@ namespace Chicago.Simulation
         public Mercer Mercer = new();
         /// <summary>U011: the stories of the city's other people, and the places Danny knows.</summary>
         public Affairs Affairs = new();
+        /// <summary>U013: the quests (none begun in older saves).</summary>
+        public Quests Quests = new();
         /// <summary>U004: which pieces of talk (Rumours.Item.Id) each person has already passed on to Danny.</summary>
         public Dictionary<string, List<int>> GossipTold = new();
         /// <summary>U004: the night Danny last bought the paper (-1 never).</summary>

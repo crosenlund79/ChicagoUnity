@@ -64,3 +64,7 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-22 | Bodies in a trunk travel with the car only while the car is one of the night's: a carjacked car that is gone at the next night puts its body back in the street, found. | U012 bodies |
 | 2026-12-22 | The coroner's men walk in a straight line to the body and away; they do not use the crowd's paths. | U012 bodies |
 | 2026-12-22 | Citizens are used wherever a figure is chosen only by its look: the crowd, the police, dock hands, the clubs' guests, the places' unnamed staff, drivers and crews. People with an id of their own (the regulars, the households) keep their shipped figures unless they are named characters given a look. | U012 citizens |
+| 2026-12-23 | The eight pilot missions are provisional: names, facts and tone wait for Chris and Atlas. The catalogue of 85 missions was not found in any repository on this machine, so none of its texts were used. | U013 narrative |
+| 2026-12-23 | The pilots' lines have no recordings (text only, no paid voice credits used). | U013 audio |
+| 2026-12-23 | "Coal for Canal Street" remembers that the coal is loaded, not in which car: another car will also do at the Kitchen. | U013 quests |
+| 2026-12-23 | U011's eight stories and the older jobs still run on their own rules. They could be moved into `quests.txt` one by one; that would need their saves carried over. | U013 quests |

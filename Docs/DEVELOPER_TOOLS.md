@@ -39,6 +39,7 @@ F10 used to send a crew after a passer-by. That is now **Crime & Police > Drive-
 | World | hour, speed, weather, the city's incidents, street scenes, crowds and traffic, municipal jobs and crews, everything temporary back to ordinary |
 | Travel | districts, landmarks, doors, interiors, subway, sewers, harbor, home; since U011 each new place by ward, and all of them onto the map or off it |
 | Missions & Story | each job: where it stands, what it waits for, its own steps, a reset of that job only; the story's flags; since U011 each of the eight stories of the new places, to any of its steps |
+| Quests | since U013: every quest by storyline, what it waits for and what is met; open the way, offer, start, do a step, choose an outcome, let it go by, go there, reset; the validator (`QUESTS.md`) |
 | Crime & Police | wanted level, heat, a squad car, coppers near, cases, witnesses, Danny's name, drive-bys and street fights, the gangs' relations |
 | People | test people; everybody with a name: where they are, what they think of Danny, go there |
 | Diagnostics | measurements, overlay, Burst, stress, look, memory, test state, a save written and read back, incidents |

@@ -236,6 +236,7 @@ namespace Chicago
             Weather.BeginNight(rackets.Night, minute);
             Weather.Snap();
             Talk.Begin(rackets, from?.Met);
+            hud.NoCards();   // U013
             blood.Clear();
             gunfire.Clear();
             Crews.Clear();
@@ -557,7 +558,7 @@ namespace Chicago
             TickCemetery(dt, playing);
             TickHarbor(dt, playing);
             TickJoyride(dt, playing);
-            if (playing) { TickGarage(dt); TickPhones(); TickNight(dt); TickAffairs(dt); }
+            if (playing) { TickGarage(dt); TickPhones(); TickNight(dt); TickAffairs(dt); TickQuests(dt); }
             Meter.City.End();
             Meter.Life.Begin();
             Life.Tick(dt, Clock, Weather.Rain, Player.GunOut, Player.Car);

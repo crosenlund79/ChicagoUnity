@@ -3,6 +3,22 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U013: Quest Framework & Journal
+
+A quest system in data, a journal to follow it in, and eight pilot missions (`Docs/QUESTS.md`, `Docs/QUEST_CATALOGUE.md`, `Docs/PLAYTEST_U013.md`).
+
+- **Quests** (`Resources/Data/quests.txt`, `Simulation/Quests.cs`): storylines, alternative prerequisites, steps (some optional, some done
+  by themselves), several outcomes, windows, deadlines, repeatable jobs, greetings and headlines that follow. They build on U011's
+  conditions and effects, which gained `or`, other quests and where Danny is. The older stories and jobs are untouched.
+- **The validator** (`Simulation/QuestCheck.cs`): references, circles, unreachable and incompatible, dead ends, undocumented exclusions.
+  It runs in the Editor on import, from the tools and before every build, which it can refuse.
+- **The catalogue** (`Simulation/QuestBook.cs`, `Editor/QuestTools.cs`): words and Mermaid diagrams written from the same data.
+- **The journal** (`UI/Journal.cs`): an open notebook. Active, completed and failed work by storyline; steps, people, places, known
+  reward, chapters; tracking; to the atlas and back. All older work stands in it too.
+- **Cards** (`UI/Hud.cs`) for new, next, settled and failed; the atlas marks every open place of a quest.
+- **Eight pilots**, provisional: The Mercer Family, A Man of the People, Corruption Leech, Political Squeeze, two each.
+- **Developer tools**: a Quests section. `-smoke <folder> u013` plays every quest to every outcome.
+
 ## U012: The People of Chicago
 
 Morten's U011 notes, and the MC001 designer brought into the game (`Docs/PLAYTEST_U012.md`).

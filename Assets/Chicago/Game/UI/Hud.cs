@@ -76,6 +76,7 @@ namespace Chicago
             storey.gameObject.SetActive(false);
             purse = UiKit.Label(top, "", 16, UiKit.Dim);
             objective = UiKit.Label(top, "", 15, UiKit.Gilt);
+            objective.horizontalOverflow = HorizontalWrapMode.Wrap;
             objective.gameObject.SetActive(false);
 
             var clockPanel = UiKit.Panel(root, "Clock", -2, TextAnchor.UpperCenter).At(new Vector2(.5f, 1), new Vector2(0, 12));
@@ -181,6 +182,7 @@ namespace Chicago
             Way(guide, door, level, player, camera, dt);
             Overheard(camera, dt);
             Card(dt);
+            Cards(dt);
         }
 
         float arrived;
@@ -323,6 +325,61 @@ namespace Chicago
             Set(wanted, police);
             Show(objective, followed != "");
             Set(objective, followed);
+            if (followed != "") UiKit.Width(objective, Mathf.Min(330f, Mathf.Ceil(objective.preferredWidth) + 1f));   // U013: a quest's step is a sentence
+        }
+
+        // ------------------------------------------------------------------ U013: what the journal has new
+
+        class NewsCard { public string Kind, Title, Text, Sound; }
+        readonly Queue<NewsCard> cards = new();
+        RectTransform slip;
+        CanvasGroup slipFade;
+        Text slipKind, slipTitle, slipText;
+        float slipLeft;
+        const float SlipIn = .25f, SlipOut = .5f;
+        /// <summary>A card that comes up makes this sound.</summary>
+        public event Action<string> CardShown;
+        public string CardUp => slipLeft > 0 ? $"{slipKind.text}: {slipTitle.text}" : "";
+
+        /// <summary>A slip of the journal's paper, shown when nobody is talking; the next waits for it.</summary>
+        public void Card(string kind, string title, string text, string sound) => cards.Enqueue(new NewsCard { Kind = kind, Title = title, Text = text, Sound = sound });
+        public void NoCards() { cards.Clear(); slipLeft = 0; if (slip != null) Show(slip, false); }
+
+        void Cards(float dt)
+        {
+            if (Talking || Covered) { if (slip != null) Show(slip, false); return; }
+            if (slipLeft <= 0)
+            {
+                if (cards.Count == 0) return;
+                if (slip == null) MakeSlip();
+                var c = cards.Dequeue();
+                slipKind.text = c.Kind; slipTitle.text = c.Title; slipText.text = c.Text;
+                slipKind.color = c.Kind is "IT WENT WRONG" or "TOO LATE" ? UiKit.Hex("a5301f") : UiKit.Hex("8a5a22");
+                slipLeft = 4.5f + c.Text.Length * .03f;
+                slipFade.alpha = 0;
+                if (c.Sound != "") CardShown?.Invoke(c.Sound);
+            }
+            Show(slip, true);
+            slipLeft -= dt;
+            slipFade.alpha = slipLeft < SlipOut ? Mathf.Clamp01(slipLeft / SlipOut) : Mathf.Min(1f, slipFade.alpha + dt / SlipIn);
+            if (slipLeft <= 0) Show(slip, false);
+        }
+
+        void MakeSlip()
+        {
+            var back = UiKit.Box(play, UiKit.Hex("efe5cb"));
+            slip = back.rectTransform;
+            slip.At(new Vector2(.5f, 1), new Vector2(0, 84));
+            slipFade = slip.gameObject.AddComponent<CanvasGroup>();
+            var edge = slip.gameObject.AddComponent<Outline>();
+            edge.effectColor = UiKit.Hex("3b2a19"); edge.effectDistance = new Vector2(2, 2);
+            UiKit.Stack(slip, 2, 14, TextAnchor.UpperCenter);
+            slipKind = UiKit.Label(slip, "", 13, UiKit.Hex("8a5a22"), UiKit.SerifBold, TextAnchor.MiddleCenter);
+            slipTitle = UiKit.Label(slip, "", 21, UiKit.Hex("2e2013"), UiKit.SerifBold, TextAnchor.MiddleCenter);
+            slipText = UiKit.Label(slip, "", 16, UiKit.Hex("3b2a19"), UiKit.Serif, TextAnchor.UpperCenter);
+            slipText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UiKit.Width(slipText, 430);
+            UiKit.Label(slip, Bindings.Name(Act.Journal) + "   journal", 12, UiKit.Hex("6b5638"), null, TextAnchor.MiddleCenter);
         }
 
         public void Notice(string text) { notice.text = text; noticeLeft = 2.6f + text.Length * .015f; }

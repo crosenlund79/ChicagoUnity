@@ -291,6 +291,9 @@ namespace Chicago
             foreach (var c in jobs)
             {
                 if (!c.Open || c.Where == null) continue;
+                // U013: the other places where something of it can be done
+                foreach (var (name, spot) in c.Marks)
+                    if ((spot - c.Where.Value).sqrMagnitude > 1f) Add(new MapPlace { Id = $"case:{c.Id}:{name}", Name = $"{c.Title}: {name}", Icon = "offer", Pos = spot }, JobSize * .8f, true).Pin.SetSiblingIndex(car.GetSiblingIndex());
                 if (c.Id == followed) { goalAt = c.Where; continue; }
                 var b = Add(new MapPlace { Id = "case:" + c.Id, Name = c.Title, Icon = c.State == CaseEntry.States.Active && c.Sure ? "job" : "offer", Pos = c.Where.Value }, JobSize, true);
                 b.Pin.SetSiblingIndex(car.GetSiblingIndex());
@@ -346,6 +349,8 @@ namespace Chicago
         }
 
         public void Pan(Vector2 by) { centre -= new Vector2(by.x, -by.y) * scale; Refresh(); }
+        /// <summary>U013: opened at a place (from the journal).</summary>
+        public void LookAt(Vector2 at) { centre = at; Refresh(); }
         public void Recentre() { centre = home; scale = Mathf.Min(scale, 9f); Refresh(); }
         public void ShowCity() { scale = Farthest; Refresh(); }
         public void ClearGoal() { guide.Clear(); guide.Plan(home); Refresh(); }

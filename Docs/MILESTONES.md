@@ -5,7 +5,14 @@ Statuses: Proposed -> Approved -> In progress -> Delivered -> Accepted (or Rejec
 
 ## Current
 
-None. The next one waits for the owner.
+### U013 - Quest Framework & Journal
+- Status: In progress (2026-12-23), branch `claude/chicago-unity-u013-quest-framework` from the delivered U012 (`9cad617`).
+- Scope (the owner's brief of 2026-12-23): a data-driven quest framework that extends what is there; the journal redesigned; eight
+  playable pilot missions over The Mercer Family, A Man of the People, Corruption Leech and Political Squeeze; a validator and
+  developer controls; a catalogue and Mermaid diagrams generated from the data.
+- Out of scope: the 85-mission catalogue (a design document), unrelated improvements, exhaustive unrelated testing.
+- Acceptance (owner tests): `Docs/PLAYTEST_U013.md`.
+- Build required: yes (Win64), GitHub pre-release `u013`, `Chicago1932-U013-Windows.zip`.
 
 <!-- Template - copy above this comment when a milestone is approved:
 ### M001 - <title>

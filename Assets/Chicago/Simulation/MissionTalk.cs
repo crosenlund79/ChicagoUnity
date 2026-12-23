@@ -12,7 +12,16 @@ namespace Chicago.Simulation
     {
         Missions M => r.Missions;
 
+        /// <summary>U013: a quest's own page, or what somebody says with what the quests add to it.</summary>
         Page Say(string who, string step, TalkContext x)
+        {
+            if (step.StartsWith("q.")) return QuestPage(who, step, x);
+            var page = Ours(who, step, x);
+            if (page != null) QuestChoices(who, step, page, x);
+            return page;
+        }
+
+        Page Ours(string who, string step, TalkContext x)
         {
             M.Ensure(r);
             bool shy = step == "hello" && x.GunOut && Shy.ContainsKey(who);

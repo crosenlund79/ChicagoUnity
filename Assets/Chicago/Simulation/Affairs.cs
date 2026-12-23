@@ -35,10 +35,13 @@ namespace Chicago.Simulation
         /// Every part of it, joined by &amp;: f.flag, had.thing (tonight), story=2, story&gt;1, story&lt;3, story+2 (that many nights since
         /// it last moved), story:way, $5 (money on him), new (he has never spoken to them), day, eve, late, likes.who, fears.who, met.who, and the numbers n (the night), respect, fear,
         /// liking, heat, trust, weight, described, bottles, arrests, hour. A ! in front turns a part round.
+        /// U013: " or " between whole conditions; q.quest... (Quests.Holds); in.place (he is in it), at.place (before its door), been.place, car.
         /// </summary>
         public static bool Holds(string when, Rackets r, float minute, Func<string, bool> met = null)
         {
             if (string.IsNullOrEmpty(when)) return true;
+            int or = when.IndexOf(" or ", StringComparison.Ordinal);   // U013
+            if (or >= 0) return Holds(when.Substring(0, or), r, minute, met) || Holds(when.Substring(or + 4), r, minute, met);
             foreach (var part in when.Split('&'))
             {
                 string p = part.Trim();
@@ -53,8 +56,9 @@ namespace Chicago.Simulation
         {
             var a = r.Affairs;
             float hour = minute / 60f % 24f;
+            if (p.StartsWith("q.")) return r.Quests.Holds(p.Substring(2), r.Night);
             if (p[0] == '$') return r.Money >= Cents(p.Substring(1));
-            switch (p) { case "new": return met != null && !met("@"); case "day": return hour >= 7 && hour < 18; case "eve": return hour >= 18; case "late": return hour < 6; }
+            switch (p) { case "new": return met != null && !met("@"); case "day": return hour >= 7 && hour < 18; case "eve": return hour >= 18; case "late": return hour < 6; case "car": return r.Quests.Driving; }
             int dot = p.IndexOf('.');
             if (dot > 0 && p.IndexOfAny(Signs) < 0)
             {
@@ -67,6 +71,9 @@ namespace Chicago.Simulation
                     case "fears": return r.Memory.Attitude(what, r.Night).x >= 2f;
                     case "met": return met != null && met(what);
                     case "knows": return a.Known.Contains(what);
+                    case "in": return r.Quests.Here == what;
+                    case "at": return r.Quests.Near.Contains(what);
+                    case "been": return a.Visited.Contains(what);
                 }
                 throw new FormatException("condition " + p);
             }
@@ -145,6 +152,7 @@ namespace Chicago.Simulation
                     case "news": a.News.Add(new Item { Key = rest, Night = r.Night, Paper = a.ending ? r.Night : r.Night + 1 }); if (a.News.Count > 40) a.News.RemoveAt(0); break;
                     case "rye": r.Bottles = Mathf.Clamp(r.Bottles + (int)N(), 0, Rackets.CarryLimit); break;
                     case "lead": Lead(r, (int)N()); break;
+                    case "quest": { var w = rest.Split(' '); left.AddRange(r.Quests.Do(w[0], w[1], w.Length > 2 ? w[2] : "", r)); break; }   // U013
                     case "pass": case "sleep": case "heal": case "dress": case "drink": case "sound": case "notice": case "checks": left.Add(p); break;
                     default: throw new FormatException("effect " + p);
                 }
@@ -173,6 +181,7 @@ namespace Chicago.Simulation
         public void EndNight(Rackets r)
         {
             ending = true;
+            r.Quests.EndNight(r);   // U013: here, so that tonight's paper has it
             foreach (var (when, what) in Script.Nights)
                 if (Holds(when, r, GameClock.StartMinute)) Do(what, r);
             ending = false;

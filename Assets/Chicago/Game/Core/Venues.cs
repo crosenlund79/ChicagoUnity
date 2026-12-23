@@ -114,6 +114,7 @@ namespace Chicago
                 d.interiors = d.interiors.Append(Build(v, d)).ToArray();
             }
             Affairs.Script.Read(CityFiles.Text("affairs"));
+            Quests.Script.Read(CityFiles.Text("quests"));   // U013
             foreach (var id in whos.Keys) if (Conversations.Names.TryGetValue(Conversations.Self(id), out var self)) Conversations.Names[id] = self;
             foreach (var d in districts) foreach (var r in d.interiors) foreach (var s in r.spots)
                 if (s.prompt == "" && Conversations.Names.TryGetValue(Conversations.Self(s.id), out var name)) s.prompt = "Talk to " + (name.StartsWith("A ") || name.StartsWith("The ") ? char.ToLowerInvariant(name[0]) + name.Substring(1) : name);

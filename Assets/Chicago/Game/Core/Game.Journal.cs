@@ -14,7 +14,18 @@ namespace Chicago
         void MakeJournal()
         {
             journal = new Journal(transform);
+            journal.Map += JournalToMap;
+            hud.CardShown += s => sounds.Play("cues/" + s, -8f);
             journal.Follow += id => hud.Notice(id == "" ? "You stop following it." : "Marked on your map.");
+        }
+
+        /// <summary>U013: from a sheet to the atlas, opened where the work is.</summary>
+        internal void JournalToMap(CaseEntry c)
+        {
+            if (c.Where is not { } at) return;
+            journal.Hide();
+            OpenMap();
+            Sheet.LookAt(at);
         }
 
         Vector2? DoorOf(string place)
@@ -27,14 +38,25 @@ namespace Chicago
         List<CaseEntry> Cases()
         {
             var all = new List<CaseEntry>();
+            QuestSheets(all);   // U013
             RourkeSheet(all);
             ThompsonSheet(all);
             MissionCases(all);
             RunsSheet(all);
             PoliceSheet(all);
+            Under("Odd Jobs", 104);
             HarborSheets(all);   // U009
+            Under("The Harbor", 102);
             AffairSheets(all);   // U011
+            Under("Other People's Troubles", 101);
             return all;
+
+            // U013: the older work under headings of its own
+            void Under(string story, int order)
+            {
+                foreach (var c in all.Where(c => c.Story == ""))
+                    (c.Story, c.StoryOrder) = c.Giver == "Rourke" ? ("Working for Rourke", 100) : c.Id == "police_tonight" ? ("The Police", 103) : (story, order);
+            }
         }
 
         /// <summary>U007: where somebody stands in a room, under the street or in it, as the map shows it.</summary>
@@ -310,7 +332,10 @@ namespace Chicago
             {
                 var k = Keyboard.current;
                 int number = k == null ? -1 : k.digit1Key.wasPressedThisFrame ? 1 : k.digit2Key.wasPressedThisFrame ? 2 : k.digit3Key.wasPressedThisFrame ? 3 : k.digit4Key.wasPressedThisFrame ? 4 : -1;
-                journal.Keys(GameInput.Pressed(Key.UpArrow) || GameInput.Pressed(Act.Up), GameInput.Pressed(Key.DownArrow) || GameInput.Pressed(Act.Down), GameInput.Pressed(Key.F), number);
+                journal.Keys(GameInput.Pressed(Key.UpArrow) || GameInput.Pressed(Act.Up), GameInput.Pressed(Key.DownArrow) || GameInput.Pressed(Act.Down), GameInput.Pressed(Key.F), number,
+                    (GameInput.Pressed(Key.RightArrow) || GameInput.Pressed(Act.Right) ? 1 : 0) - (GameInput.Pressed(Key.LeftArrow) || GameInput.Pressed(Act.Left) ? 1 : 0),
+                    (GameInput.Pressed(Key.PageDown) ? 1 : 0) - (GameInput.Pressed(Key.PageUp) ? 1 : 0));
+                if (GameInput.Pressed(Act.Map)) { journal.ToMap(); return true; }
                 if (GameInput.Pressed(Act.Journal) || GameInput.Pressed(Key.Escape)) { journal.Hide(); Resume(); }
                 return true;
             }
@@ -333,7 +358,7 @@ namespace Chicago
                 followed = Cases().Find(c => c.Id == journal.Followed);
                 if (followed == null || !followed.Open) journal.Followed = "";
             }
-            string text = followed != null ? followed.Standing != "" ? followed.Standing : followed.Objective : Followed();
+            string text = followed is { Story: not "", Steps: { Count: > 0 } } ? $"<b>{followed.Title}</b>\n{followed.Objective}" : followed != null ? followed.Standing != "" ? followed.Standing : followed.Objective : Followed();
             Vector2? at = followed?.Where;
             hud.Law(Police.WantedWords(Police.Wanted), text);
             hud.Track(at);

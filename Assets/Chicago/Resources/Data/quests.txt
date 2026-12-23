@@ -1,0 +1,563 @@
+# U013: the quests. This file is the authority; Docs/QUEST_CATALOGUE.md and its diagrams are written from it. How to write one: Docs/QUESTS.md.
+#
+# PROVISIONAL: these eight are pilots, written to try the framework with the people the city already has. Chris and Atlas decide what is canon.
+# Nothing here says how Danny's father died, what happened in Detroit, or anything else the story has left open.
+
+arc mercer | The Mercer Family | main | What Danny owes at home, and who else has noticed that he has one.
+arc people | A Man of the People | main | Canal Street has started to ask for him by name. It isn't always for the reason he's used to.
+arc leech | Corruption Leech | side | Somebody small is living off everybody smaller.
+arc squeeze | Political Squeeze | main | The ward has two hands, and each of them wants something out of his pocket.
+
+# ################################################################ THE MERCER FAMILY
+
+quest mercer_watch | The Good Watch
+arc mercer 1
+kind story
+giver margaret
+about Your father's watch is gone from your mother's sideboard. She pawned it with Abe Feld, for somebody she won't name.
+reward The watch, and whatever your mother thinks of you
+note Says nothing about the father but that he is dead and had a watch.
+note Abe Feld's price depends on who Danny has become by then: respect or liking above 2 brings it down.
+
+step feld | Redeem your father's watch at A. Feld, Loans, by the Canal Market. | pawnshop | feld
+step who ~ ?o.feld | There was a receipt folded in the case. Ask Sister Benedicta about it. | kitchen | benedicta
+step home ?o.feld | Take it up with your mother. | mother | margaret
+
+end returned won | The watch is back on the sideboard. It's right twice a day, which is more than she says for most people.
+does like margaret brought back the watch; liking 0.3
+end shamed lost | She wouldn't have it, not got like that. It's in your pocket, and it's very loud.
+does cross margaret leaned on Abe Feld; liking -0.4; f.pa_watch
+closes mercer_ham:table | She'd go to Rourke's table for the sake of the watch, and only for that.
+end kept lost | She thinks it was sold. It's in your pocket.
+does f.pa_watch
+closes mercer_ham:table | She'd go to Rourke's table for the sake of the watch, and only for that.
+
+ask margaret ?!new | There used to be a watch on that sideboard. -> gone
+* gone | "There did." She moves a photograph half an inch, to where the watch was. "It was your father's, and he's no use for the time now. I took it to Mr. Feld, on the Market side. Somebody needed the money more than a sideboard needs a watch."
+! offer
++ who | Who needed it?
++ get | I'll get it back.
++ bye | It's your watch, Ma.
+* who | "Somebody who'd be ashamed if I told you. So I won't." She folds the dishcloth in four. "The ticket runs out this week. They do."
++ get | I'll get it back.
++ bye | It's your watch, Ma.
+* get | "I didn't ask you to." For a woman who didn't ask, she finds the ticket very quickly. It was in her apron. "And Daniel. You'll pay the man."
+! take
+
+at feld ?!o.feld | I've a ticket for a watch. -> ticket
+* ticket | Feld reads the ticket, then your coat, then the ticket again. "Mercer. A Waltham, stopped at ten past four. Fourteen dollars. It ran out Friday, so I ought to say eighteen. I say fourteen, because she came herself, and she wiped her feet."
++ pay ?$14 | Here's fourteen ($14).
++ talk ?respect>2&$9 or liking>2&$9 | It was my father's. What did you give her for it?
++ lean | You're going to hand it to me, Mr. Feld.
++ bye | I'll be back with the money.
+* pay | He winds it, and holds it to his good ear. "It goes," he says, surprised. "It only wanted somebody to ask." Folded small inside the case is a receipt from the Canal Street Kitchen. Nine dollars, for coal.
+! pay 14; deal feld; did feld
+* talk | "Nine," says Feld. He takes off one of his pairs of glasses. "Then it's nine. I'm a pawnbroker, I'm not a Krantz." There's a receipt folded inside the case, from the Canal Street Kitchen. Nine dollars, for coal.
+! pay 9; deal feld; like feld; did feld
+* lean | He slides it under the grille with one finger and doesn't take his eyes off your hands. "No charge," says Abe Feld. It's the quietest thing he's ever said. There's a receipt folded in the case, from the Canal Street Kitchen, for coal.
+! f.feld_leaned; fears feld; feared 0.3; did feld
+
+at benedicta ?o.feld&!o.who | Did my mother bring you nine dollars, Sister? -> nine
+* nine | "I'm not to say." She peels a whole carrot before she says it. "She told me it was from a friend of your father's. I said he'd good taste in widows. Don't you dare let on."
+! did who; like benedicta
+
+at margaret ?o.feld | I've been to see Mr. Feld. -> table
+* table | "Have you." She dries a plate that's dry already. She doesn't look at your pocket, and she's going to a good deal of trouble over it.
++ give ?!f.feld_leaned | (Put the watch on the sideboard.)
++ coal ?o.who&!f.feld_leaned | You pawned Pa's watch for the Kitchen's coal.
++ shame ?f.feld_leaned | (Put the watch on the sideboard.)
++ lie | It was sold, Ma. I was too late.
+* give | She listens to it before she looks at it. "You paid what he asked," she says. "You were always bad with money." She has her back to you, and she stays that way for some time.
+! end returned
+* coal | "And if I did?" She takes it out of your hand and winds it, four turns, not five. "It was only telling the time. Any fool can do that." Then she cuts you more bread than you could eat in a week.
+! liking 0.2; end returned
+* shame | "Abe Feld was here at noon," she says. "To tell me there was no charge. His hands were shaking, so I gave him tea." She pushes the watch back over the wood to you. "Take it off there. I'll not have it got like that."
+! end shamed
+* lie | "Ah, well," says your mother. She moves the photograph back into the space, half an inch, and it doesn't fill it. In your pocket the thing goes on ticking. You'd swear she can hear it.
+! end kept
+
+hail margaret ?q.mercer_watch:returned&!q.mercer_ham | "Ten past four," says your mother, when you come in. It's nothing like ten past four. She only wants you to hear it go.
+hail margaret ?q.mercer_watch:kept&!q.mercer_ham | She sets the table, and stops, and looks at your waistcoat pocket. "You're very punctual these days, Daniel," she says.
+hail feld ?f.feld_leaned&!q.mercer_ham | Abe Feld has moved the watches to the back of the shop. "Good evening," he says, to the counter. "What can I give you?" He means it exactly.
+
+# ----------------------------------------------------------------
+
+quest mercer_ham | Mr. Rourke's Ham
+arc mercer 2
+kind story
+giver margaret
+about Every Christmas Rourke sends your mother a ham. This year there's a card with it: he wants her at his table in the Copper Owl, on the Saturday, in front of everybody.
+reward None. It's a ham.
+needs q.mercer_watch
+needs q.people_coal:won
+final
+note The first time Danny's two houses want him on the same evening. No answer turns him against Rourke; two of them cost Rourke's good will.
+
+step answer | Take the ham and the card back to Rourke at the Copper Owl. | copper_owl | rourke
+step soup ~ | Or find it another home. The Canal Street Kitchen could make a ham go a long way. | kitchen | benedicta
+
+end returned won | You told Rourke no, on her behalf, to his face. The ham went home with one of the band.
+does trust -8; f.rourke_slighted; like margaret took back the ham; respect 0.4
+closes squeeze_vise:rourke | Rourke makes no telephone calls for a man whose mother won't sit down with him.
+end excused won | She was poorly, you said. Rourke sent flowers, and she had to stay in for a week to have been ill.
+does lied rourke; cross margaret was made out to be ill
+end table won | She sat at Rourke's table for one hour with her coat on. Everybody saw it.
+does trust 8; weight 1; cross margaret sat at Rourke's table
+end kitchen won | Eleven hundred bowls had a ham in them somewhere.
+does trust -3; f.rourke_slighted; liking 0.6; like benedicta; like margaret gave away the ham; news ham_soup
+closes squeeze_vise:rourke | He read about his ham in the newspaper. He makes no telephone calls for you.
+
+ask margaret ?!new | What's that on the table? -> ham
+* ham | It's the size of a child, and it has a ribbon on. "Mr. Rourke's ham. Every Christmas he sends it, and every Christmas I give it to the Dunphys." She's holding a card by one corner. "He never sent a card before. He wants me at his table, at that club. Saturday, in front of everybody."
+! offer
++ why | What does he want with you?
++ take | What do you want me to do?
++ bye | I've got to think, Ma.
+* why | "A man looks better with somebody's mother beside him," says Margaret Mercer. "He hasn't one of his own to hand."
++ take | What do you want me to do?
++ bye | I've got to think, Ma.
+* take | "I want it back where it came from, the ham and the card both. You can carry it. You carry everything else of his." She ties the ribbon again first, so that nobody can say she didn't.
+! take
+
+at rourke | My mother sent this back, Mr. Rourke. -> back
+* back | The table goes quiet. Rourke looks at the ham. He looks at it for as long as you'd look at a man. "That's a good ham," he says. "What's the matter with it?"
++ plain | Nothing. She won't sit at your table.
++ ill | She's poorly. She was sorry about Saturday.
++ come ?q.mercer_watch:returned | She'll come. I'll bring her myself.
++ bye | (Pick it up again.)
+* plain | "No," says Rourke, after a while. "No, she wouldn't." He folds the card along the crease it had. "Your father had a back like that. Sit down, Dimes, you're making the place look like a church." But he doesn't pour.
+! end returned
+* ill | "Is that so." He snaps his fingers for the flower girl and buys all she's got. "You take her those. And tell her I'll have somebody look in, every day, till she's better." He's smiling. You can't tell at what.
+! end excused
+* come | She comes. She came for the watch's sake, and she says so. One hour, with her coat on and her bag in her lap, and Rourke pulls out her chair. The whole room looks at you differently after. So does she.
+! pass 60; end table
+
+at benedicta | I've a ham here nobody wants. -> soup
+* soup | Sister Benedicta gets both arms round it. "Whose is it?" she says, and reads your face, and holds up a wet hand. "No. Don't. If I don't know, I needn't pray about it."
++ give | It's Mr. Rourke's. It's yours now.
++ bye | I'd better hang on to it.
+* give | It goes in at four o'clock, bone and all. By six there's a man at the end of the line telling people it's true. A fellow with a notebook wants to know who sent it, and somebody says your name.
+! end kitchen
+
+hail margaret ?q.mercer_ham:table | "Mrs. Perl asked me how it was, at Mr. Rourke's table," says your mother. "I said the chair was comfortable." She doesn't ask you to sit in one.
+hail margaret ?q.mercer_ham:returned | "The Dunphys are having herrings," says your mother. "I told them why. Nell cried, she was that proud, and then she asked was it a big one."
+hail margaret ?q.mercer_ham:excused | "I'm allowed up tomorrow," says your mother, from the good chair. There are lilies in every jug she owns. "I've been ill, it seems. You might have told me what with."
+
+^ ham_soup | 14 | HAM IN SOUP; NONE ASK WHOSE | Eleven hundred bowls on Canal Street 'tasted of Christmas'. A Mr. Mercer is thanked. A Mr. Rourke, it is thought, is not. | There was a ham in the soup on Canal Street. A whole ham! They say it was sent to somebody else first.
+
+# ################################################################ A MAN OF THE PEOPLE
+
+quest people_coal | Coal for Canal Street
+arc people 1
+kind chance
+giver benedicta
+about Two tons of coal have been given to the Canal Street Kitchen, and they're sitting in Mrs. Marquis's yard. Somebody is stopping the trucks.
+reward Soup
+window 5 | The coal went to somebody with a permit. The Kitchen's cold till noon. | f.kitchen_cold; news soup_cold; liking -0.2
+note The first sight of the man in "Tickets to a Ball": two dollars a ton, for a permit there is no such thing as.
+note Selling or missing it doesn't shut the storyline: liking above 2, or the ham, leads to the next part as well.
+
+step yard | See Hattie Marquis about the coal, at Marquis Oil & Fuel in the Yards. | marquis | hattie
+step load ?o.yard | Bring a car, any car, to the door of Marquis Oil & Fuel, and sit in it while the sacks go in. | marquis
+done at.marquis&car
+step haul ~ ?o.yard&!o.load | Or have Mick Tobin haul it. | tobin | tobin
+step drive ?o.load | Drive the coal to the door of the Canal Street Kitchen. | kitchen
+done at.kitchen&car
+
+end delivered won ?o.drive | You drove it there yourself, and carried the last sack in on your own back. People saw.
+does like benedicta brought the coal; liking 0.8; respect 0.2; -f.kitchen_cold; news coal_dimes
+end hauled won | Tobin's truck took it, and nobody asked it for a permit.
+does like benedicta sent the coal; like tobin; liking 0.4; -f.kitchen_cold
+end sold lost | Harmon's furnace had it. Fourteen dollars.
+does get 14; cross benedicta sold the Kitchen's coal; cross margaret; liking -1; f.kitchen_cold; news soup_cold
+
+ask benedicta | That stove's low, Sister. -> low
+* low | "Two tons, we've been given. By a fund, with a letterhead. It's been in Mrs. Marquis's yard since Monday, and no hauler will touch it. They say it wants a permit. For COAL." She's cutting the bread thinner than you'd think bread went.
+! offer
++ take | I'll see that it gets here.
++ bye | I'm sorry, Sister.
+* take | "I won't ask how," says Sister Benedicta. "I'll be in the chapel, not asking. I can do it for hours."
+! take
+
+at hattie ?!o.yard | I've come for the Kitchen's coal. -> coal
+* coal | "Have you a permit? No. Nor's anybody, there's no such thing." Hattie spits on the stove, and it answers. "A fella from a ward office told the drivers: two dollars a ton, to him, or nothing goes south of Canal. Bring your own car round to the door. I never saw you, and I'll lend you a boy with a shovel."
+! did yard
+
+at tobin ?o.yard&!o.load | There's two ton of coal for Canal Street, Mick. -> haul
+* haul | "I heard. I heard about the permit, too." He's looking at the card in the frame. "Six dollars, and that's the boys' time. I don't pay fellas in ward offices. I never have. It's about the only thing I never have."
++ pay6 ?$6 | Six dollars ($6).
++ free ?likes.tobin | For nothing, Mick. For the bowls.
++ bye | I'll drive it myself.
+* pay6 | It's gone within the hour. He sends the big truck, with its lamps lit, slowly, down the middle of Canal Street, where a fellow in a ward office could see it from his window.
+! pay 6; end hauled
+* free | "You've a nerve," says Mick Tobin. He's already got his coat on. "I'll take it down myself. I haven't driven anything I wasn't ashamed of since October."
+! end hauled
+
+at harmon ?o.load&!o.drive | I've two tons of coal outside, cheap. -> cheap
+* cheap | Harmon looks out of the window at it, and then at his furnace, and he doesn't ask. "Fourteen," he says. "In cash, I suppose. It's always in cash."
++ sell | Fourteen.
++ bye | I've changed my mind.
+* sell | It takes six men ten minutes. One of them used to eat at the Kitchen. He looks at the stencil on the sacks, and at you, and puts his back into it.
+! end sold
+
+hail benedicta ?q.people_coal:delivered&!f.kitchen_cold&!q.people_voice | "Listen," says Sister Benedicta. It's the stove. It's roaring like a train. "I've had to ask a man to stand further off. I've waited eleven years to say that."
+hail line ?q.people_coal:won&!f.kitchen_cold&!q.people_voice | "That's him," says the man in the line, not to you. "That's the one with the coal." He takes his cap off, looks at it, and puts it on again, embarrassed for you both.
+hail hattie ?q.people_coal:sold | "The boy with the shovel told me where it went," says Hattie Marquis. She takes your dime with two fingers. "What'll it be?"
+
+^ coal_dimes | 16 | 'DIMES' MERCER CARRIES COAL | Two tons reach the Canal Street Kitchen in a private car. The driver had no permit, and could not be got to say he was sorry. | You know who brought the coal to Canal Street? Dimes Mercer! In his good coat! I'd have paid to see it.
+
+# ----------------------------------------------------------------
+
+quest people_voice | Somebody to Say It
+arc people 2
+kind story
+giver hungry
+about The Relief Station calls numbers, and it skips. The man with number 88 has written down which.
+reward Nothing he can pay
+needs q.people_coal:won
+needs q.mercer_ham:kitchen
+needs liking>2
+late 6 lapsed
+final
+
+step list | Find out from Percy Applegate, at the Relief Station, why the numbers skip. | relief | applegate
+step voice ?o.list | Decide who hears of it. Rose Kowalczyk has a hall full of people who'd listen. | magyar | rose
+step press ~ ?o.list | Ida Bergstrom at the Clarion prints lists. | clarion | ida
+step trade ~ ?o.list | The green pencil is Alderman Doran's. His precinct captain might rather settle it quietly. | doran_office | heeler
+
+end spoke won | You got up on a chair in the Workers' Hall and read out forty-one names. They walked over to the station together.
+does liking 1.2; respect 0.4; like rose stood on the chair; cross heeler read out the list; trust -3; f.relief_open; news relief_spoke
+end printed won | The Clarion printed the list, with the ticks on. It worked, for whoever reads the Clarion.
+does liking 0.5; like ida; cross applegate got him into the paper; cross heeler; f.relief_open; news relief_print
+closes squeeze_vise:crowd | Nobody comes out into the street for a newspaper. The hall has never heard him speak.
+end traded won | Ten families got their ticks. Number 88 was one. Thirty-one didn't.
+does weight 1; deal heeler; liking -0.3; f.doran_favour
+closes squeeze_vise:crowd | He settled it in a back room, and the hall knows which one.
+end lapsed lost | They changed the pencil. It's blue now, and nobody can prove a thing.
+does liking -0.3; cross hungry
+closes squeeze_vise:crowd | He was asked to say something, and he didn't.
+
+ask hungry | What number are they on? -> number
+* number | "Sixty-one. It was sixty-one an hour ago." He shows you a cigarette packet with pencil all over it. "They skip. Fifty, fifty-one, fifty-four. It's always the same doors that get skipped. You're Mercer. Somebody told me you'd look at a thing like this and not laugh."
+! offer
++ take | Who does the skipping?
++ bye | It's a slow night.
+* take | "Him with the stamp, but it isn't him." He gives you the packet. "He won't tell me. I haven't got the coat for it."
+! take
+
+at applegate ?!o.list | Why do the numbers skip? -> skip
+* skip | The stamp stops in the air. "They don't. They're... it's an administrative..." Applegate has gone the colour of form eleven. There's a sheet under his elbow, and he's leaning on it as if it might get up.
++ wife | You've a wife, Percy. So have they.
++ five ?$5 | Look out of the window for a minute ($5).
++ stern ?fear>2 | Lift your elbow.
++ bye | Another time.
+* wife | He takes a long time to find his handkerchief. While he's finding it he turns the sheet right round, so it faces you. Forty-one names have no tick. "I didn't show you that," says Percy Applegate. "Would you mind copying it quickly?"
+! did list; like applegate
+* five | It's a very interesting window. It gives on a wall. When he's done with it the sheet has been read and is back under his elbow: forty-one names without a tick, and the ticks are in green.
+! pay 5; did list
+* stern | He lifts it. He lifts the other one, too. Forty-one names without a tick, and the ticks are in green pencil.
+! did list; fears applegate
+
+at rose ?o.list | There's forty-one families being skipped at the relief. -> rose
+* rose | She reads down it with her finger. "Szabo. Nagy. The Wojciks. Every one of them rents, and not one ever put up a Doran card." She pulls a chair into the middle of the floor. "I can read it out. They've heard me. It'd be better from somebody they're surprised at."
++ speak | (Get up on the chair.)
++ bye | I'm no speaker.
+* speak | You've never been so frightened in your life, and you've been shot at. You read the names. At the ninth somebody stands up, and by the twentieth they're all standing. Then a hundred and sixty people put their coats on, and nobody has told them to.
+! pass 60; end spoke
+
+at ida ?o.list | I've got Doran's relief list, with the ticks. -> print
+* print | "Green," says Ida Bergstrom. "He does his crossword in it. Percy will lose his stamp over this, you know that." She's got her sleeves up already. "Well?"
++ yes | Print it.
++ bye | Let me think about Percy.
+* yes | Tibor sets the names in the big type, the one they keep for Presidents. By Friday nineteen of the forty-one have baskets. Applegate has a week's notice, and a job offer, from Ida.
+! end printed
+
+at heeler ?o.list | Somebody's been using the alderman's green pencil. -> green
+* green | The precinct captain shuts the door with his foot. "It's a hard winter. The alderman looks after them that look after him. You want to be looked after?" He licks the point of the pencil. "Ten. You pick the ten. And nobody makes a speech."
++ ten | Ten, then.
++ bye | I'm not here to pick.
+* ten | You read out ten names, and he ticks them, one after another, like a man buying eggs. You leave off at a Mrs. Nagy, with six children. She'd have been eleven.
+! end traded
+
+hail hungry ?q.people_voice:spoke | "Eighty-eight," he says, and shows you. It's been called. He's keeping the ticket. "I heard you from the back," he says. "You want to slow down at the names."
+hail hungry ?q.people_voice:traded | He's got his basket. He's got it on his knee, and he hasn't opened it. "Mrs. Nagy's still on the bench," says number 88. "I said to her, it's alphabetical."
+hail applegate ?q.people_voice:spoke | "There were a hundred and sixty of them," says Applegate. "They formed a line. By themselves! I stamped everybody." There's ink on his forehead. He looks ten years younger.
+hail heeler ?q.people_voice:spoke&!q.leech_book:law | "The orator," says the precinct captain. He's sharpening a pencil. It's red. "The alderman sends his compliments. He says, you want to mind your throat, in this weather."
+
+^ relief_spoke | 40 | CROWD WALKS TO RELIEF STATION; FORTY-ONE SERVED | Names read from a chair in the Workers' Hall. 'I stamped everybody,' says clerk. Alderman Doran is out of town. | He stood on a chair and read them out. Mercer did! And they all got up and walked over there, and not a window broken.
+^ relief_print | 34 | ALDERMAN'S PENCIL IN RELIEF LIST | Forty-one families passed over; the Clarion prints the sheet entire. Clerk dismissed. | It was in the Clarion, the whole list, with the ticks on. Green ticks! It's always the clerk who goes, though.
+
+# ################################################################ CORRUPTION LEECH
+
+quest leech_tickets | Tickets to a Ball
+arc leech 1
+kind side
+giver novak
+about Mr. Novak has bought nine tickets to a Policemen's Benevolent Ball. Two dollars every month. Nobody has ever been to it.
+reward Mr. Novak would take it kindly
+note The precinct captain sits in Alderman Doran's office; the police precinct has nothing to do with it. Hollis says so.
+
+step ball | Ask at the Seventh Precinct when the ball is. Officer Hollis answers questions, after six. | precinct | hollis
+step others ~ | See whether anybody else has been buying. Tobias Weil never went to a dance in his life. | tailor | weil
+step drawer ?o.ball | Find the ticket book. A precinct captain keeps such things locked up, in his alderman's desk. | doran_office | doran_desk
+step buy ~ ?o.ball | Or ask Roz Tierney, who sells true things for money. | tierney | tierney
+
+end book won | You've got the stub book: forty shops, two dollars a month, four years.
+does like novak found the ball; liking 0.2; f.leech_book
+end bought lost | He gave you twenty-five dollars, and Mr. Novak bought another ticket.
+does get 25; cross novak sold him out; liking -0.4; weight 0.5
+
+ask novak ?!new | What are those cards in the till? -> card
+* card | POLICEMEN'S BENEVOLENT BALL. ADMIT ONE. $2.00. He has nine of them, in a rubber band. "One every month," says Novak. "I don't dance, Mr. Mercer. I have a bad hip."
+! offer
++ take | Who sells them to you?
++ bye | Maybe there'll be a waltz.
+* take | "He's very polite. A gentleman from the ward. He says, it would be a pity not to support the police. And he looks at the window while he says it." It's a big window. It must have cost a great deal. "When is it, this ball? I would only like to know when it is."
+! take
+
+at hollis ?!o.ball | When's the Benevolent Ball? -> ball
+* ball | "Nineteen twenty-eight," says Hollis. "The band got paid, and nobody's seen the treasurer since." She turns a ticket over. "That's no copper's. See the union mark? It's election printing. You want a precinct captain. Not this precinct, the other sort. The sort that counts votes. Doran's man keeps everything in the alderman's desk."
+! did ball
+
+at weil ?!o.others | Do you dance, Mr. Weil? -> dance
+* dance | He opens a drawer. He's got twenty-six of them, and he's been using them to chalk round. "Mine end in fifty. Novak's? Fifty-one. And the hat shop, fifty-two." He threads a needle without looking. "One book. One little man, going from door to door, in order. If you find the book, Mr. Mercer, it falls open by itself."
+! did others; like weil
+
+at doran_desk ?o.ball | (Try the locked drawer.) -> drawer
+* drawer | It's a cheap lock on a dear desk. Across the room the precinct captain is on the telephone about shovels, with his back to you. He's a man who talks with both hands.
++ force | (Put your knife in it.)
++ quiet ?o.others | (Weil said it falls open. Lift the front, and press.)
++ bye | (Not with him in the room.)
+* force | It goes with a crack like a knuckle. By the time he's turned round you're admiring a photograph of a sewer. There's a stub book under your coat, and a scratch on the drawer he'll find by morning.
+! heat 0.7; described 0.1; end book
+* quiet | It drops open into your hand, as if it had been waiting to be asked. Forty shops, in order, in green pencil. You shut it again. He's still talking about shovels.
+! respect 0.2; end book
+
+at tierney ?o.ball | Who prints tickets for a ball that isn't? -> roz
+* roz | "Doran's precinct captain. He tried to sell ME one." She has the stub book in her own desk, next to the revolver. "A cleaning lady found it on the floor of a locked drawer. Ten dollars, and I never saw either of you."
++ pay ?$10 | Ten dollars ($10).
++ bye | I'll find the cleaning lady.
+* pay | She counts it, and hands you the book across the revolver. "Forty shops," says Roz Tierney. "I added it up. Then I wished I hadn't."
+! pay 10; end book
+
+at heeler ?o.ball | I hear you're giving a ball. -> heel
+* heel | He isn't put out at all. "It's for the widows," says the precinct captain. "I haven't settled which." He takes out a roll and wets his thumb. "Twenty-five. That's a year of the grocer. And you never could dance either."
++ cut | (Take it.)
++ bye | Keep it for the widows.
+* cut | "I had you down for a sensible fella." On your way home you pass Novak's. He's in the window, putting up a card. He waves.
+! end bought
+
+# ----------------------------------------------------------------
+
+quest leech_book | What the Book Is Worth
+arc leech 2
+kind side
+giver novak
+about Forty shops have paid for a ball that never was. The book that says so is worth something, to whoever ends up holding it.
+reward That depends who you give it to
+needs q.leech_tickets
+final
+
+step book | Get hold of the stub book, out of the alderman's desk. | doran_office | doran_desk
+done f.leech_book
+step use ?o.book | Take it to Sergeant Riley at the Seventh Precinct, who has been waiting for one of these. | precinct | riley
+step face ~ ?o.book | Or show it to the man himself. | doran_office | heeler
+
+end law won | Riley has the book. The captain's out on bail, and the shops have their Fridays back.
+does -f.leech_book; f.leech_out; like riley; like novak; liking 0.8; trust -3; heat -1; news leech_law
+closes squeeze_vise:traded | The book is evidence now. It can't be shown to an alderman across a desk.
+end shop won | Every shop got its money back, in envelopes, by Saturday. You still have the book.
+does fears heeler; cross heeler; like novak got him his money back; like weil; liking 0.9; respect 0.5; news leech_shop
+end leash won | The ball goes on. Three dollars a night of it is yours.
+does fears heeler; cross novak; liking -0.6; weight 1.5
+night ?q.leech_book:leash&f.leech_book | get 3
+
+ask novak ?q.leech_tickets:book | I've found your dancing partner. -> found
+* found | He turns the stubs over one at a time until he gets to himself. "Forty," says Novak. "I thought I was the only stupid one." He squares the book up, and gives it back to you, and wipes his hands. "What does one do with it?"
+! offer
++ take | I'll think of something.
++ bye | I don't know yet.
+ask novak ?q.leech_tickets:bought | About those tickets, Mr. Novak. -> sorry
+* sorry | "I have ten now. He told me you'd looked into it, and it was all in order." There's nothing in his face at all. "So that's all right."
+! offer
++ take | It isn't. I'll get his book.
++ bye | (You can't think of anything.)
+* take | "I would only like," says Novak, "to stop." He gives you an apple. He won't take the nickel.
+! take
+
+at doran_desk ?!o.book | (Force the drawer.) -> crack
+* crack | It's where he put it when he took out your twenty-five. The lock goes with a crack like a knuckle. The captain looks round, and he's sorry for you, and then he sees which drawer, and he isn't.
+! heat 1; described 0.1; f.leech_book; did book
+
+at riley ?o.book | There's a ball I'd like you to go to, Sergeant. -> desk
+* desk | He reads it standing up, all forty shops. He gets out a clean sheet. "They used our name for it," says Riley. "Two dollars at a time." The pen goes through the paper. "If I take this, it's gone, you understand. It's the State's. You can't have it back if you think of something clever."
++ give | Take it.
++ bye | Let me hang on to it a while.
+* give | "Hollis," says Riley. "Would you care to dance?" She has her hat on already.
+! end law
+
+at heeler ?o.book | I've found your dance card. -> card2
+* card2 | He puts a hand to the drawer, and leaves it there. The telephone rings, and he lets it. "The alderman don't know about it," the precinct captain says. It's the first true thing you've had out of him. "What do you want?"
++ shop | Every shop gets its money back. By Saturday.
++ leash | Three dollars a night. You bring it to me.
++ bye | I haven't decided.
+* shop | It takes him all week. He has to sell his car. Novak opens his envelope on the counter, counts it, and gives you a dime, because it was over.
+! end shop
+* leash | "You're a leech," says the precinct captain, with something like respect. He licks his thumb and counts you the first three. They're Novak's ones. You can tell by the rubber band.
+! end leash
+
+hail novak ?q.leech_book:law or q.leech_book:shop | "Fridays," says Novak, "I now buy my wife a cake." He's put the nine tickets up on the wall behind him, in a fan. "It was, after all, a very nice ball."
+hail novak ?q.leech_book:leash | "Good evening, Mr. Mercer. I have it ready." He has it in a rubber band. He doesn't look at the window, and neither do you.
+hail heeler ?q.leech_book:law | "Bail," says the precinct captain, before you can ask. There's nobody on his telephone now. "The widows," he says. "I was going to pick some widows."
+hail heeler ?q.leech_book:shop&!q.people_voice:spoke | He's come in on the streetcar. There's slush to his knees. "They all said thank you," says the precinct captain. "The shops. Forty of them. It was horrible."
+
+^ leech_law | 42 | 'POLICEMEN'S BALL' NEVER HELD; CAPTAIN HELD INSTEAD | Forty shops paid four years for a dance. Sgt. Riley: 'It was our name on the ticket.' | That policemen's ball? There wasn't one! Four years I've had a ticket on my mirror. I'd bought shoes.
+^ leech_shop | 28 | SHOPS FIND THEIR MONEY IN ENVELOPES | Precinct captain said to have had 'an attack of conscience'. His car is for sale. | Every shop on the Square got an envelope. Money back! From a politician! My brother-in-law had his checked for ink.
+
+# ################################################################ POLITICAL SQUEEZE
+
+quest squeeze_bills | Paper the Ward
+arc squeeze 1
+kind job
+giver june
+about Two hundred handbills, and three doors to leave them at: Novak's, the Workers' Hall and Mrs. Dunphy's.
+reward $4 from June Halloway, or $5 from Alderman Quilty
+again 2
+late 3 lapsed
+note Whoever hands Danny the bills pays for them. Quilty also buys June's, by weight.
+note Doing it twice is a way into "The Alderman's Thumb" for a Danny who has kept out of everything else.
+
+step grocery | Leave handbills at Novak's Grocery. | grocery
+done in.grocery
+step hall | Leave handbills at the Magyar Workers' Hall. | magyar
+done in.magyar
+step board | Leave handbills in Mrs. Dunphy's front hall. | boarding
+done in.boarding
+step june ?o.grocery&o.hall&o.board&!f.bills_quilty | They're all up. June Halloway owes you $4. | league | june
+step quilty ?o.grocery&o.hall&o.board&f.bills_quilty | They're all up. Alderman Quilty owes you $5. | quilty_office | quilty
+
+end league won | The League's bills are up, and June paid you out of her lunch.
+does get 4; liking 0.1; deal june; -f.bills_quilty
+end ward won | VOTE EARLY, say three more walls.
+does get 5; weight 0.5; deal quilty; -f.bills_quilty
+end pulped lost | Two hundred of June's handbills are keeping Quilty's stove in.
+does get 6; cross june; deal quilty; liking -0.2; -f.bills_quilty
+end lapsed lost | They got wet. You found them in your coat on the third day.
+does -f.bills_quilty
+
+ask june ?!f.strand_out | Anything want carrying? -> carry
+* carry | "Two hundred handbills." She has them tied already. "Novak's, the Workers' Hall, and Mrs. Dunphy, who puts them under the cat. Four dollars. It comes out of my lunch, so please don't drop them in the river. The last man dropped them in the river."
+! offer
++ takej | I'll keep them dry.
++ bye | Not tonight.
+* takej | "That's what he said." But she gives you a button.
+! take; -f.bills_quilty
+
+ask quilty | Any work going, Alderman? -> work
+* work | "For a Riverside boy? Always." It's a bundle of handbills, and it says VOTE EARLY. It doesn't say for whom. "Novak's, the Hungarians, and the widow Dunphy's. Five dollars. If you see any from the other crowd on the wall, well, paste is paste."
+! offer
++ takeq | Five dollars.
++ bye | Not tonight.
+* takeq | "And give my regards to your mother," says Quilty. "Where IS she in the evenings, these days? Canal Street, somebody told me."
+! take; f.bills_quilty
+
+at june ?o.grocery&o.hall&o.board&!f.bills_quilty | They're up. All three. -> paidj
+* paidj | She's already sent somebody to look. "You did," says June Halloway. "You actually did." She counts out four dollars, and a sandwich.
+! end league
+at quilty ?o.grocery&o.hall&o.board&f.bills_quilty | They're up, Alderman. -> paidq
+* paidq | "Good lad." He pays you from the inside pocket, not from the drawer. "I'll remember it. I've a very good memory. It's the only thing they've never been able to audit."
+! end ward
+at quilty ?!f.bills_quilty | What would you give for two hundred of June Halloway's handbills? -> pulp
+* pulp | He weighs the bundle in his hand like a grocer. "It's cold, and paper burns. Six dollars. I'd have given you ten if you'd made me ask."
++ sell | Six dollars.
++ bye | I was only curious.
+* sell | They go in the stove one at a time. CLEAN GOVERNMENT, says the fire, CLEAN GOVERNMENT, CLEAN.
+! end pulped
+
+# ----------------------------------------------------------------
+
+quest squeeze_vise | The Alderman's Thumb
+arc squeeze 2
+kind story
+giver quilty
+about Quilty wants your name at the top of a list, and two hundred more under it. If he doesn't get them, the Canal Street Kitchen will turn out to be unsafe.
+reward The Kitchen
+needs q.leech_book
+needs q.people_voice
+needs q.squeeze_bills>1
+late 5 shut
+final
+note Every road through the other three storylines gives Danny something to answer with. Signing, or the records at City Hall and the Clarion, are there for a Danny who has none of it.
+
+step answer | Answer Alderman Quilty, within five nights. | quilty_office | quilty
+step lot ~ | Somebody had the Kitchen's lot out of the records at City Hall lately. Look it up. | city_hall | city_records
+step print ~ ?o.lot | Ida Bergstrom would like to know who bought the Kitchen's lot. | clarion | ida
+step stubs ~ ?f.leech_book | You still have the captain's stub book. Quilty would give a good deal to see Doran embarrassed. | quilty_office | quilty
+step crowd ~ ?q.people_voice:spoke | Rose Kowalczyk has a hall full of people who have heard you speak. | magyar | rose
+step word ~ ?trust>64&!f.rourke_slighted | Rourke could settle it with one telephone call. You'd owe him for it. | copper_owl | rourke
+
+end bent won | You signed. The Kitchen's as safe as houses, and Quilty has your name in his drawer.
+does f.quilty_man; weight 2; trust 2; liking -0.6; deal quilty
+end traded won | Quilty has Doran's captain by the collar, and he's forgotten all about the Kitchen.
+does -f.leech_book; deal quilty; cross heeler; weight 1; respect 0.5
+end printed won | ALDERMAN SELLS KITCHEN'S LOT TO SELF. He's sold it back since, for a dollar.
+does like ida; like benedicta; cross quilty got him into the paper; liking 0.8; news squeeze_print
+end crowd won | Four hundred people stood in front of Quilty's office with bowls. Nobody shouted. He came out in the end and asked what soup it was.
+does like rose; like benedicta; cross quilty brought the street to his door; liking 1.5; respect 0.8; news squeeze_crowd
+end rourke won | Rourke rang him up. It took one minute, and most of that was the operator.
+does trust -6; weight 0.5; like benedicta; cross quilty; f.rourke_owed
+end shut lost | There's a notice on the Kitchen's door, and a chain through the handles till noon.
+does f.kitchen_cold; cross benedicta; cross margaret; liking -1; news squeeze_shut
+
+ask quilty | You wanted a word, Alderman? -> word
+* word | "It's that Kitchen on Canal Street. Lovely work, a credit to the ward." He's lining up his pencils. "Only it stands on a city lot. And there's an inspection. I'm told the floor's bad. It'd be a crime if somebody's mother went through it."
+! offer
++ take | What do you want, Quilty?
++ bye | I'll tell her to walk softly.
+* take | "Two hundred names on a sheet, for the spring, and yours on top. The Owl, the Local, your mother's parish. They'd sign for you. They wouldn't for me, and it hurts, but there it is." He gives you a pen to be going on with. "Say five nights. Inspectors get restless."
+! take
+
+at quilty | About the Kitchen. -> sit
+* sit | "Sit, sit." The sheet's on the blotter, with a line at the top that's been left for you. "Have you brought me a name?"
++ sign | (Sign it.)
++ stubs ?f.leech_book | I've brought you something better. (Show him the stub book.)
++ bye | Not yet.
+* sign | It's a good pen. Your name looks very well up there. By the end of the week there are two hundred and six under it, and some of them could write. "The floor," says Quilty, "turns out to be as sound as a bell."
+! end bent
+* stubs | He reads it like a man eating a peach. "Doran's own captain. For FOUR YEARS. In GREEN." He has to take his glasses off. "What was it you came about? The Kitchen? There's nothing wrong with that kitchen, my boy, I've eaten there."
+! end traded
+
+at city_records ?!o.lot | (Look up the Kitchen's lot.) -> lot
+* lot | Front Street, 1931, upside down on the shelf. Canal Street, lot 14, owned by the city since the Fire, and sold last June, to a Halloran Holding Company, for one dollar. The company has one officer. He signed for both sides. He has a lovely hand: J. QUILTY.
+! did lot
+
+at ida ?o.lot | Who'd sell a soup kitchen's lot to himself? -> self
+* self | "For a DOLLAR?" Ida Bergstrom has stopped typing, which nobody in the building can remember happening. "Volume and page. Give me the volume and the page, and go home by a different street."
++ yes | 1931. Page two hundred and eight.
++ bye | I'll come back.
+* yes | It's on the street by seven. By nine Alderman Quilty has discovered a clerical error, and by noon he's discovered he was always against it.
+! end printed
+
+at rose ?q.people_voice:spoke | They want to shut the Kitchen, Rose. -> hall
+* hall | "Who does?" She doesn't wait for the answer. She looks round for the chair. "They'll come out for you. They've been asking me when you'd be back." It's true. Somebody's kept the chair where you left it.
++ go | Tell them to bring a bowl.
++ bye | Not yet.
+* go | They stand in front of his office from six till ten, in the snow, four hundred of them, holding bowls. It's the quietest noise you ever heard.
+! pass 90; end crowd
+
+at rourke ?trust>64&!f.rourke_slighted | Would you ring up an alderman for me, Mr. Rourke? -> ring
+* ring | He lets you get to the end of it. "A soup kitchen," says Rourke. "You want me to spend an alderman on soup." He turns his glass round. "I'll do it. And you'll remember it was me, Dimes. Not tonight. When I say."
++ owe | I'll remember.
++ bye | Forget I asked.
+* owe | He says eleven words into the telephone. Four of them are the Kitchen's address. "He's delighted," says Rourke, and hangs up.
+! end rourke
+
+hail quilty ?q.squeeze_vise:crowd | "What was it?" says Alderman Quilty. He hasn't shaved. "In the bowls. I keep thinking about it. They wouldn't tell me. I said, what soup is it, and four hundred people just looked at me."
+hail quilty ?q.squeeze_vise:bent | "There's my boy!" There's a chair for you now, next to his, on his side of the desk. "The names are holding up beautifully. Two of them died, and they're still with us."
+hail quilty ?q.squeeze_vise:printed | "I was always for that kitchen," says Quilty, at once, to anybody. Then he sees that it's you. "Two hundred and eight," he says. "I'd forgotten the page. Isn't that a thing? I'd forgotten the page."
+hail benedicta ?q.squeeze_vise:won&!f.kitchen_cold | "There was to be an inspection," says Sister Benedicta. "And now there isn't. I don't ask. I've got very good at it." She's given you the bowl without the chip.
+hail margaret ?q.squeeze_vise:shut | "There's a chain on the door," says your mother. "I went, and there was a chain. He told me you knew about it, that alderman. He said it quite kindly."
+
+^ squeeze_print | 48 | ALDERMAN SELLS KITCHEN'S LOT TO SELF | One dollar; same hand signs twice. 'A clerical error,' says Mr. Quilty, who was the clerk. | Quilty bought a soup kitchen off the city, for a dollar. From himself! He says he didn't know the man.
+^ squeeze_crowd | 60 | FOUR HUNDRED WITH BOWLS AT ALDERMAN'S DOOR | Silent, from six till ten, in snow. Inspection of Kitchen 'put off for ever'. | You weren't there? Four hundred of us. With bowls. Nobody said a word. You could hear him pull down the blind.
+^ squeeze_shut | 38 | KITCHEN CHAINED BY ORDER; FLOOR SAID UNSOUND | Mornings only by leave of the ward. Eleven hundred turned to the wall. | They put a chain on the Kitchen. The floor's bad, they say. I've stood on that floor. It's the only thing in the ward that never gave.
