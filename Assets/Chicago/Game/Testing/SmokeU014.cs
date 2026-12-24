@@ -271,7 +271,7 @@ namespace Chicago
             var other = game.Parked.First(c => c != car && c.Active);
             var heard = new List<string>();
             Danny.Enter(car);
-            foreach (var (name, speed, into) in new[] { ("bump_wall", 70f, 0), ("hit_wall", 150f, 0), ("crash_wall", 330f, 0), ("bump_car", 105f, 1), ("hit_car", 150f, 1), ("crash_car", 330f, 1), ("scrape_wall", 220f, 2) })
+            foreach (var (name, speed, into) in new[] { ("bump_wall", 70f, 0), ("hit_wall", 150f, 0), ("crash_wall", 330f, 0), ("bump_car", 80f, 1), ("hit_car", 150f, 1), ("crash_car", 330f, 1), ("scrape_wall", 220f, 2) })
             {
                 car.Repair(); other.Repair();
                 Vector2 at = wall + new Vector2(0, into == 2 ? car.Type.collision.y * .5f + 6f : car.Type.collision.x * .5f + (into == 1 ? other.Type.collision.y + 14f : 14f));
