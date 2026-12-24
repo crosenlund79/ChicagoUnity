@@ -27,7 +27,12 @@ None. The next one waits for the owner.
 - Out of scope: more story, new gameplay systems, buying credits.
 - Acceptance (owner tests): `Docs/PLAYTEST_U014.md`.
 - Build required: yes (Win64), GitHub pre-release `u014`, `Chicago1932-U014-Windows.zip`.
-- Verification: @@
+- Verification, release build from `92f66d2`, run without a display from the unzipped zip, started without `-dev`: compile and build
+  passed; `u014space` 11, `u014cars` 4 and `u014screens` 25 all passed. On the build before it (`ad2fc3d`, which differs only in the
+  speed of one nudge in the check): `u014onset` 2, `u014people` 5, `u013` 89, `u011` 68, `u009` 92, `u0105` 33, `damage` 6 all passed;
+  `u012` 43 of 44: the check of the coroner's men fails, and fails the same way on the released U013. Checks with saves of older versions
+  were skipped: none are on this machine. The other parts were not run. EditMode tests not run: there are none.
+- The screen was locked: the game has not been seen in a window, and buttons were pressed by the check, not by a mouse.
 - **No human has listened to or played this build.** The game's own output was recorded and judged by model, measurement and spectrogram.
 
 ### U013 - Quest Framework & Journal

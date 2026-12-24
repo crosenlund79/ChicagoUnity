@@ -1,3 +1,21 @@
+# U014: 0.1 ms a frame more than U013, for the sound
+
+Measured 24 December on the Shadow PC with both released builds, one after the other, twice each, nothing else of ours running. The screen
+was locked, so the runs were **without a display** (`-batchmode`): compare only these two columns with each other, not with other tables.
+
+| Scene | median ms U013 | U014 | 99 % under, ms U013 | U014 | worst ms U013 | U014 | MB U013 | U014 |
+|---|---|---|---|---|---|---|---|---|
+| normal night rain | 0.47 | 0.59 | 0.77 | 0.93 | 2.96 | 2.79 | 356 | 412 |
+| normal noon | 0.47 | 0.56 | 0.72 | 0.86 | 3.71 | 2.30 | 356 | 412 |
+| normal drive | 0.52 | 0.61 | 0.83 | 0.99 | 3.71 | 4.23 | 361 | 413 |
+| cars 50 | 0.57 | 0.67 | 0.95 | 1.13 | 3.88 | 2.92 | 360 | 415 |
+| people 250 gunfire | 0.70 | 0.81 | 1.59 | 1.83 | 11.30 | 11.70 | 367 | 414 |
+
+- The main thread pays about 0.10 ms a frame (at 60 frames a second a frame has 16.7), and memory grows by about 50 to 55 MB.
+- The echo is traced on a thread of its own: 1,024 rays, up to 64 bounces, about three times a second, one thread of this machine at most.
+  Only sounding voices and eight ready ones are known to Steam Audio.
+- To do, screen unlocked: `-bench <folder>` in a window.
+
 # U012: no slower than U011
 
 Measured 22 December on the Shadow PC (AMD EPYC 9354, 8 threads; NVIDIA RTX 2000 Ada; 16 GB), in a window at 1600x900, with
