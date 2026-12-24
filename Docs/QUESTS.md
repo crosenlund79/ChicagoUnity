@@ -99,7 +99,7 @@ It does **not** know the clock, whom Danny happens to have met, or whether he ca
 - **Journal** (J): Active, Completed, Failed, by storyline. Left/Right changes the view, F tracks, the map key shows it on the atlas.
   It shows only quests he has been told of and steps that are open. `...` after the last chapter means there may be more.
 - **Cards** at the top of the screen say when a quest is new, moves on or ends. They wait until nobody is talking.
-- **Developer tools** (`-dev`, F10, **Quests**): open the way, offer, start, do any step, choose any outcome, let a chance go by, go to
+- **Developer tools** (F10, or Options, **Quests**): open the way, offer, start, do any step, choose any outcome, let a chance go by, go to
   the next place, reset; each quest shows its prerequisites and which of them are met. **Check it** runs the validator.
 - **Saves** keep every quest by id: stage, steps, outcome, all earlier outcomes. Saves from before U013 load with none begun.
 

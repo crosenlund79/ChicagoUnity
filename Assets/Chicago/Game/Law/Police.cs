@@ -476,7 +476,7 @@ namespace Chicago
             if (o.Brain.NoticedNow)
             {
                 o.IconPop = .3f;
-                sounds.PlayAt("police/whistle", body.Pos, -2f, 1f, 2400f);
+                if (Time.time > whistled) { whistled = Time.time + 2.5f; sounds.PlayAt("police/whistle", body.Pos, -6f, 1f, 2400f); }   // one whistles for all of them
                 if (o.Brain.KnowsHim && sees) Notice?.Invoke(o.Brain.Armed ? $"{o.Name} has seen you - and he's armed!" : $"{o.Name} has seen you!");
             }
             if (o.Brain.GaveUpNow) Notice?.Invoke("You lost him.");
@@ -488,7 +488,7 @@ namespace Chicago
             Collar(o, sees, dt);
         }
 
-        float gunSeen = -99f;
+        float gunSeen = -99f, whistled;
         bool Standing => player.OnFoot || player.Car.Speed < 25f;
 
         /// <summary>

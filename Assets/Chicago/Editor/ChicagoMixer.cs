@@ -72,6 +72,7 @@ namespace Chicago.EditorTools
             foreach (var (name, send) in Groups)
             {
                 var g = Group(name);
+                if (name is "Effects" or "Vehicles") Call(g, "SetValueForVolume", mixer, snapshot, Sounds.Headroom);
                 if (send <= -80f) continue;
                 var e = Effect(g, "Send", 1);
                 effect.GetProperty("sendTarget", Any).SetValue(e, receive);

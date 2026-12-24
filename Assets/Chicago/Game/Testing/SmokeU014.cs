@@ -271,7 +271,7 @@ namespace Chicago
             var other = game.Parked.First(c => c != car && c.Active);
             var heard = new List<string>();
             Danny.Enter(car);
-            foreach (var (name, speed, into) in new[] { ("bump_wall", 70f, 0), ("hit_wall", 150f, 0), ("crash_wall", 330f, 0), ("bump_car", 70f, 1), ("hit_car", 150f, 1), ("crash_car", 330f, 1), ("scrape_wall", 220f, 2) })
+            foreach (var (name, speed, into) in new[] { ("bump_wall", 70f, 0), ("hit_wall", 150f, 0), ("crash_wall", 330f, 0), ("bump_car", 105f, 1), ("hit_car", 150f, 1), ("crash_car", 330f, 1), ("scrape_wall", 220f, 2) })
             {
                 car.Repair(); other.Repair();
                 Vector2 at = wall + new Vector2(0, into == 2 ? car.Type.collision.y * .5f + 6f : car.Type.collision.x * .5f + (into == 1 ? other.Type.collision.y + 14f : 14f));
@@ -279,7 +279,7 @@ namespace Chicago
                 if (into == 1) other.Place(wall + new Vector2(0, 30f), 0); else other.Place(wall + new Vector2(-900, 200), 0);
                 yield return Steps(3);
                 yield return Wait(.6f);
-                Tape("hit_" + name, 3f);
+                Tape("hit_" + name, 3f); int before = game.CarNoise.Knocks;
                 if (into == 2)
                 {
                     for (float t = 0; t < 2f; t += Time.unscaledDeltaTime) { car.Model.Velocity = MapMath.FromAngle(-.06f) * speed; Keys.Move = new Vector2(0, -1); yield return null; }
@@ -292,10 +292,10 @@ namespace Chicago
                 }
                 yield return Wait(.6f);
                 Untape();
-                heard.Add($"{name}: {game.CarNoise.LastKnock}");
+                heard.Add($"{name}: {(game.CarNoise.Knocks > before ? game.CarNoise.LastKnock : "nothing")} ({game.CarNoise.LastImpact:0})");
             }
             Danny.StepOut(car.Pos + new Vector2(0, 90), 0);
-            Check("C: soft, hard and very hard, wall and car, each sound their own", heard[0].EndsWith("/bump") && heard[1].EndsWith("/hit_wall") && heard[2].EndsWith("/crash_wall") && heard[3].EndsWith("/bump") && heard[4].EndsWith("/hit_car") && heard[5].EndsWith("/crash_car"), string.Join("; ", heard));
+            Check("C: soft, hard and very hard, wall and car, each sound their own", heard[0].Contains("/bump ") && heard[1].Contains("/hit_wall ") && heard[2].Contains("/crash_wall ") && heard[3].Contains("/bump ") && heard[4].Contains("/hit_car ") && heard[5].Contains("/crash_car "), string.Join("; ", heard));
         }
 
         // ------------------------------------------------------------------ people

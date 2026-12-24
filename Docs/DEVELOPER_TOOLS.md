@@ -4,12 +4,20 @@ A window for testing: every state of the game within reach without playing up to
 
 ## Starting it
 
-Only a game started with `-dev` has it. An ordinary start shows nothing of it, and no key opens it.
+> **Permanent requirement (Chris, U014), until Chris explicitly says otherwise:** every build has the complete cheat and developer menu,
+> opened from **Options** and with **F10**, without `-dev` or any other switch. No milestone may remove it, hide it or cut down what it can do.
+> `-smoke <folder> u014screens` checks it from an ordinary start.
+
+- **Options > Cheats & developer tools** (Esc, Options), or
+- **F10** while playing.
+
+`-dev` is still there for work on the game itself. It only adds the overlay from the start, the label at the bottom right and a free frame rate:
 
 - Command line, in the folder of the build: `"Chicago 1932.exe" -dev`
 - Shortcut: right-click the exe > Create shortcut > Properties > add ` -dev` after the closing quote of **Target**.
 
-`DEVELOPER MODE · F10` stands at the bottom right for as long as such a game runs.
+`DEVELOPER MODE · F10` stands at the bottom right for as long as a game with `-dev` runs. The keys F3 to F12 below, F10 apart, work
+with `-dev`, or once the window has been opened in this session, so that nobody presses them by accident.
 
 ## Keys
 
@@ -65,5 +73,5 @@ Red buttons lose something and are asked for twice.
 ## For the programmer
 
 `Testing/DevDesk.cs` lists the actions, `Testing/DevWindow.cs` draws them, `Core/Game.Dev.cs` and `Core/Game.DevStory.cs` do
-them, `Testing/DevPanel.cs` starts it all when `-dev` is given. To add one: a method in `Game.Dev.cs` that returns what it did
+them, `Testing/DevPanel.cs` starts it all, in every game. To add one: a method in `Game.Dev.cs` that returns what it did
 (with `!` first when it could not), and a row in `DevDesk.cs`. `-smoke <folder> u0105` presses every one.

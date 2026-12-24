@@ -19,6 +19,17 @@ None. The next one waits for the owner.
 
 ## History
 
+### U014 - The Sound of Chicago
+- Status: Delivered (2026-12-24) as GitHub pre-release `u014`, branch `claude/chicago-unity-u014-sound-of-chicago` from the delivered U013 (`d114336`).
+- Scope (the owner's brief of 2026-12-24): the cheat menu in Options and on F10 in every build, permanently; the journal says where a job
+  begins and where it goes on; every inadequate effect made anew with ElevenLabs; Steam Audio; engines, collisions, bodies, interface
+  sounds; volumes and mixing. Music, voices and weather kept.
+- Out of scope: more story, new gameplay systems, buying credits.
+- Acceptance (owner tests): `Docs/PLAYTEST_U014.md`.
+- Build required: yes (Win64), GitHub pre-release `u014`, `Chicago1932-U014-Windows.zip`.
+- Verification: @@
+- **No human has listened to or played this build.** The game's own output was recorded and judged by model, measurement and spectrogram.
+
 ### U013 - Quest Framework & Journal
 - Status: Delivered (2026-12-23) as GitHub pre-release `u013`, branch `claude/chicago-unity-u013-quest-framework` from the delivered U012 (`9cad617`).
 - Scope (the owner's brief of 2026-12-23): a data-driven quest framework that extends what is there; the journal redesigned; eight

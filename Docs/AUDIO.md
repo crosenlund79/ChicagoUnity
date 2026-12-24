@@ -132,3 +132,67 @@ credits or other people's music were used.
 - **Cars**, by `Tools/audio/u0105_cars.py`: starter, gear change, brakes, rolling on dry and wet streets, scraping, a rough
   engine, knocks and crashes in three sizes, a wreck, a car burning. The engine loops of earlier builds are kept.
 - **Telephones**, same script: lifting the receiver, the coin, the bell.
+
+## U014 (2026-12-24): the effects made anew
+
+**Kept:** all music, all voices, all weather, and these beds and sounds: the zones' beds, alley, river, night street, chapel, club crowd,
+gaming room, the cab and journal cues, the crowd's murmur and laughter, the accordion, dogs, radios and window slams.
+**Everything else was replaced**: 178 sounds in 417 files. The synthesised ones listed above for the original, U004 and U010.5
+(weapons, siren, bell, whistle, blast, fire, cars, telephones) are no longer in the game. Nothing in U014 is synthesised.
+
+| Folder | Sounds | Files | What |
+|---|---|---|---|
+| `vehicles` | 48 | 96 | four engines (four, six, eight cylinders, truck), each idling, pulling, cruising, fast and coasting; starter, gears, damage, dying; dry and wet tyres and skids; pass-bys; bumps, hits, crashes, scraping, wreck; doors; horns |
+| `fight` | 12 | 51 | blows, blocks, pain and dying of men and women, falls on pavement and on floors, dragging, splash |
+| `weapons` | 10 | 33 | pistol, Thompson, reloads, empty gun, bullets into stone, metal and bodies, ricochets, cases |
+| `steps` | 5 | 26 | pavement, wet, wood, stone, grass |
+| `ui` | 19 | 29 | moving, confirming, back, pages, journal, map, bag, quests, success, refusal |
+| `places`, `house`, `crime`, `phone`, `cues` | 19 | 50 | doors, bell, register, bottles, crates, telephone, prying, switches |
+| `poker`, `gaming`, `roulette`, `slots` | 24 | 55 | cards, chips, the wheel, the machines |
+| `zone`, `ambience`, `street`, `harbor`, `subway`, `works`, `emergency`, `police`, `fx` | 41 | 77 | the city's own noises, rooms, trains, ships, repair work, sirens, whistle, explosion, fire |
+
+### How they were made and chosen
+
+- `Tools/audio/u014_plan.py` is the list: words, length, number of takes, level. `generate_u014.py` asks ElevenLabs Sound Effects (API,
+  the account's own key, read from the environment) and logs every take in `u014_generation.jsonl`: 668 takes. The raw takes stay
+  out of the repository (`Tools/audio/takes/`).
+- `audition_u014.py` scores each take: a model that compares sound with words (CLAP) against its description and against wrong ones,
+  clipping, silence, a second blow, loop seam and steadiness. `choose_u014.py` picks; `u014_chosen.json` says what.
+- `master_u014.py` cuts, levels, closes the loops, takes a whistle out of the engines, and writes `Resources/Audio` and `Resources/Data/sounds.txt`.
+- **No person has listened to them.** The choice was made by model, measurement and spectrogram.
+
+### Credits (ElevenLabs)
+
+| | |
+|---|---|
+| Used before / after | 109,403 / 129,058 of 130,676 (read from the account) |
+| U014 | **19,655**: 19,556 for the 668 takes, 99 for trying the service out |
+| Left | 1,618, until the account renews about 2 January 2027 |
+
+Nothing was bought. The account can't exceed its limit.
+
+## How the game plays them (since U014)
+
+- **Volumes:** master, music, voices, effects, vehicles, the street, weather, menus and papers. Each is a group of `Resources/Audio/City.mixer`,
+  made by `Editor/ChicagoMixer.cs` (menu Chicago > Make the audio mixer).
+- **One place for one-shots** (`Audio/Sounds.cs`): 40 shared voices, at most five of one sound, the faintest gives way, nothing beyond
+  its reach is started, no variation twice running. `Audio/Ear.cs` holds the sum under full scale.
+- **Steam Audio** (Valve, 4.8.1, `Assets/Plugins/SteamAudio`, Apache 2.0): `Audio/Acoustics.cs` gives it the city as one mesh of about 5,700
+  triangles: ground, houses, and every room with its walls, doorways and materials. It places each sound (HRTF, or plain stereo
+  with **3D for headphones** off), muffles what is behind walls and floors, and works out how the place round Danny echoes.
+  `Acoustics.Echo` makes stations, tunnels and halls answer louder than they are traced to. The ear hangs 4.2 m above the street,
+  lower indoors. Without its library the game plays on in Unity's stereo.
+- **Cars** (`Audio/CarAudio.cs`): five loops by revs and load, blended; the five nearest other cars are heard too. Blows go by strength
+  (bump, hit, crash) and by what was struck; one blow is heard once.
+- **People** (`Audio/BodyAudio.cs`): steps, pain, falls by surface.
+
+### Your own recordings
+
+`custom/audio/<name>.ogg` (or `.wav`, `.mp3`) beside the exe still replaces a sound, now with all its variations. `<name>_2`, `_3` and so on add
+variations of your own. Names from before U014 still work.
+
+### Hearing what the game plays
+
+`-smoke <folder> u014` (or `u014onset`, `u014space`, `u014cars`, `u014people`, `u014screens` side by side) drives, crashes, fights, walks in
+and out and opens the menus in the built game, and records what comes out of it. `Tools/audio/evaluate_u014.py <folder> sheet.png`
+measures and scores the recordings and draws them.

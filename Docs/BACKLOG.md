@@ -68,3 +68,6 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-23 | The pilots' lines have no recordings (text only, no paid voice credits used). | U013 audio |
 | 2026-12-23 | "Coal for Canal Street" remembers that the coal is loaded, not in which car: another car will also do at the Kitchen. | U013 quests |
 | 2026-12-23 | U011's eight stories and the older jobs still run on their own rules. They could be moved into `quests.txt` one by one; that would need their saves carried over. | U013 quests |
+| 2026-12-24 | Nobody has listened to the U014 effects. Weakest by measurement: `vehicles/scrape_car` (dips in its loop), `six_pull`, the pass-bys, `ui/journal_open`, `ui/page`, `ui/move`, `harbor/buoy_bell`, `harbor/winch`, `works/hydrant`; only one `vehicles/struck`. New takes need credits: 1,618 are left until about 2 January 2027. | U014 audio |
+| 2026-12-24 | Made in U014 but not played anywhere yet: `street/squeak`, `street/wings`, `places/cleaver`, `gaming/chips_stack`, `house/telephone`, `phone/ring`. | U014 audio |
+| 2026-12-24 | The smoke check "the coroner's men come for a body that was found" (`u012`) fails when run without a display, on the released U013 as well. Not looked into. | U012 bodies |

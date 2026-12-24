@@ -80,6 +80,8 @@ namespace Chicago
         /// <summary>For the smoke run: how fast Danny's engine turns (0 to 1), its gear, how loud each recording is.</summary>
         internal (float revs, int gear, float[] bands) Now => (mineMotor.Revs, mineMotor.Gear, Array.ConvertAll(mineMotor.Bands, b => b.isPlaying ? b.volume : 0));
         internal string LastKnock { get; private set; } = "";
+        internal float LastImpact { get; private set; }
+        internal int Knocks { get; private set; }
 
         public void Update(Car danny, List<Engine> traffic, float dt, float rain = 0, Car fire = null)
         {
@@ -281,8 +283,10 @@ namespace Chicago
             float within = impact < Hit ? Mathf.InverseLerp(Bump, Hit, impact) : impact < Crash ? Mathf.InverseLerp(Hit, Crash, impact) : Mathf.InverseLerp(Crash, 360f, impact);
             string name = impact < Hit && what != Against.Post ? "vehicles/bump" : impact < Crash || what == Against.Post
                 ? what switch { Against.Car => "vehicles/hit_car", Against.Post => "vehicles/hit_post", _ => "vehicles/hit_wall" } : what == Against.Car ? "vehicles/crash_car" : "vehicles/crash_wall";
-            float loud = impact < Hit ? Mathf.Lerp(-7f, -1f, within) : impact < Crash ? Mathf.Lerp(-3f, 1f, within) : Mathf.Lerp(-1f, 3f, within);
+            float loud = impact < Hit ? Mathf.Lerp(-1f, 1f, within) : impact < Crash ? Mathf.Lerp(0, 2f, within) : Mathf.Lerp(1f, 3.5f, within);
             LastKnock = name;
+            LastImpact = impact;
+            Knocks++;
             sounds.PlayAt(name, at, loud, R(.95f, 1.05f) * (car.Type.size.x > 120f ? .9f : 1f), impact < Hit ? 900f : 1900f, Bus.Vehicles);
             if (impact < Hit * 1.25f) return;
             sounds.Later(.07f, () => sounds.PlayAt("vehicles/metal", at, loud - 8f, R(.9f, 1.1f), 1200f, Bus.Vehicles));

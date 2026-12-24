@@ -10,4 +10,5 @@ Confirmed facts only (owner-approved). Undecided = ask, don't choose. Keep it sh
 - **Art / audio direction:** the same as the Godot game
 - **Code location:** `Assets/Chicago/`
 - **Confirmed decisions:** see `Docs/ROADMAP.md` and `Docs/PERFORMANCE.md`
+- **Permanent cheat menu (Chris, U014):** Options and F10 open the complete Developer Tools in every build, without `-dev`. No milestone removes or restricts this unless Chris explicitly says so.
 - **Explicitly out of scope:** None

@@ -3,6 +3,21 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U014: The Sound of Chicago
+
+The effects made anew, sounds that have a place, and the cheat menu for everybody (`Docs/AUDIO.md`, `Docs/PLAYTEST_U014.md`).
+
+- **178 new sounds** (417 recordings) from ElevenLabs for cars, blows, falls, shots, steps, doors, games, trains, work and menus.
+  Music, voices and weather are the ones there were.
+- **Steam Audio** (`Audio/Acoustics.cs`): direction, distance, what is behind a wall, and the echo of the place Danny is in.
+- **Cars** (`Audio/CarAudio.cs`): four engines, each blended from five loops by revs and load; gears, damage, tyres, skids, pass-bys;
+  collisions by strength and by what was struck. A driver kept standing sounds the horn.
+- **People** (`Audio/BodyAudio.cs`): pain, dying, falls and steps by surface.
+- **Volumes** for vehicles, weather and menus beside the ones there were, and a switch for headphones.
+- **The journal** says where a job begins and where it goes on: who, building, floor, street, district, hours, how far; F tracks, M shows it.
+- **The cheat menu** opens from Options and with F10 in every build. This is permanent (`CLAUDE.md`).
+- `-smoke <folder> u014` checks it and records what the game sounds like.
+
 ## U013: Quest Framework & Journal
 
 A quest system in data, a journal to follow it in, and eight pilot missions (`Docs/QUESTS.md`, `Docs/QUEST_CATALOGUE.md`, `Docs/PLAYTEST_U013.md`).

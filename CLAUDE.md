@@ -16,6 +16,7 @@ Current milestone: read only the **Current** section of `Docs/MILESTONES.md` whe
 - Milestones are numbered `U###` (U001, U001.5, U002). Commits and the history in `Docs/ROADMAP.md` use the same ID.
 - Game code lives in `Assets/Chicago/` with three asmdefs: `Chicago.Simulation`, `Chicago.Game` and `Chicago.Editor`.
 - The reference is the Godot game (repository `DudeThatsMyCar`). Read it for parity, never change it, and never run Godot here.
+- **The cheat menu is permanent** (Chris, U014, until Chris explicitly says otherwise): the complete Developer Tools open from Options and with F10 in every ordinary build, without `-dev`. Never remove, hide or cut them down. Details: `Docs/DEVELOPER_TOOLS.md`.
 - The repository is public: never commit purchased Asset Store packages (see `.gitignore`).
 
 ## Verification and reporting (GameDevTracker)

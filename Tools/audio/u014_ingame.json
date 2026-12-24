@@ -1,45 +1,45 @@
 {
  "drive_dry": {
   "seconds": 21.5,
-  "rms": -26.1,
-  "peak": -10.3,
+  "rms": -25.8,
+  "peak": -7.7,
   "flat": 0,
-  "quietest": -33.1,
-  "loudest": -19.6,
-  "jump": 0.1,
+  "quietest": -32.6,
+  "loudest": -17.3,
+  "jump": 0.13,
   "ears": 0.9,
   "band": {
-   "low": -3.5,
-   "mid": -3.2,
-   "high": -11.5,
-   "air": -29.8
+   "low": -3.4,
+   "mid": -3.3,
+   "high": -11.9,
+   "air": -30.0
   },
-  "clap": 0.36,
-  "wrong": 0.33,
+  "clap": 0.38,
+  "wrong": 0.3,
   "rank": 1,
   "heard": [
    "an old car engine accelerating and driving",
    "a modern sports car",
-   "an old car driving on a wet road in the rain"
+   "a loud car crash with metal and glass"
   ]
  },
  "drive_wet": {
   "seconds": 21.5,
-  "rms": -26.2,
-  "peak": -10.2,
+  "rms": -26.1,
+  "peak": -8.7,
   "flat": 0,
-  "quietest": -33.1,
-  "loudest": -20.2,
-  "jump": 0.14,
+  "quietest": -33.2,
+  "loudest": -18.5,
+  "jump": 0.11,
   "ears": 0.85,
   "band": {
-   "low": -3.6,
+   "low": -3.7,
    "mid": -3.2,
    "high": -10.7,
-   "air": -26.9
+   "air": -27.0
   },
-  "clap": 0.09,
-  "wrong": 0.29,
+  "clap": 0.2,
+  "wrong": 0.27,
   "rank": 3,
   "heard": [
    "an old car engine accelerating and driving",
@@ -49,22 +49,22 @@
  },
  "hit_bump_car": {
   "seconds": 2.6,
-  "rms": -28.7,
-  "peak": -12.9,
+  "rms": -28.8,
+  "peak": -10.2,
   "flat": 0,
-  "quietest": -35.4,
-  "loudest": -24.8,
-  "jump": 0.05,
-  "ears": 0.82,
+  "quietest": -34.6,
+  "loudest": -25.0,
+  "jump": 0.06,
+  "ears": 0.8,
   "band": {
-   "low": -3.5,
-   "mid": -3.0,
-   "high": -12.8,
-   "air": -36.3
+   "low": -3.6,
+   "mid": -2.9,
+   "high": -14.4,
+   "air": -38.9
   },
-  "clap": 0.04,
-  "wrong": 0.17,
-  "rank": 10,
+  "clap": 0.06,
+  "wrong": 0.23,
+  "rank": 8,
   "heard": [
    "an old car engine accelerating and driving",
    "a modern sports car",
@@ -73,118 +73,118 @@
  },
  "hit_bump_wall": {
   "seconds": 2.6,
-  "rms": -27.3,
-  "peak": -12.4,
+  "rms": -27.1,
+  "peak": -12.1,
   "flat": 0,
-  "quietest": -33.7,
-  "loudest": -20.6,
-  "jump": 0.05,
+  "quietest": -34.4,
+  "loudest": -20.5,
+  "jump": 0.04,
   "ears": 0.9,
   "band": {
-   "low": -4.3,
-   "mid": -2.6,
-   "high": -11.0,
-   "air": -35.8
+   "low": -4.4,
+   "mid": -2.1,
+   "high": -17.4,
+   "air": -35.9
   },
-  "clap": -0.12,
-  "wrong": 0.38,
-  "rank": 25,
+  "clap": -0.02,
+  "wrong": 0.23,
+  "rank": 13,
   "heard": [
-   "a modern sports car",
    "an old car engine accelerating and driving",
+   "a modern sports car",
    "a car hitting another car, metal impact"
   ]
  },
  "hit_crash_car": {
   "seconds": 2.6,
   "rms": -20.1,
-  "peak": -5.4,
+  "peak": -4.2,
   "flat": 0,
-  "quietest": -30.8,
-  "loudest": -13.8,
-  "jump": 0.07,
-  "ears": 0.98,
+  "quietest": -32.4,
+  "loudest": -11.0,
+  "jump": 0.09,
+  "ears": 0.99,
   "band": {
-   "low": -1.1,
-   "mid": -7.4,
-   "high": -14.3,
-   "air": -33.0
+   "low": -0.6,
+   "mid": -10.1,
+   "high": -15.0,
+   "air": -29.4
   },
-  "clap": 0.47,
+  "clap": 0.45,
   "wrong": 0.38,
   "rank": 1,
   "heard": [
    "a loud car crash with metal and glass",
-   "a modern sports car",
-   "a car hitting another car, metal impact"
+   "a car hitting another car, metal impact",
+   "a modern sports car"
   ]
  },
  "hit_crash_wall": {
   "seconds": 2.6,
-  "rms": -22.7,
-  "peak": -4.8,
+  "rms": -19.8,
+  "peak": -2.5,
   "flat": 0,
-  "quietest": -31.2,
-  "loudest": -15.4,
-  "jump": 0.11,
-  "ears": 0.95,
+  "quietest": -31.6,
+  "loudest": -11.8,
+  "jump": 0.13,
+  "ears": 0.97,
   "band": {
-   "low": -2.3,
-   "mid": -4.6,
-   "high": -13.3,
-   "air": -21.1
+   "low": -2.0,
+   "mid": -4.9,
+   "high": -13.5,
+   "air": -31.4
   },
-  "clap": 0.38,
-  "wrong": 0.37,
-  "rank": 1,
+  "clap": 0.5,
+  "wrong": 0.3,
+  "rank": 2,
   "heard": [
+   "a car hitting another car, metal impact",
    "a loud car crash with metal and glass",
-   "a modern sports car",
-   "an old car engine accelerating and driving"
+   "a car hitting a wall"
   ]
  },
  "hit_hit_car": {
   "seconds": 2.6,
-  "rms": -23.1,
-  "peak": -3.2,
+  "rms": -21.9,
+  "peak": -3.0,
   "flat": 0,
-  "quietest": -33.6,
-  "loudest": -15.3,
-  "jump": 0.07,
-  "ears": 0.68,
+  "quietest": -32.2,
+  "loudest": -14.0,
+  "jump": 0.08,
+  "ears": 0.83,
   "band": {
-   "low": -4.6,
-   "mid": -2.1,
-   "high": -14.6,
-   "air": -31.7
+   "low": -3.7,
+   "mid": -2.7,
+   "high": -14.9,
+   "air": -30.9
   },
-  "clap": 0.47,
-  "wrong": 0.31,
-  "rank": 1,
+  "clap": 0.4,
+  "wrong": 0.41,
+  "rank": 4,
   "heard": [
-   "a car hitting another car, metal impact",
    "a loud car crash with metal and glass",
-   "a loud car crash with metal and glass"
+   "a loud car crash with metal and glass",
+   "a modern sports car"
   ]
  },
  "hit_hit_wall": {
   "seconds": 2.6,
-  "rms": -26.1,
-  "peak": -4.2,
+  "rms": -24.6,
+  "peak": -2.5,
   "flat": 0,
-  "quietest": -33.8,
-  "loudest": -15.0,
-  "jump": 0.11,
-  "ears": 0.95,
+  "quietest": -34.3,
+  "loudest": -12.6,
+  "jump": 0.13,
+  "ears": 0.96,
   "band": {
-   "low": -4.0,
-   "mid": -2.5,
-   "high": -14.6,
-   "air": -31.6
+   "low": -4.8,
+   "mid": -1.9,
+   "high": -15.3,
+   "air": -31.4
   },
-  "clap": 0.08,
-  "wrong": 0.25,
-  "rank": 7,
+  "clap": 0.14,
+  "wrong": 0.32,
+  "rank": 6,
   "heard": [
    "a modern sports car",
    "a car hitting another car, metal impact",
@@ -193,117 +193,117 @@
  },
  "hit_scrape_wall": {
   "seconds": 2.6,
-  "rms": -23.7,
-  "peak": -6.8,
+  "rms": -25.1,
+  "peak": -12.6,
   "flat": 0,
-  "quietest": -29.9,
-  "loudest": -18.4,
-  "jump": 0.07,
-  "ears": 0.81,
+  "quietest": -29.4,
+  "loudest": -22.6,
+  "jump": 0.06,
+  "ears": 0.93,
   "band": {
-   "low": -4.2,
-   "mid": -2.9,
-   "high": -9.8,
-   "air": -27.5
+   "low": -4.3,
+   "mid": -3.0,
+   "high": -9.4,
+   "air": -27.8
   },
-  "clap": -0.17,
+  "clap": -0.13,
   "wrong": 0.42,
-  "rank": 26,
+  "rank": 22,
   "heard": [
    "a modern sports car",
-   "a loud car crash with metal and glass",
+   "an old car engine accelerating and driving",
    "a loud car crash with metal and glass"
   ]
  },
  "fall_boards": {
   "seconds": 3.5,
-  "rms": -25.6,
-  "peak": -7.3,
+  "rms": -24.0,
+  "peak": -1.4,
   "flat": 0,
-  "quietest": -36.9,
-  "loudest": -17.0,
+  "quietest": -35.7,
+  "loudest": -11.7,
   "jump": 0.06,
-  "ears": 0.47,
+  "ears": 0.48,
   "band": {
-   "low": -1.8,
-   "mid": -5.0,
-   "high": -18.6,
-   "air": -24.9
+   "low": -1.7,
+   "mid": -5.1,
+   "high": -20.4,
+   "air": -27.0
   },
-  "clap": 0.04,
-  "wrong": 0.21,
-  "rank": 12,
+  "clap": 0.01,
+  "wrong": 0.14,
+  "rank": 14,
   "heard": [
    "footsteps, a door, and jazz music in a club",
    "a synthesizer beeping",
-   "a loud car crash with metal and glass"
+   "a car hitting another car, metal impact"
   ]
  },
  "fall_pavement": {
   "seconds": 3.5,
-  "rms": -28.3,
-  "peak": -8.9,
+  "rms": -25.7,
+  "peak": -0.7,
   "flat": 0,
-  "quietest": -38.4,
-  "loudest": -19.5,
-  "jump": 0.04,
-  "ears": 0.14,
+  "quietest": -38.1,
+  "loudest": -12.9,
+  "jump": 0.08,
+  "ears": 0.22,
   "band": {
-   "low": -3.3,
-   "mid": -3.1,
-   "high": -14.3,
-   "air": -24.3
+   "low": -2.4,
+   "mid": -4.1,
+   "high": -15.7,
+   "air": -23.8
   },
-  "clap": 0.34,
-  "wrong": 0.22,
-  "rank": 2,
+  "clap": 0.48,
+  "wrong": 0.23,
+  "rank": 1,
   "heard": [
-   "a car hitting another car, metal impact",
    "a man screaming in pain and a body falling to the ground",
-   "a man screaming and a body falling on a wooden floor"
+   "a man screaming and a body falling on a wooden floor",
+   "a car hitting another car, metal impact"
   ]
  },
  "fall_woman": {
   "seconds": 3.5,
-  "rms": -27.8,
-  "peak": -10.4,
+  "rms": -26.4,
+  "peak": -2.5,
   "flat": 0,
-  "quietest": -36.0,
-  "loudest": -22.7,
-  "jump": 0.04,
-  "ears": 0.36,
+  "quietest": -36.1,
+  "loudest": -19.1,
+  "jump": 0.1,
+  "ears": 0.22,
   "band": {
-   "low": -3.0,
-   "mid": -3.3,
-   "high": -15.1,
-   "air": -28.2
+   "low": -4.3,
+   "mid": -2.3,
+   "high": -14.5,
+   "air": -27.1
   },
-  "clap": 0.23,
-  "wrong": 0.16,
-  "rank": 7,
+  "clap": 0.31,
+  "wrong": 0.19,
+  "rank": 4,
   "heard": [
-   "a loud car crash with metal and glass",
-   "a loud car crash with metal and glass",
-   "a man screaming in pain and a body falling to the ground"
+   "a man screaming in pain and a body falling to the ground",
+   "a car hitting another car, metal impact",
+   "a man screaming and a body falling on a wooden floor"
   ]
  },
  "fists": {
   "seconds": 6.5,
-  "rms": -26.2,
-  "peak": -3.8,
+  "rms": -25.5,
+  "peak": -2.1,
   "flat": 0,
-  "quietest": -46.7,
-  "loudest": -12.8,
-  "jump": 0.11,
-  "ears": 0.92,
+  "quietest": -47.4,
+  "loudest": -10.3,
+  "jump": 0.21,
+  "ears": 0.93,
   "band": {
    "low": -3.2,
    "mid": -3.0,
-   "high": -17.4,
-   "air": -30.0
+   "high": -18.1,
+   "air": -27.8
   },
-  "clap": 0.51,
-  "wrong": 0.28,
+  "clap": 0.52,
+  "wrong": 0.26,
   "rank": 1,
   "heard": [
    "punches, a fist fight with men grunting",
@@ -312,46 +312,46 @@
   ]
  },
  "gunfight": {
-  "seconds": 7.0,
-  "rms": -22.1,
-  "peak": -3.2,
+  "seconds": 7.1,
+  "rms": -21.8,
+  "peak": -1.6,
   "flat": 0,
-  "quietest": -36.7,
-  "loudest": -15.3,
-  "jump": 0.13,
-  "ears": 0.18,
+  "quietest": -35.8,
+  "loudest": -12.6,
+  "jump": 0.16,
+  "ears": 0.13,
   "band": {
-   "low": -6.4,
-   "mid": -3.6,
-   "high": -4.9,
-   "air": -22.3
+   "low": -5.4,
+   "mid": -2.3,
+   "high": -9.7,
+   "air": -23.0
   },
-  "clap": 0.42,
-  "wrong": 0.19,
-  "rank": 4,
+  "clap": 0.5,
+  "wrong": 0.17,
+  "rank": 2,
   "heard": [
-   "a loud car crash with metal and glass",
-   "a loud car crash with metal and glass",
-   "a car hitting another car, metal impact"
+   "a car hitting another car, metal impact",
+   "pistol gunshots and a gun being reloaded",
+   "a loud car crash with metal and glass"
   ]
  },
  "in_and_out": {
   "seconds": 10.1,
   "rms": -29.7,
-  "peak": -11.6,
+  "peak": -12.7,
   "flat": 0,
-  "quietest": -37.2,
-  "loudest": -19.3,
+  "quietest": -37.6,
+  "loudest": -20.0,
   "jump": 0.08,
   "ears": 0.82,
   "band": {
-   "low": -1.3,
-   "mid": -6.0,
-   "high": -20.8,
+   "low": -1.4,
+   "mid": -5.9,
+   "high": -20.6,
    "air": -28.2
   },
-  "clap": 0.23,
-  "wrong": 0.2,
+  "clap": 0.21,
+  "wrong": 0.17,
   "rank": 2,
   "heard": [
    "an old car engine accelerating and driving",
@@ -361,45 +361,45 @@
  },
  "screens": {
   "seconds": 9.1,
-  "rms": -36.0,
-  "peak": -13.8,
+  "rms": -36.7,
+  "peak": -15.3,
   "flat": 0,
   "quietest": -120.0,
-  "loudest": -26.3,
+  "loudest": -28.1,
   "jump": 0.07,
-  "ears": 0.46,
+  "ears": 0.47,
   "band": {
-   "low": -3.5,
-   "mid": -3.4,
-   "high": -11.6,
-   "air": -17.2
+   "low": -2.9,
+   "mid": -4.2,
+   "high": -11.2,
+   "air": -15.7
   },
-  "clap": 0.23,
-  "wrong": 0.26,
-  "rank": 9,
+  "clap": 0.21,
+  "wrong": 0.27,
+  "rank": 10,
   "heard": [
+   "punches, a fist fight with men grunting",
    "a loud car crash with metal and glass",
-   "a loud car crash with metal and glass",
-   "a car hitting another car, metal impact"
+   "a loud car crash with metal and glass"
   ]
  },
  "street_evening": {
   "seconds": 15.0,
-  "rms": -31.3,
-  "peak": -13.5,
+  "rms": -31.2,
+  "peak": -11.8,
   "flat": 0,
-  "quietest": -38.0,
-  "loudest": -23.1,
-  "jump": 0.02,
-  "ears": 0.47,
+  "quietest": -37.9,
+  "loudest": -22.9,
+  "jump": 0.04,
+  "ears": 0.5,
   "band": {
-   "low": -2.3,
-   "mid": -4.3,
-   "high": -15.5,
-   "air": -31.0
+   "low": -2.4,
+   "mid": -4.1,
+   "high": -15.7,
+   "air": -31.1
   },
-  "clap": 0.19,
-  "wrong": 0.24,
+  "clap": 0.16,
+  "wrong": 0.21,
   "rank": 4,
   "heard": [
    "an old car engine accelerating and driving",
@@ -410,189 +410,189 @@
  "street_noon": {
   "seconds": 15.0,
   "rms": -31.2,
-  "peak": -13.9,
+  "peak": -11.4,
   "flat": 0,
-  "quietest": -38.6,
-  "loudest": -24.7,
-  "jump": 0.03,
+  "quietest": -38.4,
+  "loudest": -21.9,
+  "jump": 0.04,
   "ears": 0.49,
   "band": {
-   "low": -2.5,
-   "mid": -4.0,
-   "high": -15.7,
-   "air": -31.6
+   "low": -2.6,
+   "mid": -3.8,
+   "high": -15.6,
+   "air": -30.4
   },
-  "clap": 0.16,
-  "wrong": 0.18,
-  "rank": 6,
+  "clap": 0.2,
+  "wrong": 0.12,
+  "rank": 4,
   "heard": [
    "an old car engine accelerating and driving",
-   "an old car driving on a wet road in the rain",
-   "a modern sports car"
+   "a city street in the evening with old cars",
+   "an old car driving on a wet road in the rain"
   ]
  },
  "street_rain": {
   "seconds": 15.0,
-  "rms": -29.6,
-  "peak": -13.5,
+  "rms": -29.5,
+  "peak": -13.0,
   "flat": 0,
   "quietest": -35.6,
-  "loudest": -24.8,
+  "loudest": -21.7,
   "jump": 0.06,
   "ears": 0.39,
   "band": {
-   "low": -3.1,
-   "mid": -5.6,
+   "low": -3.2,
+   "mid": -5.3,
    "high": -7.6,
    "air": -13.1
   },
-  "clap": 0.33,
-  "wrong": 0.43,
+  "clap": 0.26,
+  "wrong": 0.32,
   "rank": 3,
   "heard": [
-   "electronic noise and static hiss",
    "an old car driving on a wet road in the rain",
+   "electronic noise and static hiss",
    "rain on a city street with cars passing"
   ]
  },
  "room_cellar": {
   "seconds": 5.2,
-  "rms": -38.4,
+  "rms": -37.3,
   "peak": -0.5,
   "flat": 0,
   "quietest": -120.0,
-  "loudest": -21.6,
-  "jump": 0.67,
-  "ears": 0.17,
+  "loudest": -20.9,
+  "jump": 0.72,
+  "ears": 0.18,
   "band": {
-   "low": -20.9,
-   "mid": -13.5,
-   "high": -5.0,
-   "air": -4.0
+   "low": -21.2,
+   "mid": -13.8,
+   "high": -5.1,
+   "air": -4.3
   },
   "clap": 0.05,
-  "wrong": 0.17,
-  "rank": 9,
+  "wrong": 0.08,
+  "rank": 6,
   "heard": [
-   "a modern sports car",
-   "a video game sound effect, 8-bit",
-   "a car hitting another car, metal impact"
+   "a car hitting another car, metal impact",
+   "pistol gunshots and a gun being reloaded",
+   "a video game sound effect, 8-bit"
   ]
  },
  "room_club": {
   "seconds": 5.2,
-  "rms": -38.6,
-  "peak": -0.9,
+  "rms": -37.7,
+  "peak": -0.5,
   "flat": 0,
   "quietest": -120.0,
-  "loudest": -22.3,
-  "jump": 0.68,
-  "ears": 0.19,
+  "loudest": -21.1,
+  "jump": 0.71,
+  "ears": 0.17,
   "band": {
-   "low": -14.5,
-   "mid": -12.0,
-   "high": -5.4,
-   "air": -4.5
+   "low": -21.4,
+   "mid": -13.8,
+   "high": -5.3,
+   "air": -4.3
   },
-  "clap": 0.08,
-  "wrong": 0.11,
-  "rank": 10,
+  "clap": 0.02,
+  "wrong": 0.13,
+  "rank": 13,
   "heard": [
    "a car hitting another car, metal impact",
-   "a gunshot in a stone cellar",
-   "punches, a fist fight with men grunting"
+   "pistol gunshots and a gun being reloaded",
+   "a video game sound effect, 8-bit"
   ]
  },
  "room_home": {
   "seconds": 5.2,
-  "rms": -38.6,
+  "rms": -37.6,
   "peak": -0.5,
   "flat": 0,
   "quietest": -120.0,
-  "loudest": -22.6,
-  "jump": 0.69,
-  "ears": 0.21,
+  "loudest": -20.9,
+  "jump": 0.7,
+  "ears": 0.17,
   "band": {
-   "low": -13.7,
-   "mid": -11.8,
-   "high": -5.6,
-   "air": -4.8
+   "low": -20.9,
+   "mid": -13.9,
+   "high": -5.2,
+   "air": -4.0
   },
-  "clap": 0.12,
-  "wrong": 0.09,
-  "rank": 11,
+  "clap": 0.01,
+  "wrong": 0.18,
+  "rank": 15,
   "heard": [
+   "a video game sound effect, 8-bit",
    "a car hitting another car, metal impact",
-   "a gunshot in a stone cellar",
    "pistol gunshots and a gun being reloaded"
   ]
  },
  "room_sewer": {
   "seconds": 5.2,
-  "rms": -36.1,
-  "peak": -0.5,
+  "rms": -34.9,
+  "peak": -0.7,
   "flat": 0,
-  "quietest": -98.2,
-  "loudest": -19.0,
-  "jump": 0.79,
-  "ears": 0.55,
+  "quietest": -120.0,
+  "loudest": -18.5,
+  "jump": 0.81,
+  "ears": 0.56,
   "band": {
-   "low": -19.4,
-   "mid": -14.3,
-   "high": -6.1,
-   "air": -3.9
+   "low": -19.5,
+   "mid": -14.4,
+   "high": -5.7,
+   "air": -3.8
   },
-  "clap": 0.28,
-  "wrong": 0.27,
-  "rank": 1,
+  "clap": 0.15,
+  "wrong": 0.15,
+  "rank": 4,
   "heard": [
-   "a gunshot echoing in a tunnel with dripping water",
-   "silence",
-   "a gunshot in a stone cellar"
+   "a car hitting another car, metal impact",
+   "a gunshot in a stone cellar",
+   "electronic noise and static hiss"
   ]
  },
  "room_station": {
   "seconds": 5.2,
-  "rms": -37.6,
-  "peak": -1.4,
+  "rms": -36.8,
+  "peak": -1.0,
   "flat": 0,
-  "quietest": -80.5,
-  "loudest": -21.1,
-  "jump": 0.58,
-  "ears": 0.28,
+  "quietest": -120.0,
+  "loudest": -21.0,
+  "jump": 0.62,
+  "ears": 0.27,
   "band": {
-   "low": -20.1,
-   "mid": -11.6,
+   "low": -20.2,
+   "mid": -11.8,
    "high": -3.8,
-   "air": -4.3
+   "air": -4.2
   },
-  "clap": 0.21,
+  "clap": 0.07,
   "wrong": 0.2,
-  "rank": 4,
+  "rank": 11,
   "heard": [
-   "a gunshot echoing in a tunnel with dripping water",
-   "a gunshot in a stone cellar",
-   "a gunshot echoing in a big empty warehouse"
+   "a video game sound effect, 8-bit",
+   "a modern sports car",
+   "a gunshot echoing in a tunnel with dripping water"
   ]
  },
  "room_street": {
   "seconds": 5.2,
-  "rms": -39.7,
-  "peak": -1.5,
+  "rms": -39.3,
+  "peak": -2.1,
   "flat": 0,
   "quietest": -120.0,
-  "loudest": -24.2,
-  "jump": 0.54,
-  "ears": -0.06,
+  "loudest": -22.4,
+  "jump": 0.57,
+  "ears": -0.07,
   "band": {
    "low": -21.0,
-   "mid": -11.5,
-   "high": -4.8,
-   "air": -2.5
+   "mid": -11.6,
+   "high": -5.0,
+   "air": -2.4
   },
-  "clap": -0.03,
-  "wrong": 0.27,
-  "rank": 22,
+  "clap": -0.02,
+  "wrong": 0.29,
+  "rank": 24,
   "heard": [
    "a video game sound effect, 8-bit",
    "a modern sports car",
@@ -601,49 +601,49 @@
  },
  "room_tunnel": {
   "seconds": 5.2,
-  "rms": -35.3,
+  "rms": -35.4,
   "peak": -0.5,
   "flat": 0,
   "quietest": -120.0,
-  "loudest": -19.3,
-  "jump": 0.84,
+  "loudest": -19.0,
+  "jump": 0.77,
   "ears": 0.53,
   "band": {
-   "low": -18.1,
-   "mid": -13.2,
+   "low": -18.0,
+   "mid": -13.0,
    "high": -4.9,
-   "air": -3.4
+   "air": -3.7
   },
-  "clap": 0.07,
+  "clap": 0.09,
   "wrong": 0.16,
-  "rank": 16,
+  "rank": 12,
   "heard": [
    "a car hitting another car, metal impact",
    "a gunshot in a stone cellar",
-   "a modern sports car"
+   "a gunshot echoing in a tunnel with dripping water"
   ]
  },
  "room_warehouse": {
   "seconds": 5.2,
-  "rms": -37.6,
-  "peak": -0.5,
+  "rms": -36.8,
+  "peak": -0.8,
   "flat": 0,
   "quietest": -120.0,
-  "loudest": -22.0,
+  "loudest": -20.3,
   "jump": 0.75,
-  "ears": 0.31,
+  "ears": 0.32,
   "band": {
-   "low": -20.0,
-   "mid": -14.1,
+   "low": -19.7,
+   "mid": -13.9,
    "high": -5.5,
-   "air": -4.7
+   "air": -4.1
   },
-  "clap": 0.07,
-  "wrong": 0.12,
-  "rank": 9,
+  "clap": 0.08,
+  "wrong": 0.09,
+  "rank": 7,
   "heard": [
+   "a car hitting another car, metal impact",
    "pistol gunshots and a gun being reloaded",
-   "silence",
    "a gunshot in a stone cellar"
   ]
  }

@@ -113,6 +113,9 @@ namespace Chicago
             host.StartCoroutine(Warm());
         }
 
+        /// <summary>A source goes no higher than its recording; so that a crash can be louder than a knock, these two start lower and the mixer makes it up.</summary>
+        public const float Headroom = 4f;
+        float Under(Bus bus) => mixer != null && bus is Bus.Effects or Bus.Vehicles ? Gain(-Headroom) : 1f;
         public static float Gain(float db) => db <= -60f ? 0 : Mathf.Pow(10f, db / 20f);
         public Vector2 Ear => heardFrom;
         /// <summary>For the smoke run: voices sounding now, and whether Steam Audio places them.</summary>
@@ -351,7 +354,7 @@ namespace Chicago
         /// <summary>A bed that runs on; its clip follows the user's own recording once that is loaded.</summary>
         public void Keep(AudioSource s, string name, float db, Bus bus)
         {
-            float gain = Gain(bus == Bus.Vehicles && db > -60f ? db + duck : db) * Volumes[(int)bus];
+            float gain = Gain(bus == Bus.Vehicles && db > -60f ? db + duck : db) * Under(bus) * Volumes[(int)bus];
             var clip = gain > 0 || s.isPlaying ? Clip(name) : s.clip;
             if (s.clip != clip) { s.Stop(); s.clip = clip; }
             s.volume = gain;
@@ -442,7 +445,7 @@ namespace Chicago
             s.outputAudioMixerGroup = groups[(int)bus];
             s.pitch = pitch * (bus is Bus.Voice or Bus.Music ? 1f : 1f + ((float)rng.NextDouble() - .5f) * .06f);
             bool walled = far > 1f && Walled(pos);
-            s.volume = Gain(walled && !steam ? db - 9f : db) * Volumes[(int)bus];
+            s.volume = Gain(walled && !steam ? db - 9f : db) * Under(bus) * Volumes[(int)bus];
             if (v.Steam != null) { Guess(v.Steam, walled); Know(v, true); }
             s.Play();
             return s;
