@@ -198,7 +198,7 @@ namespace Chicago
             y += 5f;
             UiKit.Box(key, UiKit.Fade(InkBrown, .6f)).At(new Vector2(0, 1), new Vector2(left, y), new Vector2(wide, 1.5f));
             y += 5f;
-            var signs = new[] { ("danny", "You"), ("goal", "Where you're going"), ("motor", "Your car"), ("flag", "Case you follow"), ("job", "Work in hand"), ("offer", "Word of work"), ("police", "Police post") };
+            var signs = new[] { ("danny", "You"), ("goal", "Where you're going"), ("motor", "Your car"), ("flag", "Case you follow"), ("job", "Next in a job"), ("offer", "A job begins"), ("police", "Police post") };
             float second = left + wide * .44f;
             for (int i = 0; i < signs.Length; i++)
             {
@@ -293,9 +293,9 @@ namespace Chicago
                 if (!c.Open || c.Where == null) continue;
                 // U013: the other places where something of it can be done
                 foreach (var (name, spot) in c.Marks)
-                    if ((spot - c.Where.Value).sqrMagnitude > 1f) Add(new MapPlace { Id = $"case:{c.Id}:{name}", Name = $"{c.Title}: {name}", Icon = "offer", Pos = spot }, JobSize * .8f, true).Pin.SetSiblingIndex(car.GetSiblingIndex());
+                    if ((spot - c.Where.Value).sqrMagnitude > 1f) Add(new MapPlace { Id = $"case:{c.Id}:{name}", Name = $"{c.Title}: {name}", Icon = "job", Pos = spot }, JobSize * .8f, true).Pin.SetSiblingIndex(car.GetSiblingIndex());
                 if (c.Id == followed) { goalAt = c.Where; continue; }
-                var b = Add(new MapPlace { Id = "case:" + c.Id, Name = c.Title, Icon = c.State == CaseEntry.States.Active && c.Sure ? "job" : "offer", Pos = c.Where.Value }, JobSize, true);
+                var b = Add(new MapPlace { Id = "case:" + c.Id, Name = c.Begins ? $"Begins here: {c.Title}" : $"{c.Title}{(c.WhereName != "" ? $": {c.WhereName}" : "")}", Icon = c.State == CaseEntry.States.Active && c.Sure ? "job" : "offer", Pos = c.Where.Value }, JobSize, true);
                 b.Pin.SetSiblingIndex(car.GetSiblingIndex());
             }
             dragging = moved = false;
@@ -351,6 +351,8 @@ namespace Chicago
         public void Pan(Vector2 by) { centre -= new Vector2(by.x, -by.y) * scale; Refresh(); }
         /// <summary>U013: opened at a place (from the journal).</summary>
         public void LookAt(Vector2 at) { centre = at; Refresh(); }
+        /// <summary>U014: somewhere the journal points to: in the middle, and near enough to read the streets round it.</summary>
+        public void LookClose(Vector2 at) { centre = at; scale = Mathf.Clamp(Mathf.Min(scale, 6f), Closest, Farthest); Refresh(); }
         public void Recentre() { centre = home; scale = Mathf.Min(scale, 9f); Refresh(); }
         public void ShowCity() { scale = Farthest; Refresh(); }
         public void ClearGoal() { guide.Clear(); guide.Plan(home); Refresh(); }
@@ -394,6 +396,7 @@ namespace Chicago
         /// <summary>Picked, a place is where he is going; picked again, it is let go.</summary>
         void Pick(Badge b)
         {
+            UiKit.Tap("pin", -8f);
             if (guide.Chosen?.Id == b.Place.Id) guide.Clear();
             else guide.Choose(b.Place.Id, b.Place.Name, b.Place.Pos);
             guide.Plan(home);
@@ -414,6 +417,7 @@ namespace Chicago
                 if (d < bestD) { bestD = d; best = s; at = q; }
             }
             if (best == null || bestD > 900f * 900f) return;
+            UiKit.Tap("pin", -8f);
             guide.Choose("spot", best.name, at);
             guide.Plan(home);
             Refresh();

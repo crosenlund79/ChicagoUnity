@@ -57,6 +57,10 @@ namespace Chicago
         public Sounds Sounds => sounds;
         Soundscape scape;
         CarAudio carAudio;
+        BodyAudio bodyAudio;
+        internal CarAudio CarNoise => carAudio;
+        internal BodyAudio BodyNoise => bodyAudio;
+        internal Soundscape Scape => scape;
         Signposts signs;
         Hud hud;
         Menus menus;
@@ -100,6 +104,8 @@ namespace Chicago
             club = Rooms.PlaceOf("copper_owl").Plan;
             scape = new Soundscape(sounds, data, Rooms);
             carAudio = new CarAudio(sounds);
+            bodyAudio = new BodyAudio(sounds, Rooms) { Soft = p => Cemetery.Grounds.Contains(p) };   // U014
+            StartCoroutine(MakeAcoustics());
 
             var actors = new GameObject("Actors").transform;
             actors.SetParent(transform, false);
@@ -153,15 +159,33 @@ namespace Chicago
         /// <summary>Danny's own sedan and the Owl customer's are the detailed ones.</summary>
         static string DetailedSedan(ParkedData c) => c.owner == "danny" ? "cars/sedan_maroon" : c.owner == "a Copper Owl customer" ? "cars/sedan_black" : null;
 
+        /// <summary>U014: the walls sound meets, once Steam Audio has its scene.</summary>
+        System.Collections.IEnumerator MakeAcoustics()
+        {
+            yield return null;
+            yield return null;
+            try { if (!Acoustics.Build(data.buildings, Rooms.Places.Select(p => p.Plan), data.bounds)) Debug.LogWarning("No Steam Audio scene: sounds go through walls."); }
+            catch (System.Exception e) { Debug.LogWarning("The acoustic city could not be made; sounds go through walls. " + e.Message); }
+            Debug.Log($"Acoustic city: {Acoustics.Triangles} triangles.");
+        }
+
+
+
         void Wire()
         {
             Nightlife.Minute = () => Clock.Minute;
             Nightlife.Say = (who, line) => Aloud(who, line);
             sounds.Walled = p => Rooms.At(p) != Rooms.Current;
+            sounds.FloorAt = p => Rooms.At(p) is { } r ? r.Data.level * Acoustics.Storey : 0;
+            UiKit.Heard = sounds.Tap;
             Player.Notice += hud.Notice;
             Player.Entered += c => sounds.Play("vehicles/door", -4f);
             Player.Left += c => sounds.Play("vehicles/door", -4f);
-            Player.GunDid += e => { if (e is GunEvent.Reload) sounds.Play("weapons/pistol_reload", -4f); };
+            Player.GunDid += e =>
+            {
+                if (e is GunEvent.Reload) sounds.Play(Player.Danny.Gun == Player.Thompson && Player.Thompson != null ? "weapons/thompson_reload" : "weapons/pistol_reload", -4f);
+                else if (e is GunEvent.Empty) sounds.Play("weapons/dry", -8f);
+            };
             Life.Said += (who, line) => { if (Rooms.Level == 0) hud.Say(who, line); };   // the street is not heard word for word from upstairs
             Life.Delivered += p => sounds.PlayAt("places/crate_down", p, -10f, 1f, 700f);
             gunfire.Shot += (at, reach) => { Life.HearGunshot(at); Rooms.At(at)?.Life?.Startle(); Onlookers(at, "shot"); View.Shake(Mathf.Lerp(3f, .5f, Mathf.Clamp01(((at - Player.Pos).magnitude - 200f) / 600f))); };
@@ -188,10 +212,11 @@ namespace Chicago
             Life.Flow.Made = Hear;
             void Hear(Car c)
             {
-                c.HitWall += impact => { carAudio.Knock(c, impact, false); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
-                c.HitCar += impact => { carAudio.Knock(c, impact, true); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
-                c.Struck += (p, impact) => { carAudio.Struck(p); View.Shake(Mathf.Min(impact * .03f, 8f)); if (p.Down || impact > 150f) Incidents.RunDown(c, p); };
+                c.HitWall += impact => { if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
+                c.HitCar += impact => { carAudio.Knock(c, impact, CarAudio.Against.Car); if (c == Player.Car) View.Shake(Mathf.Min(impact * .03f, 9f)); };
+                c.Struck += (p, impact) => { carAudio.Struck(p, impact); View.Shake(Mathf.Min(impact * .03f, 8f)); if (p.Down || impact > 150f) Incidents.RunDown(c, p); };
                 c.Hurt += (car, zone, heavy) => { if (heavy) carAudio.Wrecked(car); };
+                c.Bumped += (car, at, impact) => carAudio.Knock(car, impact, IsPost(at) ? CarAudio.Against.Post : CarAudio.Against.Wall);   // before the lamp goes
                 c.Bumped += Bumped;   // U008: hydrants and lamps
             }
             foreach (var p in contacts.People) p.Fell += CarryOff;
@@ -392,16 +417,18 @@ namespace Chicago
             Mode = Modes.Paused;
             Pause(true);
             menus.ShowPause();
+            sounds.Tap("ui/open");
         }
 
         public void OpenMap()
         {
             Mode = Modes.Map;
             Pause(true);
+            sounds.Tap("ui/map_open");
             Sheet.Show(Where, Player.Car?.Heading ?? Player.Danny.Facing, Parked.Find(c => c.Owner == "danny"), Clock.Minute, Cases(), journal.Followed, Rackets.Orgs, Rackets.Night);
         }
 
-        public void CloseMap() { Sheet.Hide(); Resume(); }
+        public void CloseMap() { Sheet.Hide(); sounds.Tap("ui/map_close"); Resume(); }
 
         void Pause(bool on)
         {
@@ -502,7 +529,7 @@ namespace Chicago
             for (int i = thunder.Count - 1; i >= 0; i--)
             {
                 if (Time.time < thunder[i].due) continue;
-                sounds.Play(thunder[i].near ? "weather/thunder_near" : "weather/thunder_far", Rooms.Current != null ? -14f : thunder[i].near ? -4f : -8f, 1f, Bus.Street);
+                sounds.Play(thunder[i].near ? "weather/thunder_near" : "weather/thunder_far", Rooms.Current != null ? -14f : thunder[i].near ? -4f : -8f, 1f, Bus.Weather);
                 thunder.RemoveAt(i);
             }
             for (int i = carriedOff.Count - 1; i >= 0; i--)
@@ -688,7 +715,9 @@ namespace Chicago
             Meter.Hud.End();
             Meter.Sound.Begin();
             Vector2 ear = Mode is Modes.Title or Modes.Opening ? View.Eye : Player.DrawnPos;
-            sounds.Listen(ear);
+            sounds.Indoors = room != null;
+            bodyAudio.Wet = Weather.Rain;
+            sounds.Listen(ear, Acoustics.Echo(Rooms.Current?.Data));
             scape.Update(ear, room, !Player.OnFoot, Clock, Weather, dt);
             engines.Clear();
             Life.Flow.Engines(ear, CarAudio.Reach, engines);
@@ -745,6 +774,7 @@ namespace Chicago
 
         void OnDestroy()
         {
+            bodyAudio?.Dispose();
             UnwireBodies();
             light?.Dispose();
             Life?.Dispose();

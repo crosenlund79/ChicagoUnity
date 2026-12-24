@@ -41,6 +41,15 @@ namespace Chicago
             }
         }
 
+        /// <summary>U014: the telephone he is speaking on; the receiver goes back when the talk is over.</summary>
+        Vector2? ringing;
+        void HangUp()
+        {
+            if (ringing is not { } at || Talk.Going) return;
+            ringing = null;
+            sounds.PlayAt("phone/hang", at, -8f, 1f, 420f);
+        }
+
         bool UsePhone(object what)
         {
             Vector2 at = what is FurnitureData f ? f.pos : Phones.Booths[int.Parse(((string)what).Substring(6))].pos;
@@ -48,6 +57,7 @@ namespace Chicago
             Player.Danny.AimPoint = at;
             Player.Holster();
             sounds.PlayAt("phone/lift", at, -8f, 1f, 420f);
+            ringing = at;
             if (pays && Rackets.Money < Nickel) { Talk.With("phone", Rooms.Current, "collect"); return true; }
             if (pays) { Rackets.Money -= Nickel; sounds.PlayAt("phone/coin", at, -8f, 1f, 420f); }
             Talk.With("phone", Rooms.Current);
@@ -95,6 +105,7 @@ namespace Chicago
 
         void TickPhones()
         {
+            HangUp();
             if (handed == null || Talk.Going) return;
             string id = handed;
             handed = null;

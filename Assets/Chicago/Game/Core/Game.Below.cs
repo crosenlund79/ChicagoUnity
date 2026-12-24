@@ -117,7 +117,7 @@ namespace Chicago
             Vector2 at = m != null ? m.pos - m.side * 22f : place.Plan.room.center;
             float face = m != null ? MapMath.Angle(-m.side) : Player.Danny.Facing;
             Passed(Player.Pos, at, Rooms.Current, l.to);
-            sounds.Play(l.kind == "smuggling" ? "house/footsteps" : "places/door", -10f, l.kind == "speakeasy" ? 1f : .75f);
+            sounds.Play(l.kind == "smuggling" ? "house/footsteps" : l.kind == "speakeasy" ? "places/door" : "places/door_heavy", -10f);
             Rooms.Floor(l.to);
             Keep(at);
             Put(at, face);
@@ -160,7 +160,7 @@ namespace Chicago
             float y = Player.Pos.y;
             if (lastHall == room.Data.id && lastLine <= line && y > line)
             {
-                if (Subway.Token) { Subway.Token = false; sounds.Play("cues/light_switch", -8f, .6f); }
+                if (Subway.Token) { Subway.Token = false; sounds.Play("phone/coin", -10f); }
                 else Subway.Dodged(room.Data.id);
             }
             lastHall = room.Data.id;

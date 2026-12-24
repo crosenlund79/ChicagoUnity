@@ -309,7 +309,7 @@ namespace Chicago
                     break;
                 case 3:   // in it goes, and the big door comes down
                     if (i.T < 1.2f) { Toward(man, c.Pos + side * (c.Type.size.y * .5f + 6f)); break; }
-                    if (man.Active) { man.Active = false; sounds.PlayAt("places/door", c.Pos, -4f, .7f, 900f); }
+                    if (man.Active) { man.Active = false; sounds.PlayAt("places/door_heavy", c.Pos, -4f, 1f, 900f); }
                     if (i.T < 2.2f) break;
                     if (Player.Car == c) Player.StepOut(c.Pos + side * (c.Type.size.y * .5f + 16f), MapMath.Angle(side));   // paid for: it is theirs now
                     Swallow(c);
@@ -494,7 +494,6 @@ namespace Chicago
                     p.Solid = true;
                     Vector2 away = (f.Side * 1.4f + (p.Pos - Player.Danny.Pos).normalized * .6f - fwd * .3f).normalized;
                     p.Tumble(away, 38f, 1.05f);
-                    sounds.PlayAt("fight/fall", p.Pos, -8f, 1f, 700f);
                 }
                 if (!f.Entered && f.T >= 1.15f && !Gone(car) && Player.OnFoot)
                 {
@@ -638,7 +637,7 @@ namespace Chicago
             pl.Forced = true;
             pl.Open = true;
             var b = Rackets.Burglary.Start(rec.id, HomeName(pl), whole.At(Player.Pos).name, Rackets.Night, home);
-            sounds.PlayAt("crime/pry", Player.Pos, 0f, .8f, 900f);
+            sounds.PlayAt("crime/pry", Player.Pos, 0f, 1f, 900f);
             hud.Notice(home ? "The frame gives with a crack. A light comes on inside." : "The frame gives with a crack. Dark inside, and quiet.");
             if (!home && crimeRng.NextDouble() < .45) { homecomingDue = 35f + (float)crimeRng.NextDouble() * 70f; homecomingAt = pl; }
         }

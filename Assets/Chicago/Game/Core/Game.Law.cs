@@ -53,7 +53,6 @@ namespace Chicago
             };
             Player.Entered += Took;
             Player.StreetCar = Carjack;
-            Player.GunDid += e => { if (e is GunEvent.Reload && Player.Danny.Gun == Player.Thompson) sounds.Play("weapons/pistol_reload", -2f, .8f); };
             Talk.Context += x =>
             {
                 x.LeftyDead = LeftyDead;

@@ -1,0 +1,775 @@
+{
+"vehicles/engine/four_idle": [
+"2"
+],
+"vehicles/engine/four_pull": [
+"2"
+],
+"vehicles/engine/four_cruise": [
+"2"
+],
+"vehicles/engine/four_fast": [
+"2"
+],
+"vehicles/engine/four_coast": [
+"2"
+],
+"vehicles/engine/six_idle": [
+"vehicles/engine/eight_idle:1"
+],
+"vehicles/engine/six_pull": [
+"101"
+],
+"vehicles/engine/six_cruise": [
+"101"
+],
+"vehicles/engine/six_fast": [
+"101"
+],
+"vehicles/engine/six_coast": [
+"vehicles/engine/eight_coast:2"
+],
+"vehicles/engine/eight_idle": [
+"2"
+],
+"vehicles/engine/eight_pull": [
+"1"
+],
+"vehicles/engine/eight_cruise": [
+"1"
+],
+"vehicles/engine/eight_fast": [
+"1"
+],
+"vehicles/engine/eight_coast": [
+"1"
+],
+"vehicles/engine/truck_idle": [
+"2"
+],
+"vehicles/engine/truck_pull": [
+"1"
+],
+"vehicles/engine/truck_cruise": [
+"1"
+],
+"vehicles/engine/truck_fast": [
+"1"
+],
+"vehicles/engine/truck_coast": [
+"2"
+],
+"vehicles/engine_rough": [
+"102",
+"101"
+],
+"vehicles/engine_die": [
+"101",
+"102"
+],
+"vehicles/starter": [
+"2",
+"4",
+"102"
+],
+"vehicles/starter_fail": [
+"2",
+"1"
+],
+"vehicles/gear": [
+"3",
+"2",
+"5",
+"1"
+],
+"vehicles/gear_grind": [
+"103",
+"101"
+],
+"vehicles/backfire": [
+"2",
+"3"
+],
+"vehicles/roll": [
+"201"
+],
+"vehicles/roll_wet": [
+"2"
+],
+"vehicles/tire_squeal": [
+"1"
+],
+"vehicles/skid_wet": [
+"1"
+],
+"vehicles/brakes": [
+"102",
+"101",
+"103"
+],
+"vehicles/passby": [
+"101",
+"104",
+"103",
+"102"
+],
+"vehicles/passby_wet": [
+"2",
+"3",
+"4"
+],
+"vehicles/bump": [
+"2",
+"101#1",
+"101#4",
+"6",
+"101#3"
+],
+"vehicles/hit_car": [
+"102",
+"103",
+"101",
+"104"
+],
+"vehicles/hit_wall": [
+"3",
+"2",
+"5",
+"4"
+],
+"vehicles/hit_post": [
+"103",
+"102",
+"101"
+],
+"vehicles/crash_car": [
+"3",
+"1",
+"4",
+"5"
+],
+"vehicles/crash_wall": [
+"4",
+"3",
+"5",
+"2"
+],
+"vehicles/metal": [
+"2",
+"1",
+"5",
+"4"
+],
+"vehicles/debris": [
+"3",
+"1",
+"2"
+],
+"vehicles/scrape": [
+"2"
+],
+"vehicles/scrape_car": [
+"1"
+],
+"vehicles/wreck": [
+"3",
+"2",
+"1"
+],
+"vehicles/struck": [
+"3"
+],
+"vehicles/door": [
+"4",
+"2",
+"5",
+"1"
+],
+"vehicles/horn": [
+"4",
+"2",
+"3",
+"1"
+],
+"fight/punch_landed": [
+"101#3",
+"101#4",
+"101#1",
+"101#0",
+"102#3"
+],
+"fight/punch_taken": [
+"3",
+"5",
+"1",
+"2"
+],
+"fight/block": [
+"101#1",
+"3",
+"101#2",
+"101#0"
+],
+"fight/swing": [
+"2",
+"1",
+"3"
+],
+"fight/pain": [
+"8",
+"2",
+"6",
+"7",
+"4",
+"1",
+"3",
+"9"
+],
+"fight/pain_woman": [
+"6",
+"5",
+"2",
+"1",
+"4"
+],
+"fight/dying": [
+"5",
+"3",
+"1",
+"4"
+],
+"fight/dying_woman": [
+"4",
+"1",
+"2"
+],
+"fight/fall": [
+"1",
+"101#1",
+"101#0",
+"101#3",
+"2"
+],
+"fight/fall_indoors": [
+"1",
+"101#0",
+"101#2",
+"101#3",
+"4"
+],
+"fight/drag": [
+"2",
+"3",
+"4"
+],
+"fight/splash": [
+"2",
+"3"
+],
+"weapons/pistol_shot": [
+"4",
+"6",
+"3",
+"5",
+"101#0"
+],
+"weapons/thompson_shot": [
+"204",
+"203",
+"201",
+"202"
+],
+"weapons/pistol_reload": [
+"2",
+"4",
+"3"
+],
+"weapons/thompson_reload": [
+"2",
+"3"
+],
+"weapons/dry": [
+"2",
+"1"
+],
+"weapons/bullet_impact": [
+"1",
+"3",
+"6",
+"5"
+],
+"weapons/ricochet": [
+"5",
+"2"
+],
+"weapons/bullet_metal": [
+"3",
+"4",
+"1",
+"2"
+],
+"weapons/bullet_body": [
+"5",
+"1",
+"3",
+"4"
+],
+"weapons/casing": [
+"4",
+"3",
+"2"
+],
+"fx/blast": [
+"3",
+"2"
+],
+"fx/fire": [
+"1"
+],
+"steps/pavement": [
+"5",
+"101#1",
+"101#2",
+"101#7",
+"102#4",
+"101#3"
+],
+"steps/wet": [
+"101#2",
+"101#1",
+"101#3",
+"101#4",
+"1"
+],
+"steps/wood": [
+"102#4",
+"102#7",
+"102#0",
+"102#9",
+"102#2",
+"102#3"
+],
+"steps/stone": [
+"101#4",
+"101#0",
+"101#2",
+"101#1",
+"101#8"
+],
+"steps/grass": [
+"101#6",
+"101#3",
+"101#1",
+"101#4"
+],
+"house/footsteps": [
+"1",
+"2",
+"3"
+],
+"places/door": [
+"6",
+"2",
+"3",
+"1",
+"4"
+],
+"places/door_heavy": [
+"3",
+"2",
+"4"
+],
+"places/door_locked": [
+"3",
+"4",
+"2"
+],
+"places/shop_bell": [
+"3",
+"2"
+],
+"places/register": [
+"1",
+"3",
+"4"
+],
+"places/bottles": [
+"1",
+"4",
+"2"
+],
+"places/crate_down": [
+"1",
+"2",
+"4",
+"5"
+],
+"places/cup": [
+"4",
+"2",
+"1"
+],
+"places/cleaver": [
+"3",
+"2"
+],
+"cues/light_switch": [
+"101#1",
+"101#2",
+"101#0"
+],
+"crime/pry": [
+"3",
+"2",
+"4"
+],
+"crime/drawer": [
+"2",
+"1",
+"4"
+],
+"house/telephone": [
+"1"
+],
+"house/door_upstairs": [
+"1"
+],
+"phone/ring": [
+"3",
+"1"
+],
+"phone/lift": [
+"101#3",
+"101#0"
+],
+"phone/coin": [
+"3",
+"2"
+],
+"phone/hang": [
+"2",
+"1"
+],
+"police/whistle": [
+"2",
+"1",
+"3"
+],
+"emergency/siren": [
+"2",
+"1"
+],
+"emergency/bell": [
+"3",
+"1"
+],
+"fx/el_train": [
+"3",
+"1"
+],
+"subway/arrive": [
+"2"
+],
+"subway/leave": [
+"1"
+],
+"zone/railway_whistle": [
+"2",
+"1"
+],
+"zone/railway_couplings": [
+"3",
+"4",
+"2"
+],
+"ambience/horn": [
+"5",
+"3",
+"2",
+"1"
+],
+"ambience/foghorn": [
+"3",
+"1"
+],
+"ambience/clatter": [
+"2",
+"1",
+"3"
+],
+"zone/commercial_shutter": [
+"1",
+"3"
+],
+"zone/commercial_cart": [
+"2",
+"3"
+],
+"zone/industrial_clank": [
+"2",
+"3",
+"1"
+],
+"zone/industrial_steam": [
+"3",
+"1"
+],
+"zone/industrial_whistle": [
+"1",
+"2"
+],
+"zone/waterfront_horn": [
+"2",
+"1"
+],
+"zone/waterfront_splash": [
+"3",
+"1"
+],
+"zone/nightlife_taxi": [
+"1",
+"3"
+],
+"harbor/ship_horn": [
+"3",
+"2"
+],
+"harbor/winch": [
+"1",
+"3"
+],
+"harbor/buoy_bell": [
+"1",
+"2"
+],
+"street/squeak": [
+"3",
+"1"
+],
+"street/wings": [
+"3",
+"1"
+],
+"works/chain": [
+"1",
+"3"
+],
+"works/winch": [
+"1",
+"2"
+],
+"works/wrench": [
+"3",
+"4",
+"1"
+],
+"works/glass": [
+"1",
+"2",
+"3"
+],
+"works/hydrant": [
+"1",
+"2"
+],
+"works/spray": [
+"1"
+],
+"poker/cards": [
+"2",
+"3",
+"5",
+"1"
+],
+"poker/shuffle": [
+"3",
+"2"
+],
+"poker/reveal": [
+"3",
+"1",
+"2"
+],
+"poker/chips": [
+"5",
+"4",
+"2",
+"3"
+],
+"poker/pot": [
+"3",
+"1"
+],
+"gaming/chips_stack": [
+"2",
+"1"
+],
+"gaming/shuffle": [
+"2",
+"1"
+],
+"gaming/chair": [
+"4",
+"1",
+"2"
+],
+"gaming/glass": [
+"1",
+"3",
+"2"
+],
+"roulette/spin": [
+"1",
+"2"
+],
+"roulette/ball_drop": [
+"1",
+"3"
+],
+"roulette/ball_rest": [
+"1",
+"2"
+],
+"roulette/chips": [
+"4",
+"3",
+"2"
+],
+"roulette/cue": [
+"1"
+],
+"roulette/win": [
+"3",
+"2"
+],
+"roulette/lose": [
+"2",
+"3"
+],
+"slots/coin": [
+"1",
+"3",
+"4"
+],
+"slots/lever": [
+"1",
+"3"
+],
+"slots/reels": [
+"101"
+],
+"slots/stop": [
+"1",
+"4",
+"2"
+],
+"slots/hold": [
+"3",
+"1"
+],
+"slots/lamp": [
+"2"
+],
+"slots/release": [
+"3",
+"2"
+],
+"slots/bell": [
+"1",
+"3"
+],
+"ambience/press": [
+"2"
+],
+"ambience/typing": [
+"2"
+],
+"ambience/boiler": [
+"1"
+],
+"ambience/sewer": [
+"2"
+],
+"ambience/tunnel": [
+"101"
+],
+"ambience/station": [
+"2"
+],
+"ambience/warehouse": [
+"2"
+],
+"ambience/dock": [
+"2"
+],
+"ambience/cemetery": [
+"1"
+],
+"ui/move": [
+"3",
+"101#0",
+"4"
+],
+"ui/confirm": [
+"101#2",
+"101#0"
+],
+"ui/back": [
+"1",
+"2"
+],
+"ui/open": [
+"2",
+"101#8"
+],
+"ui/close": [
+"2",
+"3"
+],
+"ui/page": [
+"1",
+"4",
+"3",
+"5"
+],
+"ui/journal_open": [
+"102"
+],
+"ui/journal_close": [
+"2"
+],
+"ui/map_open": [
+"1"
+],
+"ui/map_close": [
+"1"
+],
+"ui/pin": [
+"1",
+"3"
+],
+"ui/bag_open": [
+"2"
+],
+"ui/bag_close": [
+"1"
+],
+"ui/quest_new": [
+"1"
+],
+"ui/quest_step": [
+"1"
+],
+"ui/quest_won": [
+"1"
+],
+"ui/quest_lost": [
+"2"
+],
+"ui/success": [
+"1"
+],
+"ui/denied": [
+"1"
+]
+}

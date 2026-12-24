@@ -1,6 +1,6 @@
 {
   "name": "Chicago.Game",
   "rootNamespace": "Chicago",
-  "references": ["Chicago.Simulation", "Chicago.Characters", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.RenderPipelines.Core.Runtime", "UnityEngine.UI"],
+  "references": ["SteamAudioUnity", "Chicago.Simulation", "Chicago.Characters", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.RenderPipelines.Core.Runtime", "UnityEngine.UI"],
   "autoReferenced": true
 }

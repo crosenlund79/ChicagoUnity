@@ -7,7 +7,7 @@ namespace Chicago
 {
     /// <summary>
     /// U010.5: what the developer tools do, done with the game's own parts: the same cars, crews, coppers, jobs and saves.
-    /// Nothing here runs unless the window (Testing/DevWindow, only there with -dev) asks for it. Each returns what came of it
+    /// Nothing here runs unless the window (Testing/DevWindow, opened with F10 or from the options) asks for it. Each returns what came of it
     /// in words; words that begin with "!" say why it could not be done. The work in hand, the people and the saves are in
     /// Game.DevStory.
     /// </summary>
@@ -15,6 +15,17 @@ namespace Chicago
     {
         /// <summary>The developer window, if there is one: true while it holds the keys.</summary>
         internal System.Func<bool> DevKeys;
+        /// <summary>U014: opens that window; it is always there (CLAUDE.md: permanent), in an ordinary start too.</summary>
+        internal System.Action DevShow;
+
+        /// <summary>From the options: the menu shuts, the tools open.</summary>
+        public bool DeveloperTools()
+        {
+            if (DevShow == null || Mode != Modes.Paused) return false;
+            Resume();
+            DevShow();
+            return true;
+        }
         /// <summary>The developer tools have changed this game (kept in its saves; such a game leaves the player's own autosave alone).</summary>
         internal bool DevTouched;
         /// <summary>How fast the world goes (1: as it should).</summary>

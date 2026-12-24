@@ -5,8 +5,10 @@ namespace Chicago
     /// <summary>The player's own settings, kept between games.</summary>
     public class Options
     {
-        public float Master = .9f, Music = .8f, Effects = 1f, Street = .9f, Voices = 1f, Brightness = 1f, Noir = 1f;
+        public float Master = .9f, Music = .8f, Effects = 1f, Street = .9f, Voices = 1f, Vehicles = 1f, Weather = 1f, Interface = .8f, Brightness = 1f, Noir = 1f;
         public bool Fullscreen = true;
+        /// <summary>U014: places sounds round the head (Steam Audio's HRTF: best with headphones), or only left and right.</summary>
+        public bool Headphones = true;
         /// <summary>U008.5: the player's zoom (1: the game's own framing) and how large the cars are drawn (% of the lab's baseline; 150 is the game's).</summary>
         public float Zoom = 1f;
         public int CarSize = 150;
@@ -30,6 +32,10 @@ namespace Chicago
             sounds.Volumes[(int)Bus.Effects] = Effects;
             sounds.Volumes[(int)Bus.Street] = Street;
             sounds.Volumes[(int)Bus.Voice] = Voices;
+            sounds.Volumes[(int)Bus.Vehicles] = Vehicles;
+            sounds.Volumes[(int)Bus.Weather] = Weather;
+            sounds.Volumes[(int)Bus.Interface] = Interface;
+            SteamAudio.SteamAudioSettings.Singleton.hrtfDisabled = !Headphones;
             sky.Brightness = Brightness;
             sky.Noir = Noir;
         }

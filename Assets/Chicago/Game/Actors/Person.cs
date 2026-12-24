@@ -56,6 +56,9 @@ namespace Chicago
         public event Action<Person> Fell;
         /// <summary>U012: anybody at all has died: the city's record of bodies keeps them from here on.</summary>
         public static event Action<Person> Died;
+        /// <summary>U014: what a body does that can be heard, and how hard (0 to 1).</summary>
+        public enum Noise { Step, Pain, Dying, Collapse }
+        public static event Action<Person, Noise, float> Heard;
         /// <summary>U012: the body lies in the city's record of the dead, which draws it; this figure stays out of sight.</summary>
         public bool Corpsed;
         /// <summary>U012: lying figures are drawn this much smaller than the sheet (the playtest found them too large).</summary>
@@ -261,6 +264,8 @@ namespace Chicago
             Velocity = Move = Vector2.zero;
             Running = false;
             Gesture = "";
+            Heard?.Invoke(this, Noise.Pain, .6f);
+            Heard?.Invoke(this, Noise.Collapse, .7f);
         }
 
         void Tumbled(float dt)
@@ -308,6 +313,7 @@ namespace Chicago
         {
             float step = (Pos - previous).magnitude;
             walked = Speed > 8f ? Mathf.Max(walked, 0) + step : -1f;
+            if (walked >= 0 && Mathf.FloorToInt((walked + Cycle * .25f) / (Cycle * .5f)) != Mathf.FloorToInt((walked - step + Cycle * .25f) / (Cycle * .5f))) Heard?.Invoke(this, Noise.Step, Running ? 1f : Mathf.Clamp01(Speed / 160f));
             // U005: backing away from what he aims at, his feet go backwards too
             stride = walked < 0 ? 0 : stride + (Vector2.Dot(Velocity, MapMath.FromAngle(Facing)) < -.3f * Speed ? -step : step);
         }
@@ -338,7 +344,7 @@ namespace Chicago
             Condition.Shoot(BodyCondition.RegionFor(side, (float)Rng.NextDouble()), (float)Rng.NextDouble());
             flash = 1f;
             Blood.Instance?.Shot(at, direction);
-            if (Condition.IsFatal) Fall();
+            if (Condition.IsFatal) Fall(); else Heard?.Invoke(this, Noise.Pain, 1f);
         }
 
         public void HitByCar(Vector2 velocity, float impact, Vector2 car)
@@ -355,8 +361,10 @@ namespace Chicago
             Facing = MapMath.Angle(-velocity);
             flash = 1f;
             if (impact >= 150f) Blood.Instance?.RunDown(Pos, velocity);
-            if (Condition.IsFatal) Fall();
-            else Knocked = impact < 150f ? 1.3f : 3.2f;
+            if (Condition.IsFatal) { Fall(); return; }
+            Knocked = impact < 150f ? 1.3f : 3.2f;
+            Heard?.Invoke(this, Noise.Pain, .9f);
+            Heard?.Invoke(this, Noise.Collapse, Mathf.Clamp01(.55f + impact / 500f));
         }
 
         /// <summary>U012: a car came on too slowly to run him down: knocked aside, a bruise, a stagger.</summary>
@@ -372,7 +380,13 @@ namespace Chicago
             flash = .5f;
             Knocked = Mathf.Max(Knocked, .35f + impact * .006f);
             Act("flinch", .5f);
+            Heard?.Invoke(this, Noise.Pain, .45f);
         }
+
+        /// <summary>U014: struck by a fist or a club: he says so.</summary>
+        public void CryOut(float strength) => Heard?.Invoke(this, Noise.Pain, strength);
+        /// <summary>U014: he goes down without dying (a knockdown).</summary>
+        public void GoDown(float seconds) { Knocked = seconds; Heard?.Invoke(this, Noise.Collapse, .85f); }
 
         void Fall()
         {
@@ -381,6 +395,8 @@ namespace Chicago
             Velocity = Move = Vector2.zero;
             SetShape();
             Blood.Instance?.Pool(TorsoOf(Pos, Facing), Facing);   // U012: under the torso
+            Heard?.Invoke(this, Noise.Dying, 1f);
+            Heard?.Invoke(this, Noise.Collapse, 1f);
             Fell?.Invoke(this);
             Died?.Invoke(this);
         }

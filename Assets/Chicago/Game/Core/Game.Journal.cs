@@ -13,9 +13,9 @@ namespace Chicago
 
         void MakeJournal()
         {
-            journal = new Journal(transform);
+            journal = new Journal(transform) { Ways = WaysTo };
             journal.Map += JournalToMap;
-            hud.CardShown += s => sounds.Play("cues/" + s, -8f);
+            hud.CardShown += s => sounds.Tap(s, -7f);
             journal.Follow += id => hud.Notice(id == "" ? "You stop following it." : "Marked on your map.");
         }
 
@@ -25,13 +25,17 @@ namespace Chicago
             if (c.Where is not { } at) return;
             journal.Hide();
             OpenMap();
-            Sheet.LookAt(at);
+            Sheet.LookClose(at);
         }
 
         Vector2? DoorOf(string place)
         {
             var p = Rooms.PlaceOf(place);
-            return p == null || p.Plan.doors.Length == 0 ? null : Room.Outside(p.Plan, p.Plan.doors[0], 20f);
+            // U014: a floor up, or a back room: by the house's own street door
+            if (p != null && (p.Plan.level != 0 || p.Plan.doors.Length == 0 || p.Plan.doors[0].inner) && !Below.Is(p.Plan.building))
+                p = Rooms.Places.Find(o => o.Plan.building == p.Plan.building && o.Plan.level == 0 && o.Plan.doors.Any(d => !d.inner)) ?? p;
+            if (p == null || p.Plan.doors.Length == 0) return null;
+            return Room.Outside(p.Plan, p.Plan.doors.FirstOrDefault(d => !d.inner) ?? p.Plan.doors[0], 20f);
         }
 
         /// <summary>Every case sheet: Rourke's job and the Thompson here, the rest from the missions.</summary>
@@ -336,13 +340,14 @@ namespace Chicago
                     (GameInput.Pressed(Key.RightArrow) || GameInput.Pressed(Act.Right) ? 1 : 0) - (GameInput.Pressed(Key.LeftArrow) || GameInput.Pressed(Act.Left) ? 1 : 0),
                     (GameInput.Pressed(Key.PageDown) ? 1 : 0) - (GameInput.Pressed(Key.PageUp) ? 1 : 0));
                 if (GameInput.Pressed(Act.Map)) { journal.ToMap(); return true; }
-                if (GameInput.Pressed(Act.Journal) || GameInput.Pressed(Key.Escape)) { journal.Hide(); Resume(); }
+                if (GameInput.Pressed(Act.Journal) || GameInput.Pressed(Key.Escape)) { journal.Hide(); sounds.Tap("ui/journal_close", -6f); Resume(); }
                 return true;
             }
             if (Mode == Modes.Playing && !Talk.Going && !hud.Covered && !fightDial.Going && GameInput.Pressed(Act.Journal))
             {
                 Mode = Modes.Paused;
                 Pause(true);
+                sounds.Tap("ui/journal_open", -6f);
                 journal.Show(Cases(), PeopleLines, NotebookLines, OrganizationLines);
                 return true;
             }

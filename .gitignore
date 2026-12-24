@@ -205,3 +205,6 @@ CLAUDE.local.md
 
 # Python
 __pycache__/
+
+# U014: raw takes from ElevenLabs (what is used is in Resources/Audio)
+Tools/audio/takes/

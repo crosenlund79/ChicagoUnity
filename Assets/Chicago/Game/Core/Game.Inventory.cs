@@ -44,13 +44,14 @@ namespace Chicago
             inventoryScreen ??= new InventoryScreen(transform);
             if (inventoryScreen.Open)
             {
-                if (GameInput.Pressed(Act.Inventory) || GameInput.Pressed(Key.Escape)) { inventoryScreen.Hide(); Resume(); }
+                if (GameInput.Pressed(Act.Inventory) || GameInput.Pressed(Key.Escape)) { inventoryScreen.Hide(); sounds.Tap("ui/bag_close"); Resume(); }
                 return true;
             }
             if (Mode == Modes.Playing && !Talk.Going && !hud.Covered && !fightDial.Going && !AtTable && GameInput.Pressed(Act.Inventory))
             {
                 Mode = Modes.Paused;
                 Pause(true);
+                sounds.Tap("ui/bag_open");
                 inventoryScreen.Show(Pockets);
                 return true;
             }

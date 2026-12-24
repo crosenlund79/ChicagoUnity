@@ -55,10 +55,10 @@ namespace Chicago
                 bool taken = g.Any(w => w.Kind == "taken"), offered = g.Any(w => w.Kind == "new");
                 var s = Rackets.Quests.Of(q.Id);
                 if (taken && end == null && journal.Followed == "") journal.Followed = "quest_" + q.Id;
-                if (end != null) hud.Card(end.Kind == "won" ? "SETTLED" : end.Kind == "lost" ? "IT WENT WRONG" : "TOO LATE", q.Title, end.Text, end.Kind == "won" ? "journal_follow" : "");
-                else if (taken) hud.Card("TAKEN ON", q.Title, NextStep(q, s)?.Text ?? q.About, "journal_follow");
-                else if (offered) hud.Card("NEW IN THE JOURNAL", q.Title, q.About, "journal_follow");
-                else if (NextStep(q, s) is { } next) hud.Card("IN THE JOURNAL", q.Title, next.Text, "");
+                if (end != null) hud.Card(end.Kind == "won" ? "SETTLED" : end.Kind == "lost" ? "IT WENT WRONG" : "TOO LATE", q.Title, end.Text, end.Kind == "won" ? "ui/quest_won" : "ui/quest_lost");
+                else if (taken) hud.Card("TAKEN ON", q.Title, NextStep(q, s)?.Text ?? q.About, "ui/quest_new");
+                else if (offered) hud.Card("NEW IN THE JOURNAL", q.Title, q.About, "ui/quest_new");
+                else if (NextStep(q, s) is { } next) hud.Card("IN THE JOURNAL", q.Title, next.Text, "ui/quest_step");
             }
             words.Clear();
             objectiveDue = 0;
@@ -113,14 +113,15 @@ namespace Chicago
                     if (s.Stage == "active" && NextStep(q, s) is { } next)
                     {
                         c.Objective = next.Text;
-                        if (DoorOf(next.Place) is { } to) CaseMark(c, to, PlaceName(next.Place));
+                        if (DoorOf(next.Place) is { } to) { CaseMark(c, to, PlaceName(next.Place)); c.PlaceId = next.Place; if (next.Who != "" && !IsThing(next.Who)) c.WhoId = next.Who; }
                         if (q.Late > 0) { int left = q.Late - (Rackets.Night - s.Begun); if (left <= 2) c.Urgent = left <= 1 ? "Tonight, or not at all." : "It won't keep much longer."; }
                     }
                     if (s.Stage == "offered")
                     {
                         c.Objective = $"{c.Giver} is waiting for an answer.";
+                        c.WhoId = q.Giver;
                         var at = Rooms.Places.Find(p => p.Plan.people.Any(o => o.id == q.Giver) || p.Plan.spots.Any(o => o.id == q.Giver));
-                        if (at != null) { c.Places.Add(at.Plan.name); if (DoorOf(at.Plan.id) is { } door) CaseMark(c, door, at.Plan.name); }
+                        if (at != null) { c.Places.Add(at.Plan.name); if (DoorOf(at.Plan.id) is { } door) { CaseMark(c, door, at.Plan.name); c.PlaceId = at.Plan.id; c.Objective = $"Give {c.Giver} your answer: {at.Plan.name}."; } }
                         if (q.Window > 0) c.Urgent = "It won't wait for ever.";
                     }
                     if (s.Over) c.Ending = s.Stage == "missed" ? q.Missed : q.EndOf(s.Outcome)?.Text ?? "";

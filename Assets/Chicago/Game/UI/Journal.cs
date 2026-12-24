@@ -30,6 +30,8 @@ namespace Chicago
         Func<List<string>> people = () => new(), notebook = () => new(), organization = () => new();
         Pages page;
         Views view;
+        Views was;
+        bool shownOnce;
         int selected;
         RectTransform picked;
         public string Followed = "";
@@ -37,6 +39,8 @@ namespace Chicago
         public event Action<string> Follow;
         /// <summary>The sheet's place, on the atlas.</summary>
         public event Action<CaseEntry> Map;
+        /// <summary>U014: how to get to where a sheet points.</summary>
+        public Func<CaseEntry, List<CaseEntry.Way>> Ways = _ => new();
 
         public Journal(Transform parent)
         {
@@ -125,7 +129,8 @@ namespace Chicago
             this.people = people;
             this.notebook = notebook;
             root.gameObject.SetActive(true);
-            view = Views.Active;
+            shownOnce = false;
+            view = was = Views.Active;
             selected = Mathf.Max(0, In(view).FindIndex(c => c.Id == Followed));
             Show(Pages.Cases);
         }
@@ -167,11 +172,12 @@ namespace Chicago
             if (follow) Track(shown[selected]);
         }
 
-        public void ToMap() { if (Picked is { Open: true, Where: not null } c) Map?.Invoke(c); }
+        public void ToMap() { if (Picked is { Open: true, Where: not null } c) Map?.Invoke(c); else UiKit.Tap("denied"); }
 
         void Track(CaseEntry c)
         {
-            if (!c.Open) return;
+            if (!c.Open) { UiKit.Tap("denied"); return; }
+            UiKit.Tap("pin", -8f);
             Followed = Followed == c.Id ? "" : c.Id;
             Follow?.Invoke(Followed);
             Show(Pages.Cases);
@@ -200,6 +206,9 @@ namespace Chicago
         void Show(Pages p)
         {
             bool turned = p != page;
+            if (shownOnce) UiKit.Tap(turned || view != was ? "page" : "move", turned || view != was ? -8f : -15f);
+            shownOnce = true;
+            was = view;
             page = p;
             Clear();
             for (int i = 0; i < tabs.Count; i++) tabs[i].color = i == (int)p ? UiKit.Cream : UiKit.GiltDim;
@@ -292,7 +301,7 @@ namespace Chicago
             var title = b.GetComponentInChildren<Text>();
             title.horizontalOverflow = HorizontalWrapMode.Wrap;
             title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            string stands = c.Id == Followed ? "tracked" : c.State switch { CaseEntry.States.Available => "offered", CaseEntry.States.Hunch => "a hunch", _ => "" };
+            string stands = c.Id == Followed ? "tracked" : c.State switch { CaseEntry.States.Available => "to begin", CaseEntry.States.Hunch => "a hunch", _ => "" };
             if (stands != "") UiKit.Label(b.transform, stands, 13, c.Id == Followed ? Red : Faded, UiKit.Serif, TextAnchor.MiddleRight).fontStyle = FontStyle.Italic;
             made.Add(b.gameObject);
             if (n == selected) picked = (RectTransform)b.transform;
@@ -317,6 +326,7 @@ namespace Chicago
             else if (c.Standing != "") Line(sheet, c.Standing, 18, Ink);
             else if (c.Objective != "") Line(sheet, c.Objective, 18, Ink);
             if (c.Urgent != "") Line(sheet, c.Urgent, 16, Red, null, FontStyle.Italic);
+            Directions(c);
             Block("WHAT", c.Things);
             // a quest's steps say already whom and where: here only the names, on a line
             if (c.About != "") { Names("WHO", c.Persons); Names("WHERE", c.Places); }
@@ -326,12 +336,31 @@ namespace Chicago
             Block("WHAT YOU DON'T", c.Unknown);
             Block("LEADS", c.Leads);
             Block("IT CAME OF", c.CameOf);
-            if (!c.Open || c.Where == null) return;
-            Gap(sheet, 4);
-            var row = UiKit.Row(sheet, 8);
-            made.Add(row.gameObject);
-            Small(row, c.Id == Followed ? "F   stop tracking" : "F   track this", () => Track(c));
-            Small(row, $"{Bindings.Name(Act.Map)}   show on the map", ToMap);
+        }
+
+        /// <summary>U014: a slip on the sheet: where this begins (an offer), or where it goes on (work in hand), and how to get there.</summary>
+        void Directions(CaseEntry c)
+        {
+            var ways = Ways(c);
+            if (ways.Count == 0) return;
+            Gap(sheet, 3);
+            var tone = c.Begins ? Rust : Red;
+            var slip = UiKit.Box(sheet, UiKit.Fade(tone, .1f)).rectTransform;
+            made.Add(slip.gameObject);
+            UiKit.Stack(slip, 2, 10).childForceExpandWidth = true;
+            slip.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            Line(slip, c.Begins ? "WHERE IT BEGINS" : "WHERE TO GO NEXT", 14, tone, UiKit.SerifBold);
+            foreach (var w in ways)
+            {
+                var row = UiKit.Row(slip, 8);
+                row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
+                UiKit.Width(Line(row, w.What, 15, Faded, null, FontStyle.Italic), 78);
+                var words = Line(row, w.Words, 16, w.Warn ? Red : Ink, w.What is "Speak to" or "Look for" or "Building" ? UiKit.SerifBold : null);
+                words.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            }
+            var press = UiKit.Row(slip, 8);
+            Small(press, c.Id == Followed ? "F   stop tracking" : "F   track this", () => Track(c));
+            Small(press, $"{Bindings.Name(Act.Map)}   show on the map", ToMap);
         }
 
         void Small(RectTransform row, string words, Action act)

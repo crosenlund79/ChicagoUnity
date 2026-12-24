@@ -215,7 +215,7 @@ namespace Chicago
         void NextTarget(int step = 1)
         {
             Gather();
-            if (Best() is { } now && After(now, step) is { } next) { wanted = next.What; sounds.Play("cues/light_switch", -20f); }
+            if (Best() is { } now && After(now, step) is { } next) { wanted = next.What; sounds.Tap("ui/move", -10f); }
         }
 
         /// <summary>E. Cars are the Player's own business (false).</summary>
@@ -284,10 +284,10 @@ namespace Chicago
 
         bool Through(Rooms.Door d)
         {
-            if (d.Room == null) { hud.Notice(d.Closed); sounds.Play("places/door", -12f); return true; }
+            if (d.Room == null) { hud.Notice(d.Closed); sounds.Play("places/door_locked", -6f); return true; }
             Vector2 to = d.Outside ? d.Room.InsideOf(d.Data, 16f) : d.Room.Outside(d.Data, 18f);
             Player.Danny.Place(to, MapMath.Angle(d.Outside ? -d.Data.side : d.Data.side));
-            sounds.Play("places/door", -4f);
+            sounds.Play(d.Room.Data.level < 0 || d.Room.Data.sound is "warehouse" or "press" or "vault" ? "places/door_heavy" : "places/door", -5f);
             if (d.Outside && d.Room.Data.id is "barber_shop" or "grocery" or "hardware") sounds.Play("places/shop_bell", -6f);
             return true;
         }

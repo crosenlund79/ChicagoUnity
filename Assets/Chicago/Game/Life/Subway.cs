@@ -168,7 +168,7 @@ namespace Chicago
                 t.Next = t.At + t.Dir;
                 t.At = -1;
                 t.Rumbled = false;
-                Noise(t, danny, "fx/el_train", -9f, .78f);
+                Noise(t, danny, "subway/leave", -4f, 1f);
             }
             float goal = t.Stops[t.Next], left = Mathf.Abs(goal - t.S);
             float want = Mathf.Min(Cruise, Mathf.Sqrt(2f * Accel * left) + 4f);
@@ -180,18 +180,17 @@ namespace Chicago
                 t.Speed = 0;
                 t.At = t.Next;
                 t.Wait = Dwell;
-                Noise(t, danny, "zone/railway_couplings", -12f, .9f);
             }
             else t.S += Mathf.Sign(goal - t.S) * step;
             t.Pos = t.Line.At(t.S, out t.Heading);
-            if (!t.Rumbled && t.Speed > Cruise * .8f) { t.Rumbled = true; Noise(t, danny, "fx/el_train", -12f, .7f); }
+            if (!t.Rumbled && t.Speed > Cruise * .5f && Mathf.Abs(goal - t.S) < Cruise * 4.5f) { t.Rumbled = true; Noise(t, danny, "subway/arrive", -4f, 1f); }
         }
 
         /// <summary>Heard under the street: loud on its platform, a rumble through the brick from the sewers next door.</summary>
         void Noise(Train t, Person danny, string clip, float db, float pitch)
         {
             if (!Below.Deep(danny.Pos)) return;
-            sounds.PlayAt(clip, t.Pos, db, pitch, 2600f, Bus.Street);
+            sounds.PlayAt(clip, t.Pos, db, pitch, 2600f, Bus.Effects, null, () => t.Pos);
         }
 
         /// <summary>A moving train knocks down whoever is on its track.</summary>

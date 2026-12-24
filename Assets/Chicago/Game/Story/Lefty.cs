@@ -188,7 +188,8 @@ namespace Chicago
                 case "hit":
                     if (fight.Attacking)
                     {
-                        sounds.PlayAt("fight/punch_landed", other.Pos, -2f, 1f, 900f);
+                        sounds.PlayAt("fight/punch_landed", other.Pos, 0f, 1f, 900f);
+                        other.CryOut(.8f);
                         Show(Pick(fight.Index, "You land one!", "A hook to the jaw - he staggers.", "Right on the button!"));
                         Knock(other, danny, 7f);
                         Shake?.Invoke(2.5f);
@@ -197,14 +198,15 @@ namespace Chicago
                     else
                     {
                         bool slip = (fight.Index / 2) % 2 == 1;
-                        sounds.PlayAt(sounds.Clip("fight/block") != null && !slip ? "fight/block" : "fight/punch_taken", danny.Pos, slip ? -14f : -8f, slip ? 1.5f : 1.25f, 900f);
+                        sounds.PlayAt(slip ? "fight/swing" : "fight/block", danny.Pos, slip ? -4f : -2f, 1f, 900f);
                         Show(slip ? "You slip it - his fist finds air." : "You block him.");
                         danny.Act(slip ? "flinch" : "lean", .4f);
                         if (slip) danny.Place(danny.Pos + MapMath.FromAngle(MapMath.Angle(danny.Pos - other.Pos) + 1.4f) * 6f, danny.Facing);
                     }
                     break;
                 case "miss":
-                    sounds.PlayAt("fight/punch_taken", danny.Pos, -2f, 1f, 900f);
+                    sounds.PlayAt("fight/punch_taken", danny.Pos, 0f, 1f, 900f);
+                    danny.CryOut(.7f);
                     Show(fight.Attacking ? "He slips it - and hits back." : Pick(fight.Index, "He catches you.", "That one rattles your teeth.", "You stagger back."));
                     Knock(danny, other, 8f);
                     Shake?.Invoke(4f);
@@ -218,7 +220,7 @@ namespace Chicago
                     fight = null;
                     // the knockdown: the loser goes down for a moment and gets up unsteady (Person.Tick)
                     var loser = won ? other : danny;
-                    if (!loser.Down) { loser.Knocked = won ? 2.6f : 1.8f; sounds.PlayAt(sounds.Clip("fight/fall") != null ? "fight/fall" : "fight/punch_landed", loser.Pos, -4f, .7f, 900f); }
+                    if (!loser.Down) { sounds.PlayAt("fight/punch_landed", loser.Pos, 1f, .94f, 900f); loser.GoDown(won ? 2.6f : 1.8f); }
                     (won ? danny : other).Act("cheer", 1.2f);
                     Shake?.Invoke(5f);
                     Commotion?.Invoke(loser.Pos, won ? "won" : "lost");

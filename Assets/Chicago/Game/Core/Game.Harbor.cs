@@ -633,7 +633,7 @@ namespace Chicago
                     if (Rooms.PlaceOf(a.What) is { } p)
                     {
                         p.Forced = p.Open = true;
-                        sounds.PlayAt("crime/pry", Player.Pos, 0, .8f, 900f);
+                        sounds.PlayAt("crime/pry", Player.Pos, 0, 1f, 900f);
                         bool seen = Watcher(300) != null;
                         hud.Notice(seen ? "The frame cracks - and somebody heard it." : "The frame gives. Nobody shouts.");
                         Rackets.Intel.Observe(a.What, Harbor.StoreName(a.What) is var n && n != "the dock" ? n : p.Plan.name, "yards", "a door forced in the night", .35f, seen, Rackets.Night);

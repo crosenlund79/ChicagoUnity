@@ -22,6 +22,8 @@ namespace Chicago
             void ControlsCard();
             /// <summary>U012: the Character Studio, over the title.</summary>
             void CharacterStudio();
+            /// <summary>U014: the developer tools (F10), from the options. False where there is no game running to use them on.</summary>
+            bool DeveloperTools();
         }
 
         readonly IHost host;
@@ -58,7 +60,7 @@ namespace Chicago
             Entry(column, "Options", OptionsPage);
             Entry(column, "Credits", CreditsPage);
             Entry(column, "Quit", host.Quit);
-            UiKit.Label(title, "Unity U012 playtest build", 13, UiKit.Fade(UiKit.Gilt, .5f), UiKit.Serif, TextAnchor.MiddleRight).At(new Vector2(1, 0), new Vector2(-24, -16));
+            UiKit.Label(title, "Unity U014 playtest build", 13, UiKit.Fade(UiKit.Gilt, .5f), UiKit.Serif, TextAnchor.MiddleRight).At(new Vector2(1, 0), new Vector2(-24, -16));
 
             pause = UiKit.Node(canvas.transform, "Pause").Fill();
             UiKit.Box(pause, new Color(.02f, .015f, .01f, .62f)).Fill().raycastTarget = true;
@@ -149,8 +151,8 @@ namespace Chicago
         public void Escape()
         {
             if (listening != null) return;
-            if (page.gameObject.activeSelf) ClosePage();
-            else if (pause.gameObject.activeSelf) host.Resume();
+            if (page.gameObject.activeSelf) { ClosePage(); UiKit.Tap("back"); }
+            else if (pause.gameObject.activeSelf) { UiKit.Tap("close"); host.Resume(); }
         }
 
         // ------------------------------------------------------------------ pages
@@ -187,6 +189,7 @@ namespace Chicago
         {
             bool done = host.Save(slot);
             SlotPage(true);
+            UiKit.Tap(done ? "success" : "denied", -8f);
             said.text = done ? $"Saved in slot {slot}." : "The game could not be saved. Is the disk full?";
         }
 
@@ -203,13 +206,25 @@ namespace Chicago
         {
             var o = host.Options;
             var card = NewPage("Options", 470);
-            UiKit.Button(card, "Controls", 21, ControlsPage);
+            var top = UiKit.Row(card, 26);
+            UiKit.Button(top, "Controls", 21, ControlsPage);
+            // A permanent part of the options (CLAUDE.md): not to be removed or hidden behind a start switch.
+            UiKit.Button(top, "Cheats & developer tools   F10", 21, () => { if (!host.DeveloperTools()) { said.text = "Start or load a game first: the tools work on the night being played."; UiKit.Tap("denied"); } });
             Rule(card);
             Level(card, "Master volume", () => o.Master, v => o.Master = v);
             Level(card, "Music", () => o.Music, v => o.Music = v);
-            Level(card, "Effects", () => o.Effects, v => o.Effects = v);
-            Level(card, "The street", () => o.Street, v => o.Street = v);
             Level(card, "Voices", () => o.Voices, v => o.Voices = v);
+            Level(card, "Effects", () => o.Effects, v => o.Effects = v);
+            Level(card, "Vehicles", () => o.Vehicles, v => o.Vehicles = v);
+            Level(card, "The street", () => o.Street, v => o.Street = v);
+            Level(card, "Weather", () => o.Weather, v => o.Weather = v);
+            Level(card, "Menus and papers", () => o.Interface, v => o.Interface = v);
+            var phones = UiKit.Row(card);
+            UiKit.Width(UiKit.Label(phones, "3D for headphones", 18, UiKit.Cream, UiKit.Serif), 170);
+            Text worn = null;
+            var wear = UiKit.Button(phones, "", 18, () => { o.Headphones = !o.Headphones; worn.text = o.Headphones ? "On" : "Off"; host.OptionsChanged(); });
+            worn = wear.GetComponentInChildren<Text>();
+            worn.text = o.Headphones ? "On" : "Off";
             Rule(card);
             Level(card, "Brightness", () => (o.Brightness - .5f), v => o.Brightness = v + .5f);
             Level(card, "Noir", () => o.Noir, v => o.Noir = v);
@@ -350,6 +365,7 @@ namespace Chicago
                      {
                          (Simulation.CityIdentity.GameTitle, "a game of the Prohibition years"), ("Engine", "Unity 6"), ("Type", "Caladea and Fredoka (SIL Open Font Licence)"),
                          ("\"Leave the Lights Low\"", "the Copper Owl's song, recorded for the game"), ("Voices", "the city's people, performed with ElevenLabs voices"),
+                         ("Sound effects", "made with ElevenLabs"), ("Space and echo", "Steam Audio, Copyright Valve Corporation"),
                          ("Art and sound", "made for the game; your own in the custom folder take their place")
                      })
             {

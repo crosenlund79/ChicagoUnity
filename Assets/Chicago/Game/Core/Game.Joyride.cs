@@ -139,8 +139,7 @@ namespace Chicago
             j.Voice.Tick(dt);
             if (j.Radio != null)
             {
-                j.Radio.transform.position = Map.ToUnity(car.Pos, 0);
-                j.Radio.maxDistance = 700f * Map.Unit;
+                sounds.Put(j.Radio, car.Pos, 700f);
                 sounds.Keep(j.Radio, j.Station, (car.Pos - Player.Pos).magnitude < 900f ? -7f : -80f, Bus.Effects);
             }
             if ((j.Laugh -= dt) <= 0)

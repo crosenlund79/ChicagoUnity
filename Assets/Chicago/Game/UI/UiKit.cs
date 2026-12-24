@@ -162,6 +162,26 @@ namespace Chicago
             if (height >= 0) e.preferredHeight = e.minHeight = height;
         }
 
+        /// <summary>U014: where the menus' and papers' own sounds go (Sounds.Tap).</summary>
+        public static Action<string, float> Heard;
+        static int heardAt = -1;
+        /// <summary>A sound of the screens themselves: quiet, and only one of them for one press.</summary>
+        public static void Tap(string name, float db = -9f)
+        {
+            if (heardAt == Time.frameCount) return;
+            heardAt = Time.frameCount;
+            Heard?.Invoke("ui/" + name, db);
+        }
+
+        /// <summary>The mouse or the arrows have come to a button: a very small sound.</summary>
+        class Touched : MonoBehaviour, IPointerEnterHandler, ISelectHandler
+        {
+            public Button Button;
+            void Over() { if (Button != null && Button.interactable) Tap("move", -17f); }
+            public void OnPointerEnter(PointerEventData e) => Over();
+            public void OnSelect(BaseEventData e) { if (e is AxisEventData) Over(); }
+        }
+
         /// <summary>A line of text one can press: dim gilt, cream under the mouse.</summary>
         public static Button Button(Transform parent, string text, int size, Action pressed, Font font = null, Color? color = null, TextAnchor align = TextAnchor.MiddleLeft)
         {
@@ -179,7 +199,9 @@ namespace Chicago
                 normalColor = Fade(Gilt, 0), highlightedColor = Fade(Gilt, .16f), pressedColor = Fade(Gilt, .3f), selectedColor = Fade(Gilt, .12f),
                 disabledColor = Fade(Gilt, 0), colorMultiplier = 1f, fadeDuration = .05f
             };
-            b.onClick.AddListener(() => pressed());
+            // what it does may have a sound of its own (a page turned, a map opened); if not, it is a plain click
+            b.onClick.AddListener(() => { pressed(); Tap(text is "Back" or "No" or "Resume" or "Close" ? "back" : "confirm"); });
+            back.gameObject.AddComponent<Touched>().Button = b;
             Label(back.transform, text, size, color ?? Gilt, font != null ? font : SerifBold, align);
             return b;
         }

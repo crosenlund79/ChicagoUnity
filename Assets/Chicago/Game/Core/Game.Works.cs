@@ -167,6 +167,14 @@ namespace Chicago
 
         static bool Gone(Car c) => c == null || c.Destroyed || c.Root == null || !c.Active;
 
+        /// <summary>U014: an iron post, not masonry: a lamp or a hydrant that still stands.</summary>
+        bool IsPost(Vector2 at)
+        {
+            foreach (int i in hydrants) if (!city.Gone[i] && (data.props[i].pos - at).sqrMagnitude < 18f * 18f) return true;
+            foreach (var l in data.lamps) if ((l - at).sqrMagnitude < 15f * 15f) return true;
+            return false;
+        }
+
         /// <summary>Something fixed struck by a car: a hydrant goes over at a good knock, a lamp's glass at a harder one.</summary>
         void Bumped(Car c, Vector2 at, float impact)
         {

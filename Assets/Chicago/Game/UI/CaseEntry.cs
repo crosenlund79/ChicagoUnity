@@ -20,6 +20,12 @@ namespace Chicago
         /// <summary>Where to go next (map px), if anywhere.</summary>
         public Vector2? Where;
         public string WhereName = "";
+        /// <summary>U014: the room's and the person's own ids, when the sheet knows them (Game.WaysTo makes directions of them).</summary>
+        public string PlaceId = "", WhoId = "";
+        /// <summary>U014: one line of how to get there; Warn: not now (shut, out).</summary>
+        public class Way { public string What, Words; public bool Warn; }
+        /// <summary>U014: it has not begun: what is marked is where to say yes to it, not where the work is.</summary>
+        public bool Begins => State == States.Available;
         /// <summary>What Danny has learned or done, oldest first (shown with Known).</summary>
         public List<string> Notes = new();
         /// <summary>The original's case sheet: one line on where it stands, and the things, persons and places in it, what

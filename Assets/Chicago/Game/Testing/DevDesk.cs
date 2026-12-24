@@ -308,7 +308,7 @@ namespace Chicago
         void HelpRows()
         {
             void P(string title, string text) => R(title, null, () => text);
-            P("Starting", "Only a game started with -dev has these tools:   \"Chicago 1932.exe\" -dev   An ordinary start shows nothing of them and no key opens them. In a game that has them, DEVELOPER MODE stands at the bottom right.");
+            P("Starting", "F10 opens these tools while a game is played, and so does Options, Cheats & developer tools, in the menu under Esc. No start switch is needed. The other keys below work once this window has been opened. Started with -dev, the overlay is up from the beginning and the frame rate is not held to the screen's.");
             P("Keys", "F10  this window, open and closed.   Esc  clears the search, then closes.   Tab, Shift+Tab  the next and the last section.   Arrows and Enter  move and press.   /  search.   The wheel  scrolls.");
             P("Keys in the game", "F3  the light overlay.   F4  the old painted look from the next start.   F5  people round the view.   F6  cars in the ward.   F7  people in the ward.   F8  Burst or plain C#.   F9  a crew after Danny.   F11  two crews at once.   F12  the night's incidents on the overlay.   (F10's crew after a passer-by is under Crime & Police now.)");
             P("While it is open", "The world stands still: nobody moves, no time passes, and neither the mouse nor the keys reach the game. What was started goes on when it is closed.");

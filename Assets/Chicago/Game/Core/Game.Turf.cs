@@ -109,7 +109,7 @@ namespace Chicago
                 h.Berth = q.Zone; h.Wait = 100;
                 h.Body.Act("punch", 14);
             }
-            sounds.PlayAt("fight/punch_landed", at, -2);
+            for (int i = 0; i < 9; i++) { int k = i; sounds.Later(i * 1.3f + R(0, .7f), () => { if (Time.time < clashOver) sounds.PlayAt(k % 3 == 1 ? "fight/block" : "fight/punch_landed", at, -2f, 1f, 1100f); }); if (i % 2 == 0) sounds.Later(i * 1.3f + .8f, () => { if (Time.time < clashOver && hands.Count > 0) sounds.PlayAt("fight/pain", at, -6f, 1f, 1000f); }); }
             hud.Say(hands[^1].Body, $"Tell {Turf.NameOf(q.A)} where he can put it!");
             Onlookers(at, "fight");
             Police.Report(at, whole.At(at).id, 16, "a street fight");

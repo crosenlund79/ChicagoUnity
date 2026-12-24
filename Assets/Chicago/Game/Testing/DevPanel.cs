@@ -11,9 +11,10 @@ using UnityEngine.InputSystem;
 namespace Chicago
 {
     /// <summary>
-    /// For development, and only there when the game is started with -dev: what the simulation costs, and keys to
-    /// fill the streets. U010.5: F10 opens the developer tools' window (DevWindow), which has all of this and more; the
-    /// crew that came by F10 is sent from there. -plain runs the background as ordinary C#. -wardbench file compares the two and quits.
+    /// The developer tools. U014, and permanent until Chris says otherwise (CLAUDE.md): F10 and the options open their window
+    /// (DevWindow) in every game, however it was started. The keys beside it (F3 to F12: the overlay, filling the streets, a crew
+    /// after Danny) wake up once the window has been opened, so that nobody sets them off by accident. Started with -dev, the
+    /// overlay is up from the first, the keys too, and the frame rate is not held to the screen's. -plain runs the background as ordinary C#. -wardbench file compares the two and quits.
     /// </summary>
     public class DevPanel : MonoBehaviour
     {
@@ -25,9 +26,11 @@ namespace Chicago
         bool log;
         static DevWindow window;
         /// <summary>The overlay is on the screen; what it last measured.</summary>
-        public static bool Shown = true;
+        public static bool Shown;
         public static string Measured = "";
-        /// <summary>The developer tools' window, or null in an ordinary game.</summary>
+        /// <summary>Started with -dev; the tools have been opened (or were from the start).</summary>
+        static bool developer, awake;
+        /// <summary>The developer tools' window.</summary>
         public static DevWindow Window => window;
         readonly List<float> frames = new();
         float since;
@@ -39,15 +42,18 @@ namespace Chicago
             Population.UseBurst = !args.Contains("-plain");
             int i = Array.IndexOf(args, "-wardbench");
             if (i >= 0 && i + 1 < args.Length) { Compare(args[i + 1]); Application.Quit(); }
-            else if (args.Contains("-dev")) new GameObject("Dev panel").AddComponent<DevPanel>();
+            else { developer = args.Contains("-dev"); new GameObject("Dev panel").AddComponent<DevPanel>(); }
         }
 
         void Start()
         {
             game = FindAnyObjectByType<Game>();
-            QualitySettings.vSyncCount = 0;   // the true frame rate
+            Shown = awake = developer;
+            if (developer) QualitySettings.vSyncCount = 0;   // the true frame rate
             window = new DevWindow(game, transform);
             game.DevKeys = window.Keys;
+            game.DevShow = window.Show;
+            if (!developer) return;
             // always there in such a game, so that no picture or film of it is taken for the ordinary one
             var canvas = UiKit.Canvas(transform, "Developer mode", 890, false);
             UiKit.Label(canvas.transform, "DEVELOPER MODE  ·  F10", 12, UiKit.Fade(UiKit.Copper, .75f), null, TextAnchor.LowerRight).At(new Vector2(1, 0), new Vector2(-12, -5), new Vector2(240, 16));
@@ -55,7 +61,8 @@ namespace Chicago
 
         void Update()
         {
-            if (window.Open) return;
+            if (window.Open) { awake = true; return; }
+            if (!awake) return;
             if (GameInput.Pressed(Key.F3)) Shown = !Shown;
             if (GameInput.Pressed(Key.F4)) Visuals.OldNextTime = !Visuals.OldNextTime;   // U008.5: the painted look, from the next start
             if (GameInput.Pressed(Key.F5)) { Stress.People = Next(People, Stress.People); Stress.Ward = 0; Fill(); }

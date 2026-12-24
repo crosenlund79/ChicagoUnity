@@ -69,7 +69,9 @@ namespace Chicago
             flashAt = muzzle;
             flashRot = MapMath.Angle(dir);
             flash = FlashTime;
-            sounds.PlayAt(rules.sound, muzzle, 0, R(.96f, 1.04f), 2200f);
+            sounds.PlayAt(rules.sound, muzzle, 2f, 1f, 3400f);
+            Vector2 beside = body + MapMath.Orthogonal(dir.normalized) * 10f;
+            if (vehicle == null) sounds.Later(R(.38f, .5f), () => sounds.PlayAt("weapons/casing", beside, -13f, 1f, 380f, up: .1f));
             Shot?.Invoke(muzzle, rules.noise_radius);
             Fired?.Invoke(shooter, muzzle, vehicle);
             // the barrel itself pushed into a wall: the round goes into the wall
@@ -116,7 +118,7 @@ namespace Chicago
             {
                 person.HitByBullet(at, dir);
                 Struck?.Invoke(shooter, person, at);
-                sounds.PlayAt("fight/punch_landed", at, -6f, R(.9f, 1.1f));
+                sounds.PlayAt("weapons/bullet_body", at, -3f, 1f, 900f);
                 return;
             }
             puffs.Add(new Puff { Pos = at + normal * 2f, Spark = true, Rot = R(0, 6.28f) });
@@ -127,12 +129,13 @@ namespace Chicago
                 // through a door or a side window: now and then the round finds whoever sits on that side
                 Vector2 local = MapMath.Rotate(at - car.Pos, -car.Heading);
                 if (Mathf.Abs(local.x) < car.Type.size.x * .3f && Mathf.Abs(local.y) > car.Type.size.y * .3f && rng.NextDouble() < .3) Occupant?.Invoke(car, local.y < 0, at, dir, shooter);
-                sounds.PlayAt("vehicles/impact_car", at, -9f, R(1.5f, 1.8f));
+                sounds.PlayAt("weapons/bullet_metal", at, -4f, 1f, 1300f);
                 return;
             }
             Struck?.Invoke(shooter, null, at);
             puffs.Add(new Puff { Pos = at + normal * 6f, Rot = MapMath.Angle(normal) });
-            sounds.PlayAt("weapons/bullet_impact", at, -3f, R(.9f, 1.15f));
+            sounds.PlayAt("weapons/bullet_impact", at, -4f, 1f, 1300f);
+            if (rng.Next(3) == 0) sounds.PlayAt("weapons/ricochet", at, -9f, 1f, 1300f);
         }
 
         public void Draw(LightField light, float dt)

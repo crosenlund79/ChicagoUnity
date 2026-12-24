@@ -340,7 +340,7 @@ namespace Chicago
 
         void BelowEffects(string who, Page page)
         {
-            if (page.Effects.ContainsKey("token")) { Subway.Token = true; sounds.Play("places/cup", -14f, 1.4f); }
+            if (page.Effects.ContainsKey("token")) { Subway.Token = true; sounds.Play("phone/coin", -12f); }
             if (!page.Effects.TryGetValue("smuggle", out var what)) return;
             var s = Rackets.Smuggling;
             var job = s.Job;

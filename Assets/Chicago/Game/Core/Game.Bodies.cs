@@ -336,7 +336,7 @@ namespace Chicago
             reportDue.Remove(b);
             Player.Danny.WalkSpeed = 58f;
             Player.Danny.RunSpeed = 58f;
-            sounds.Play("fight/block", -14f, .8f);
+            sounds.Play("fight/drag", -8f);
         }
 
         void LetGo(bool drop)
@@ -345,7 +345,7 @@ namespace Chicago
             if (dragging.Where == Bodies.Dragged) dragging.Where = Bodies.Open;
             if (drop && dragging.Lying)
             {
-                sounds.PlayAt("fight/fall", dragging.Pos, -10f, .85f, 700f);
+                sounds.PlayAt(bodyAudio.Ground(dragging.Pos) == "wood" ? "fight/fall_indoors" : "fight/fall", dragging.Pos, -4f, 1f, 900f);
                 if (dragging.Found) { dragging.Reported = false; Send(dragging, 30f); }
             }
             dragging = null;
@@ -442,7 +442,7 @@ namespace Chicago
                     LetGo(false);
                     b.Where = Bodies.Trunk;
                     b.Car = a.Car;
-                    sounds.PlayAt("vehicles/door", Rear(a.Car), -6f, .7f, 600f);
+                    sounds.PlayAt("vehicles/door", Rear(a.Car), -6f, .85f, 600f);
                     hud.Notice("The body is in the trunk. It will stay there until you take it out.");
                     Seen(b, "a man loading a body into a car", .8f);
                     return true;
@@ -456,14 +456,14 @@ namespace Chicago
                 case "river":
                     LetGo(false);
                     b.Where = Bodies.River;
-                    sounds.PlayAt("fight/fall", Player.Pos, -6f, .55f, 700f);
+                    sounds.PlayAt("fight/splash", Player.Pos, -2f, 1f, 1100f);
                     hud.Notice("The river takes the body. It may come up again, some day.");
                     Seen(b, "a man throwing a body in the river", .8f);
                     return true;
                 case "bin":
                     LetGo(false);
                     b.Where = Bodies.Bin;
-                    sounds.PlayAt("places/crate_down", Player.Pos, -6f, .8f, 700f);
+                    sounds.PlayAt("places/crate_down", Player.Pos, -6f, 1f, 700f);
                     hud.Notice("Out of sight. The ash men come round in the mornings.");
                     Seen(b, "a man hiding a body", .8f);
                     return true;
@@ -524,7 +524,7 @@ namespace Chicago
             string said = took.Count == 0 ? "Nothing worth taking." : "You take " + string.Join(", ", took) + ".";
             if (full) said += " Your pockets are full: the rest stays on him.";
             hud.Notice(said);
-            sounds.Play("crime/drawer", -12f, 1.2f);
+            sounds.Play("crime/drawer", -12f);
             if (Rooms.Current == null && Witnesses(Player.Pos, 220f, true) > 0) { Onlookers(Player.Pos, "drag"); Police.Report(Player.Pos, Police.DistrictAt(Player.Pos), 8f, "robbing the dead", .5f); b.Found = true; }
         }
 

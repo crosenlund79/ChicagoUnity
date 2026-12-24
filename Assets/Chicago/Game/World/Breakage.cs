@@ -52,7 +52,7 @@ namespace Chicago
         public void Smash(int lamp, Vector2 at)
         {
             flicker[lamp] = R(3f, 6f);
-            sounds.PlayAt("works/glass", at, -2f, R(.9f, 1.1f), 1300f);
+            sounds.PlayAt("works/glass", at, -2f, 1f, 1300f);
             for (int k = 0; k < 16; k++)
                 drops.Add(new Drop { Kind = Spark, Pos = at + Vector2.up * -2f, Vel = MapMath.FromAngle(R(0, 6.28f)) * R(40f, 150f), Life = R(.35f, .8f), Size = R(5f, 10f), Color = new Color(1f, .85f, .5f) });
         }
@@ -63,7 +63,7 @@ namespace Chicago
         /// <summary>A hydrant goes: a crack, a gush.</summary>
         public void Burst(Vector2 at)
         {
-            sounds.PlayAt("works/hydrant", at, 0f, R(.95f, 1.05f), 1400f);
+            sounds.PlayAt("works/hydrant", at, 0f, 1f, 1400f);
             for (int k = 0; k < 24; k++)
                 drops.Add(new Drop { Kind = Water, Pos = at, Vel = MapMath.FromAngle(R(0, 6.28f)) * R(60f, 200f), Life = R(.4f, .9f), Size = R(8f, 16f), Grow = 1.6f, Color = new Color(.85f, .92f, 1f, .6f) });
         }
@@ -216,8 +216,7 @@ namespace Chicago
                 var s = loops[i];
                 if (i < heard.Count && (heard[i].at - ear).magnitude < 900f)
                 {
-                    s.transform.position = Map.ToUnity(heard[i].at, 0);
-                    s.maxDistance = 900f * Map.Unit;
+                    sounds.Put(s, heard[i].at, 900f, .4f);
                     sounds.Keep(s, "works/spray", heard[i].db, Bus.Effects);
                 }
                 else if (s.isPlaying) s.Stop();

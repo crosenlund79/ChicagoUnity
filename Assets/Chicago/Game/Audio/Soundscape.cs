@@ -97,8 +97,8 @@ namespace Chicago
             Set("street", "ambience/street_night", Bus.Street, Db(-12, (.45f + .55f * act) * (1f - .6f * alley) * (indoors ? .5f : 1f)), streetCut, dt);
             Set("alley", "ambience/alley", Bus.Street, Db(-11, alley * (indoors ? .4f : 1f)), streetCut, dt);
             Set("river", "ambience/river", Bus.Street, Db(-10, nearRiver * (driving ? .5f : 1f) * (indoors ? .4f : 1f)), streetCut, dt);
-            Set("rain", "ambience/rain", Bus.Street, Db(-8, weather.RainStrength * (indoors ? .45f : driving ? .7f : 1f)), streetCut, dt);
-            Set("downpour", "ambience/downpour", Bus.Street, Db(-7, weather.Downpour * (indoors ? .35f : driving ? .7f : 1f)), streetCut, dt);
+            Set("rain", "ambience/rain", Bus.Weather, Db(-8, weather.RainStrength * (indoors ? .45f : driving ? .7f : 1f)), streetCut, dt);
+            Set("downpour", "ambience/downpour", Bus.Weather, Db(-7, weather.Downpour * (indoors ? .35f : driving ? .7f : 1f)), streetCut, dt);
             Houses(bed, dt);
             // U008: Greenlawn: wind in its trees, a bird late or early, the city further off than it is
             float graves = Cemetery.Grounds.width > 0 ? Distance(Cemetery.Grounds, p) : float.MaxValue;

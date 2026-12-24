@@ -11,7 +11,7 @@ namespace Chicago
     /// <summary>
     /// U010.5: the developer tools' window: sections at the left, the actions of one at the right, the everyday ones along the
     /// top, a search over all of them, and at the bottom what the last one did. F10 opens and closes it; the world stands still
-    /// while it is open. It is made the first time it is opened, and only in a game started with -dev; what the actions do is
+    /// while it is open. It is made the first time it is opened, in any game (U014); what the actions do is
     /// DevDesk's and Game.Dev's.
     /// </summary>
     public class DevWindow
