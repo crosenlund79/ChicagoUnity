@@ -654,3 +654,42 @@ t ffffff .95
 f portrait 40,8; portrait 80,8; portrait 120,8; portrait 180,8; portrait 220,8; portrait 256,8; wall_prints 10,60 w; wall_prints 10,120 w; desk 230,62; chair 230,36; column 90,70; chaise 80,124; palm 274,144; rug 130,100; flowers 50,40
 p ravenel feeney 230,36 s 62
 s corot 160,34 24 Look at the Corot
+
+# ==================================================================== U015: the other people one can owe
+
+& aunt_vi | Aunt Vi's Front Room | riverside 35 | 236x176 120 | carpet | house | coin | 10-25 | sign | crook
+d Violet Amory lends to women, mostly, and to men whose wives have sent them. There's tea. Nobody has ever been hurt in this room. It gets seen to elsewhere, by Ferdy.
+x A card in the window, in a round hand: AT CHAPEL. PUT IT THROUGH THE DOOR, DEAR.
+w Small loans; collecting work; who on Pruitt Street is behind.
+c The grocer, the cobbler, half the kitchens in the ward. Her nephew Ferdy, who likes the walk.
+i Her own. The Copper Owl leaves her be: Rourke's mother borrowed here.
+t ffd8a0 .8
+f rug 118,96; side_table 118,60; chair 118,34; armchair 70,96 w; armchair 170,96 e; sideboard 46,14; tall_clock 100,10; radio 200,16; portrait 150,8; potbelly 222,20; palm 20,160; tall_clock 222,150 e; sewing_machine 24,110 w
+p vi patron_woman 118,36 s 62
+p ferdy gangster 196,136 w 32 | 10-20
+s vi_cards 50,34 24 Look at the Christmas cards
+
+& toth | Toth & Co., Friendly Loans | market 17 | 168x122 60 | boards | office | coin | 9-24 | sign | crook
+d A hardware shop until the hardware ran out. Gaspar Toth shakes hands with everybody who comes in, and again on the way out, and counts his rings.
+x FRIENDLY LOANS. BACK SOON, FRIEND! There's a boot mark on the lower panel.
+w Loans to people the banks laughed at; collecting work.
+c Half of Halloran, and the bakers; Imre, his sister's boy, who does the walking.
+i Pays Wrobel, and calls it rent.
+t ffe0a0 .85
+f shop_counter 84,46; chair 84,20; safe 20,16; filing_cabinet 154,30 e; filing_cabinet 154,54 e; wall_prints 8,76 w; telephone 104,42; bench 122,112 s; spittoon 154,84
+p toth dealer 84,24 s 56
+p imre worker 100,84 w 30 | 9-19
+s toth_wall 22,76 22 Look at the photographs
+
+& scalise | Scalise Dental Supply | yards 26 | 320x250 90 | boards | office | coin | 12-28 | sign | crook
+d Teeth in the window, and nobody's ever bought one. Nick Scalise trained for two years. He says he left over money. It's what he says about most things.
+x SCALISE DENTAL SUPPLY. BY APPOINTMENT. You can hear water running a long way back.
+w The last loan in the city, for people who've had all the others; collecting work, of the worse sort.
+c Men laid off at the Yards; Mooney; Ox Bielski, who used to carry pianos.
+i Nobody's. The gangs find it easier to send him people than to have him to dinner.
+t e0f0e8 .8
+f desk 210,160; chair 210,134; medicine_cabinet 130,122; filing_cabinet 304,140 e; filing_cabinet 304,164 e; bench 260,240 s; mannequin 24,200; water_cooler 180,116; cutter_table 262,26; safe 20,18; sacks 60,20; mop_bucket 24,84; wash_tubs 120,18; wall_prints 268,116
+v 0,104 320,104 70
+p scalise clerk 210,133 s 60
+p ox worker 222,70 w 34 | 18-28
+s scalise_book 210,184 22 Look at the appointments book

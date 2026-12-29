@@ -33,9 +33,13 @@ namespace Chicago
             public bool Locked;
             /// <summary>U011: what its shut door says.</summary>
             public string Says;
+            /// <summary>U015: the house has closed, or is gone, or is another now (Properties): what one finds in place of its door.</summary>
+            public string Boarded;
+            /// <summary>U015: there is nothing solid where the house was.</summary>
+            public bool Razed;
             /// <summary>On the street's level, where one can walk in.</summary>
             public bool OnStreet => Plan.level == 0;
-            public bool Opens(float minute) => !Shut && (Forced || !Locked && (Record == null || Record.Opens(minute)));
+            public bool Opens(float minute) => Boarded == null && !Shut && (Forced || !Locked && (Record == null || Record.Opens(minute)));
         }
 
         const float Near = 560f, Far = 1000f, Trigger = 130f;
@@ -177,7 +181,7 @@ namespace Chicago
                 if (o.Room != null && o.Open && o.Plan.level == LevelOf(building)) stands = true;
                 o.Room?.Bar(!o.Open && o.OnStreet);   // U010.5
             }
-            if (list[0].Footprint != null) list[0].Footprint.enabled = !stands;
+            if (list[0].Footprint != null) list[0].Footprint.enabled = !stands && !list[0].Razed;
         }
 
         // ------------------------------------------------------------------ U006: floors
@@ -232,6 +236,15 @@ namespace Chicago
             return false;
         }
 
+        /// <summary>U015: another house stands here from now on, or none: its doors say so. Danny must not be in it.</summary>
+        public void Alter(int building, string boarded, bool razed)
+        {
+            if (!byBuilding.TryGetValue(building, out var list)) return;
+            foreach (var o in list) { o.Boarded = boarded; o.Razed = razed; o.Open = o.Opens(minute); }
+            if (boarded != null) Clear(list[0]);
+            Block(building);
+        }
+
         void Clear(Place p)
         {
             foreach (var o in byBuilding[p.Plan.building])
@@ -243,7 +256,7 @@ namespace Chicago
                 o.Room = null;
             }
             levels.Remove(p.Plan.building);
-            if (p.Footprint != null) p.Footprint.enabled = true;
+            if (p.Footprint != null) p.Footprint.enabled = !p.Razed;
         }
 
         /// <summary>Once a step: the rooms round Danny are got ready, a piece at a time.</summary>
@@ -360,14 +373,14 @@ namespace Chicago
             foreach (var place in Places)
             {
                 var plan = place.Plan;
-                if (plan.level != LevelOf(plan.building) || !Map.Grow(plan.building_rect, Trigger).Contains(p)) continue;
+                if (place.Razed || plan.level != LevelOf(plan.building) || !Map.Grow(plan.building_rect, Trigger).Contains(p)) continue;
                 var r = place.Room;
                 foreach (var d in plan.doors)
                 {
                     if (d.arch) continue;
                     if ((p - Room.Outside(plan, d, 10f)).magnitude <= reach && !plan.room.Contains(p))
                     {
-                        if (!place.Open) return new Door { Data = d, Outside = true, Prompt = "Try the door", Closed = place.Shut ? "A padlock, and a notice in the window: CLOSED BY ORDER OF THE POLICE." : place.Locked && !string.IsNullOrEmpty(place.Says) ? place.Says : place.Record?.closed is { Length: > 0 } c ? c : "The door's locked." };
+                        if (!place.Open) return new Door { Data = d, Outside = true, Prompt = "Try the door", Closed = place.Boarded != null ? place.Boarded : place.Shut ? "A padlock, and a notice in the window: CLOSED BY ORDER OF THE POLICE." : place.Locked && !string.IsNullOrEmpty(place.Says) ? place.Says : place.Record?.closed is { Length: > 0 } c ? c : "The door's locked." };
                         Whole(place);
                         return new Door { Room = place.Room, Data = d, Outside = true, Prompt = Say(d.inner ? "Through to " : "Enter ", plan.name) };
                     }

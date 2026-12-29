@@ -9,7 +9,7 @@ ART, SPECS = os.path.join(ROOT, "Assets/Chicago/Resources/Art"), os.path.join(RO
 WORDS = {"funeral": "MORROW & DAUGHTER", "gym": "KEOGH'S GYM", "tailor": "T. WEIL", "boarding": "ROOMS", "kits": "KIT'S", "precinct": "POLICE", "arcade": "PENNY ARCADE", "zora": "MADAME ZORA", "league": "CLEAN GOVERNMENT", "fane": "O. FANE",
          "nightcourt": "NIGHT COURT", "bank": "MERCHANTS & DROVERS", "clarion": "THE CLARION", "relief": "RELIEF", "orpheus": "ORPHEUS", "moss": "BOOKS", "harmon": "HARMON WORKS", "dolls": "LITTLE LADY DOLLS", "produce": "PRODUCE", "palace": "MEN 25c",
          "marquis": "MARQUIS OIL", "oldlakes": "OLD LAKES", "tobin": "TOBIN HAULAGE", "unclaimed": "UNCLAIMED FREIGHT", "kitchen": "KITCHEN", "birds": "BIRDS", "smiling": "UMBRELLAS", "exchange": "COATS", "marionettes": "MARIONETTES", "abel": "CLOCKS",
-         "samovar": "BLUE SAMOVAR", "lipski": "LIPSKA", "radio": "WLKC", "library": "LIBRARY", "ravenel": "RAVENEL"}
+         "samovar": "BLUE SAMOVAR", "lipski": "LIPSKA", "radio": "WLKC", "library": "LIBRARY", "ravenel": "RAVENEL", "aunt_vi": "MRS. AMORY", "toth": "FRIENDLY LOANS", "scalise": "SCALISE DENTAL"}
 
 if __name__ == "__main__":
     specs = json.load(open(SPECS, encoding="utf-8")); made = []

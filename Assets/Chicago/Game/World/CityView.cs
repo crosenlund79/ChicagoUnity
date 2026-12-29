@@ -70,6 +70,10 @@ namespace Chicago
         public readonly Collider2D[] Footprints;
         /// <summary>U008: street lamps put out (their glass gone) and props taken off the street (a hydrant knocked off its stand), by index, until mended.</summary>
         public readonly bool[] Dark, Gone;
+        /// <summary>U015: what stands on a lot in place of the house the data has there, by building; null while nothing has changed.</summary>
+        public readonly LotView[] Lots;
+        readonly Dictionary<int, int> lotShadow = new();   // the shadows (by first corner) that go with a house that may go
+        readonly Dictionary<int, List<Stack>> lotSmoke = new();
         readonly List<(Cell cell, Task<MeshBatch> work, Transform staging)> redo = new();
         readonly Transform root, solids;
         public Transform Root => root;
@@ -102,6 +106,7 @@ namespace Chicago
             for (int i = 0; i < cells.Length; i++) cells[i] = new Cell();
             Sort();
             Footprints = new Collider2D[data.buildings.Length];
+            Lots = new LotView[data.buildings.Length];
             Dark = new bool[data.lamps.Length];
             Gone = new bool[data.props.Length];
             Solids();
@@ -199,7 +204,13 @@ namespace Chicago
         {
             var batch = new MeshBatch();
             Ground(batch, c);
-            foreach (int i in c.Buildings) { batch.Host = i + 1; Building(batch, i); }
+            foreach (int i in c.Buildings)
+            {
+                var lot = Lots[i];
+                batch.Host = lot is { Open: true } ? 0 : i + 1;
+                if (lot != null) lot.Draw(batch);
+                if (lot == null || lot.House != null) Building(batch, lot?.House ?? Data.buildings[i]);
+            }
             batch.Host = 0;
             Props(batch, c);
             Lamps(batch, c);
@@ -380,9 +391,8 @@ namespace Chicago
 
         // ------------------------------------------------------------------ buildings
 
-        void Building(MeshBatch batch, int index)
+        static void Building(MeshBatch batch, BuildingData b)
         {
-            var b = Data.buildings[index];
             float height = b.storeys * Map.Storey;
             int wall = Z.Order(Z.Wall, b.storeys), wallGlow = Z.Order(Z.WallGlow, b.storeys), roof = Z.Order(Z.Roof + b.storeys);
             foreach (var f in b.faces)
@@ -478,8 +488,8 @@ namespace Chicago
             }
             foreach (int i in cell.Buildings)
             {
-                var b = Data.buildings[i];
-                if (!Shopfronts.Contains(b.facade) || b.front == Vector2.zero) continue;
+                var b = Lots[i] == null ? Data.buildings[i] : Lots[i].Open || Lots[i].Unlit ? null : Lots[i].House;
+                if (b == null || !Shopfronts.Contains(b.facade) || b.front == Vector2.zero) continue;
                 Vector2 along = MapMath.Orthogonal(b.front), size = b.rect.size;
                 float length = Mathf.Abs(Vector2.Dot(along, size));
                 Vector2 mid = b.rect.center + b.front * Mathf.Abs(Vector2.Dot(b.front, size)) * .5f;
@@ -565,7 +575,11 @@ namespace Chicago
         /// <summary>Boards, chain-link or iron railings: the upright faces lean like the walls, the rail and the posts lie on top.</summary>
         void Fences(MeshBatch batch, Cell cell)
         {
-            foreach (var f in cell.Fences)
+            foreach (var f in cell.Fences) Fence(batch, f);
+        }
+
+        internal static void Fence(MeshBatch batch, FencePiece f)
+        {
             {
                 Vector2 a = f.A, b = f.B, along = (b - a).normalized, side = MapMath.Orthogonal(along);
                 float length = (b - a).magnitude, u0 = f.U / 64f, u1 = (f.U + length) / 64f;
@@ -697,7 +711,7 @@ namespace Chicago
 
         void Shadows(MeshBatch batch, Cell cell)
         {
-            foreach (int t in cell.Shadow) batch.Triangle(Plain, Z.Order(Z.Shadow), Data.shadow_mesh.v, null, t, t + 1, t + 2, new Color(0, 0, .02f), Data.shadow_mesh.a);
+            foreach (int t in cell.Shadow) if (!lotShadow.TryGetValue(t, out int lot) || Lots[lot] == null) batch.Triangle(Plain, Z.Order(Z.Shadow), Data.shadow_mesh.v, null, t, t + 1, t + 2, new Color(0, 0, .02f), Data.shadow_mesh.a);
             foreach (int i in cell.Props)
             {
                 var p = Data.props[i];
@@ -707,6 +721,74 @@ namespace Chicago
                     p.rot, 0, new Color(1, 1, 1, .75f * UnderLamp(p.pos)));
             }
         }
+
+        // ------------------------------------------------------------------ U015: lots whose house comes and goes
+
+        /// <summary>Before the first street is drawn: these houses may change, so their shadows and chimneys are kept apart from the rest.</summary>
+        public void Reserve(IEnumerable<int> buildings)
+        {
+            var v = Data.shadow_mesh.v;
+            foreach (int i in buildings)
+            {
+                Rect r = Data.buildings[i].rect;
+                bool On(int k, out int side)
+                {
+                    float x = v[k * 2], y = v[k * 2 + 1];
+                    side = (Mathf.Abs(x - r.xMin) < .8f ? 1 : 0) | (Mathf.Abs(x - r.xMax) < .8f ? 2 : 0) | (Mathf.Abs(y - r.yMin) < .8f ? 4 : 0) | (Mathf.Abs(y - r.yMax) < .8f ? 8 : 0);
+                    return side != 0 && x > r.xMin - .8f && x < r.xMax + .8f && y > r.yMin - .8f && y < r.yMax + .8f;
+                }
+                for (int t = 0; t + 5 < v.Length / 2; t += 3)
+                {
+                    // each edge of a house throws pieces of four corners: two triangles, the first beginning along the wall
+                    if (!On(t, out int a) || !On(t + 1, out int b) || (a & b) == 0) continue;
+                    var mid = new Vector2((v[t * 2] + v[t * 2 + 2] + v[t * 2 + 4]) / 3f, (v[t * 2 + 1] + v[t * 2 + 3] + v[t * 2 + 5]) / 3f);
+                    if (r.Contains(mid)) continue;   // a neighbour's, falling on this lot
+                    lotShadow[t] = i;
+                    if (Mathf.Abs(v[t * 2] - v[t * 2 + 6]) < .1f && Mathf.Abs(v[t * 2 + 1] - v[t * 2 + 7]) < .1f) lotShadow[t + 3] = i;
+                }
+                var c = At(r.center);
+                lotSmoke[i] = c.Smoke.FindAll(s => r.Contains(s.Pos));
+            }
+        }
+
+        /// <summary>Something else stands on a lot from now on (null: its house again). Out of the player's sight, please.</summary>
+        public void Change(int building, LotView view)
+        {
+            Lots[building] = view;
+            Rect r = Data.buildings[building].rect;
+            if (lotSmoke.TryGetValue(building, out var smoke) && smoke.Count > 0)
+            {
+                var c = At(r.center);
+                c.Smoke.RemoveAll(smoke.Contains);
+                if (view == null) c.Smoke.AddRange(smoke);
+            }
+            var done = new HashSet<Cell>();
+            foreach (var p in new[] { r.center, new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax) })
+                if (done.Add(At(p)))
+                {
+                    var c = At(p);
+                    // what is being drawn now, or lies drawn and unshown, is of the old house
+                    if (!c.Ready && c.Work != null) { c.Work = null; if (c.Root != null) { MeshBatch.Destroy(c.Root); c.Root = null; } c.Fog.Clear(); }
+                    Refresh(p);
+                }
+        }
+
+        /// <summary>The ground shadow of a block of so many storeys: a dark hem all round it, and the long side away from the moon.</summary>
+        internal static void Shade(MeshBatch batch, Rect r, float storeys)
+        {
+            int order = Z.Order(Z.Shadow);
+            Color near = new(0, 0, .02f, .55f), cast = new(0, 0, .02f, .42f), none = new(0, 0, .02f, 0);
+            Vector2[] c = Points(r), o = Points(Map.Grow(r, 18f));
+            var flat = new float[4];
+            for (int i = 0; i < 4; i++) { int j = (i + 1) % 4; batch.Quad(Plain, order, new[] { c[i], c[j], o[j], o[i] }, flat, null, new[] { near, near, none, none }); }
+            Vector2 off = ShadowDir * (16.8f * storeys);
+            batch.Quad(Plain, order, new[] { c[1], c[2], c[2] + off, c[1] + off }, flat, null, new[] { cast, cast, none, none });
+            batch.Quad(Plain, order, new[] { c[2], c[3], c[3] + off, c[2] + off }, flat, null, new[] { cast, cast, none, none });
+        }
+
+        internal static void Block(MeshBatch batch, BuildingData b) => Building(batch, b);
+        internal static void Blot(MeshBatch batch, Vector2 at, Vector2 size, float rot) =>
+            batch.Sprite(Blob, Z.Order(Z.Shadow, 1), at + ShadowDir * (Mathf.Min(size.x, size.y) * .3f + 3f), size * 1.2f + new Vector2(6, 6), rot, 0, new Color(1, 1, 1, .7f));
 
         // ------------------------------------------------------------------ places
 

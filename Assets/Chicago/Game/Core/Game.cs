@@ -92,6 +92,7 @@ namespace Chicago
             TrafficDriver.Overtake = Widening.On ? 100f : 56f;
             if (Widening.On) { CrowdPlan.Wide = true; CrowdPlan.KeepRight = 18f; CrowdPlan.ToWall = 44f; }
             city = new CityView(whole, transform);
+            FindLots();   // U015
             Physics2D.SyncTransforms();
             View = new CityCamera(Camera.main, data.bounds);
             light = new LightField();
@@ -144,6 +145,7 @@ namespace Chicago
             MakeHarbor(actors);   // U009
             MakeGarage();   // U010.5
             MakeNight();
+            MakeLiving(actors);   // U015
 
             Options = Options.Load();
             Options.Apply(sounds, sky);
@@ -164,7 +166,7 @@ namespace Chicago
         {
             yield return null;
             yield return null;
-            try { if (!Acoustics.Build(data.buildings, Rooms.Places.Select(p => p.Plan), data.bounds)) Debug.LogWarning("No Steam Audio scene: sounds go through walls."); }
+            try { if (!Acoustics.Build(data.buildings.Where((_, i) => !IsLot(i)), Rooms.Places.Select(p => p.Plan), data.bounds)) Debug.LogWarning("No Steam Audio scene: sounds go through walls."); }
             catch (System.Exception e) { Debug.LogWarning("The acoustic city could not be made; sounds go through walls. " + e.Message); }
             Debug.Log($"Acoustic city: {Acoustics.Triangles} triangles.");
         }
@@ -294,6 +296,7 @@ namespace Chicago
             BeginBodies(from);   // U012
             BeginCemetery();
             BeginJoyride();
+            BeginLiving();   // U015
             Guide.Restore(from?.Destination);
             Controls.Clear();
             Player.LockFire();
@@ -495,6 +498,7 @@ namespace Chicago
             SleptHarbor();
             var found = new List<string>();
             BodiesOvernight(found);   // U012
+            LotsOvernight(found);   // U015
             string news = until == "evening" ? "The street lamps are coming on." : "The city's been up for hours.";
             if (found.Count > 0) news += "\n\n" + string.Join("\n", found);
             if (worse.Count > 0) news += $"\n\nYour {BodyCondition.Names[worse[0]].ToLowerInvariant()} throbs. It wants a doctor.";
@@ -513,6 +517,7 @@ namespace Chicago
             NewNightWorks();
             NewNightHarbor();
             NewNightGarage();
+            NewNightLiving();   // U015
         }
 
         void PassTime(float dt)
@@ -585,6 +590,7 @@ namespace Chicago
             TickCemetery(dt, playing);
             TickHarbor(dt, playing);
             TickJoyride(dt, playing);
+            TickLiving(dt, playing);   // U015
             if (playing) { TickGarage(dt); TickPhones(); TickNight(dt); TickAffairs(dt); TickQuests(dt); }
             Meter.City.End();
             Meter.Life.Begin();
@@ -670,6 +676,7 @@ namespace Chicago
             DrawBodies();   // U012
             DrawCemetery();
             DrawHarbor(dt);
+            DrawLiving(dt);   // U015
             Crews.Draw(city, View, light);
             DrawLaw();
             Meter.Draw.End();

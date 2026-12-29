@@ -218,6 +218,7 @@ namespace Chicago
             foreach (var o in r.Chop.Orders.Where(o => o.Open))
                 lines.Add($"  Wanted by {(o.Buyer == "kaz" ? "Kaz" : "Leon")}: {o.Words}, to {(o.Garage == "market" ? "the Market Street Garage" : "the freight shed")} by night {o.Expires}. {Rackets.Dollars(o.Pay)}.");
             if (r.Chop.Delivered > 0 || r.Chop.Rejected > 0) lines.Add($"  Cars delivered: {r.Chop.Delivered} ({Rackets.Dollars(r.Chop.Paid)}); turned away: {r.Chop.Rejected}.");
+            lines.AddRange(LivingLines());   // U015
             if (r.Goods.Carried.Count > 0)
                 lines.Add("  In your pockets: " + string.Join("; ", r.Goods.Carried.Select(i => i.Name + (i.Hot ? " (on the police list)" : ""))) + ".");
             if (r.Burglary.Done > 0) lines.Add($"  Homes broken into: {r.Burglary.Done}; reported: {r.Burglary.Caught}.");
@@ -568,7 +569,7 @@ namespace Chicago
         {
             if (door.Room != null || door.Data == null) return;
             var pl = PlaceOfDoor(door.Data);
-            if (!Home(pl) || pl.Open || pl.Shut || pl.Forced) return;
+            if (!Home(pl) || pl.Open || pl.Shut || pl.Forced || pl.Boarded != null) return;
             Vector2 at = Room.Outside(pl.Plan, door.Data, 8f);
             targets.Add(new Target { Kind = TargetKind.Crime, What = new CrimeAct { Kind = "force", Place = pl }, At = at, InReach = true, Score = .5f + (at - me).magnitude / 24f, Prompt = Rackets.Burglary.Fresh(pl.Record.id, Rackets.Night) ? "Force the door (new lock)" : "Force the door" });
         }

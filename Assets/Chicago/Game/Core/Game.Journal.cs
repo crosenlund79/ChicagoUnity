@@ -365,9 +365,14 @@ namespace Chicago
             }
             string text = followed is { Story: not "", Steps: { Count: > 0 } } ? $"<b>{followed.Title}</b>\n{followed.Objective}" : followed != null ? followed.Standing != "" ? followed.Standing : followed.Objective : Followed();
             Vector2? at = followed?.Where;
+            // U015: work in hand, in a line under whatever else there is; it leads the way only when nothing else does
+            var work = WorkInHand();
+            if (work.line != "") text = (text != "" ? text + "\n" : "") + $"<color=#b8a888>{work.line}</color>";
+            string followedId = followed?.Id ?? "", followedPlace = followed?.WhereName;
+            if (at == null && followed == null && work.at != null) (at, followedId, followedPlace) = (work.at, "work", work.place);
             hud.Law(Police.WantedWords(Police.Wanted), text);
             hud.Track(at);
-            Guide.Follow(followed?.Id ?? "", followed?.WhereName, at);
+            Guide.Follow(followedId, followedPlace, at);
         }
     }
 }

@@ -176,3 +176,5 @@ ui/quest_won 1
 ui/quest_lost 1
 ui/success 1
 ui/denied 1
+encounter/whimper 1
+street/knock 1

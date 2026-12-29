@@ -37,8 +37,8 @@ namespace Chicago
             public Row Type(string label, string hint, Func<string, string> act) { Custom = new Typed { Label = label, Hint = hint, Do = act }; return this; }
         }
 
-        public const string Player = "Player", Vehicles = "Vehicles", World = "World", Travel = "Travel", Missions = "Missions & Story", QuestBook = "Quests", Crime = "Crime & Police", People = "People", Diagnostics = "Diagnostics", Help = "Help";
-        public static readonly string[] Sections = { Player, Vehicles, World, Travel, Missions, QuestBook, Crime, People, Diagnostics, Help };
+        public const string Player = "Player", Vehicles = "Vehicles", World = "World", Travel = "Travel", Missions = "Missions & Story", QuestBook = "Quests", CityLife = "City Life", Crime = "Crime & Police", People = "People", Diagnostics = "Diagnostics", Help = "Help";
+        public static readonly string[] Sections = { Player, Vehicles, World, Travel, Missions, QuestBook, CityLife, Crime, People, Diagnostics, Help };
 
         readonly Game game;
         List<Row> into;
@@ -98,6 +98,7 @@ namespace Chicago
                 case Travel: TravelRows(); break;
                 case Missions: MissionRows(); break;
                 case QuestBook: QuestRows(); break;
+                case CityLife: CityLifeRows(); break;
                 case Crime: CrimeRows(); break;
                 case People: PeopleRows(); break;
                 case Diagnostics: DiagnosticRows(); break;
@@ -264,6 +265,38 @@ namespace Chicago
             group = "The gangs";
             R("Trouble", null, () => $"{game.Crews.Crews.Count} armed crews out").Can("Drive-by at Danny", () => game.DevDriveBy(1)).Can("Drive-by at a passer-by", () => game.DevDriveBy(2)).Can("Two crews at once", () => game.DevDriveBy(3)).Can("Street fight", game.DevClash);
             foreach (var o in game.Rackets.Orgs.Orgs) { string id = o.Id; R(o.Name, null, () => game.DevOrgWords(id)).Can("Warmer", () => game.DevWarm(id, .25f)).Can("Colder", () => game.DevWarm(id, -.25f)); }
+        }
+
+        /// <summary>U015: encounters, debts, the houses that come and go, and work.</summary>
+        void CityLifeRows()
+        {
+            group = "Encounters";
+            R("What Danny comes upon", "Put up near a fitting place, with Danny a little way off. Close the window and walk up.", () => game.DevEncounters()).Can("Take it away", game.DevNoEncounter).Can("Forget them all", game.DevForgetEncounters);
+            foreach (var e in Encounters.All) { var s = e; R(s.Title, $"By itself {s.From % 24:0}:00 to {s.To % 24:0}:00, from night {s.Night}, {s.Every} nights apart.", () => game.DevEncounter(s.Id)).Can("Bring it about", () => game.DevStage(s.Id)); }
+            group = "Houses that change";
+            R("All of them", null).Can("Next stage", () => game.DevLots()).Can("Let what is due happen", game.DevLotsDue);
+            foreach (var plot in Properties.Plots)
+            {
+                var p = plot;
+                var row = R($"{p.Becomes} ({p.Street})", p.Was, () => game.DevLot(p.Id)).Can("Go there", () => game.DevToLot(p.Id)).Can("Next stage", () => game.DevLotTo(p.Id, null));
+                foreach (var stage in Properties.Stages) { string s = stage; row.Can(s, () => game.DevLotTo(p.Id, s)); }
+            }
+            group = "Work";
+            R("Work in hand", null, game.DevWork).Can("Do the next step", game.DevWorkStep).Can("Lose it", game.DevWorkLose).Can("Rest all kinds", game.DevWorkRest);
+            foreach (var from in Livelihood.Gigs.Select(g => g.From).Distinct())
+            {
+                string who = from;
+                var row = R(Conversations.Names.TryGetValue(who, out var n) ? n : who, string.Join(", ", Livelihood.Gigs.Where(g => g.From == who).Select(g => Livelihood.Title(g.Kind).ToLowerInvariant())), () => game.DevOffer(who));
+                if (who != "foreman") row.Can("Go there", () => game.DevToPerson(who));
+                foreach (var g in Livelihood.Gigs.Where(g => g.From == who)) { string kind = g.Kind; row.Can($"Take: {Livelihood.Title(kind).ToLowerInvariant()}", () => game.DevTake(who, kind)); }
+            }
+            group = "Who owes whom";
+            R("The books", "A night for the debts alone.", () => $"{game.Rackets.Debts.Book.Count(d => d.Open)} open, {Rackets.Dollars(game.Rackets.Debts.Book.Where(d => d.Open).Sum(d => d.Owed))} in all").Can("A night passes", game.DevDebtNight).Looks("What happened", game.DevDebtNews);
+            foreach (var debt in game.Rackets.Debts.Book)
+            {
+                string id = debt.Id;
+                R($"{debt.Name}, to {Debts.Of(debt.Lender).Short}", debt.What, () => game.DevDebt(id)).Can("Go there", () => game.DevToDebt(id)).Can("Due now", () => game.DevDebtSet(id, "due")).Can("Two behind", () => game.DevDebtSet(id, "behind")).Can("Dispute it", () => game.DevDebtSet(id, "dispute")).Can("Paid off", () => game.DevDebtSet(id, "paid"));
+            }
         }
 
         void PeopleRows()

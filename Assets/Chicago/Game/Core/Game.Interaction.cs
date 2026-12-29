@@ -13,7 +13,7 @@ namespace Chicago
     /// </summary>
     public partial class Game
     {
-        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train, Crime, Phone, Guest, Mechanic, Body }
+        public enum TargetKind { Spot, Contact, Scene, Stand, Mission, Lefty, Officer, Furniture, Door, Car, Tenant, Knock, Link, Hatch, Train, Crime, Phone, Guest, Mechanic, Body, Living }
 
         public struct Target
         {
@@ -84,6 +84,7 @@ namespace Chicago
                 RoomPhones(room, me);   // U010.5
                 HarborTargets(room, me);   // U009
                 BodyTargets(me);   // U012
+                LivingTargets(room, me);   // U015
                 if (room.Network) Trains(me);
                 foreach (var d in room.Data.doors)
                 {
@@ -108,6 +109,7 @@ namespace Chicago
                 MechanicTargets(me);
                 HarborTargets(null, me);   // U009
                 BodyTargets(me);   // U012
+                LivingTargets(null, me);   // U015
                 foreach (var o in Police.Officers)
                     if (!o.Down && !o.Brain.Hunting && o.Body.Active) Add(TargetKind.Officer, o, o.Body.Pos, (o.Body.Pos - me).magnitude, 46f, 0, Rooms.Say("Talk to ", o.Name));
             }
@@ -278,6 +280,7 @@ namespace Chicago
                 case TargetKind.Guest: return Chat((Person)t.What);
                 case TargetKind.Mechanic: return UseMechanic();
                 case TargetKind.Body: return UseBody((BodyAct)t.What);
+                case TargetKind.Living: return Live((LivingAct)t.What);
             }
             return false;
         }

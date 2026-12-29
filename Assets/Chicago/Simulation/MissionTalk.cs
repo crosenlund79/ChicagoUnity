@@ -16,8 +16,10 @@ namespace Chicago.Simulation
         Page Say(string who, string step, TalkContext x)
         {
             if (step.StartsWith("q.")) return QuestPage(who, step, x);
+            if (step.StartsWith("w15.") || Strangers(who)) return LivingPage(who, step, x);   // U015
             var page = Ours(who, step, x);
             if (page != null) QuestChoices(who, step, page, x);
+            if (page != null) LivingChoices(who, step, page, x);   // U015
             return page;
         }
 

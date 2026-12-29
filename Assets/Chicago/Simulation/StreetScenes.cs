@@ -104,6 +104,8 @@ namespace Chicago.Simulation
         /// <summary>What the two women are saying: a piece of talk the street has heard (Sal's chair hears everything), told as gossip.</summary>
         public static string StreetTalk(Rackets r)
         {
+            // U015: who is behind, who has gone, what they are pulling down: as good as a wedding
+            if (r.Debts.Fresh(r.Night) is { Told: false } owed) { owed.Told = true; return "Did you hear? " + owed.Text; }
             var item = r.Rumours.KnownTo("sal").FirstOrDefault(i => i.Night >= r.Night - 2);
             if (item == null) return "Did you hear? The Murphy girl's getting married. To the iceman!";
             return item.Kind switch

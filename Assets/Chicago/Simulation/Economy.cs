@@ -238,6 +238,11 @@ namespace Chicago.Simulation
         public Affairs Affairs = new();
         /// <summary>U013: the quests (none begun in older saves).</summary>
         public Quests Quests = new();
+        /// <summary>U015: the houses that come and go; who owes whom; Danny's odd jobs; what he has come upon.</summary>
+        public Properties Lots = new();
+        public Debts Debts = new();
+        public Livelihood Living = new();
+        public Encounters Seen = new();
         /// <summary>U004: which pieces of talk (Rumours.Item.Id) each person has already passed on to Danny.</summary>
         public Dictionary<string, List<int>> GossipTold = new();
         /// <summary>U004: the night Danny last bought the paper (-1 never).</summary>
@@ -445,6 +450,8 @@ namespace Chicago.Simulation
             Mercer.EndNight(this, Night - 1);
             Intel.EndNight(Night - 1);
             Affairs.EndNight(this);   // U011
+            Debts.EndNight(this);   // U015
+            Living.EndNight(this);
             foreach (var (to, rumour) in Rumours.Spread()) Hear(to, rumour);
             Rumours.Forget(Night);
             if (PromiseDue >= 0 && Night > PromiseDue)
