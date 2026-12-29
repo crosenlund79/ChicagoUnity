@@ -171,6 +171,20 @@ gaming room, the cab and journal cues, the crowd's murmur and laughter, the acco
 
 Nothing was bought. The account can't exceed its limit.
 
+## U015 (2026-12-30): two sounds, and what waits
+
+The account had 56 credits left and renews on 2 January 2027. They went on the two sounds nothing older could stand in for:
+`encounter/whimper` and `street/knock` (ElevenLabs Sound Effects, 52 credits, `Tools/audio/u015_generation.jsonl`). Nothing was bought.
+No person has listened to them.
+
+Until the rest is made, the game plays older recordings that come near (`Near` in `Game/Core/Game.Living.cs`): a wrench for the hammer,
+prying for the saw, a crate for rubble, a four-cylinder idling for the mixer, dragging for concrete, cards for an envelope.
+When there are credits, both scripts make only what is missing, and stop if the balance does not cover it:
+
+- `python Tools/audio/u015_sounds.py` (about 600 credits)
+- `python Tools/voices/u015_voices.py --credits 3000` (35 lines, 2,700 characters: Aunt Vi, Ferdy, Toth, Imre, Scalise, Ox, the foreman, the
+  people in the encounters; voices from U003 and U004's cast). The game finds them by name, with no change in code.
+
 ## How the game plays them (since U014)
 
 - **Volumes:** master, music, voices, effects, vehicles, the street, weather, menus and papers. Each is a group of `Resources/Audio/City.mixer`,

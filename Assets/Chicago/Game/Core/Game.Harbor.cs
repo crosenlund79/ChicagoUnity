@@ -272,7 +272,7 @@ namespace Chicago
                 if (h != null) { if (!on) h.Leaving = true; return; }
                 if (on && (at - Player.Pos).magnitude < 1500 && !Hidden(at)) Put("named", id, look, seed, at, facing, round);
             }
-            Named("u_brody", "characters/foreman", 901, new(4560, 4690), 0, 7, 2);
+            Named("u_brody", "characters/foreman", 901, BrodyAt, 0, 7, 2);
             Named("u_oakes", "characters/police", 902, new(4200, 5540), 0, 18, 6, new(4200, 5540), new(4590, 5540), new(4590, 5170), new(4200, 5170), new(4590, 5170), new(4590, 5540));
             Named("u_pinky", "characters/rival", 903, new(4216, 5140), 1.2f, 16, 3);
             Named("u_polk", "characters/worker", 904, new(1420, 5560), -1.5f, 7, 23);
@@ -281,6 +281,9 @@ namespace Chicago
             if (!day) Named("watch/customs", "characters/police", 906, new(4566, 6190), 0, 18.5f, 6.5f, new(4566, 6190), new(4566, 5670), new(4566, 6190));
             if (!day && Docks.GuardedUntil >= Rackets.Night) Named("watch/second", "characters/worker", 907, new(4516, 5840), 0, 18.5f, 6.5f, new(4516, 5840), new(4516, 6100), new(4516, 5840));
         }
+
+        /// <summary>Where Brody stands on the north docks: he keeps no room.</summary>
+        static readonly Vector2 BrodyAt = new(4560, 4690);
 
         /// <summary>Somebody appearing there would be seen to appear (the first moments after arriving excepted: the place was busy already).</summary>
         bool Hidden(Vector2 at) => View.View.Contains(at) && Time.time - arrivedAt > 1.5f;

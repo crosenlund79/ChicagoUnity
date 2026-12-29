@@ -33,6 +33,8 @@ namespace Chicago
         Encounter enc;
         float encounterDue;
         Transform encActors;
+        /// <summary>The bodies of earlier ones, worn again: most are put up and taken down without Danny ever coming by.</summary>
+        readonly List<Person> encPeople = new();
         readonly Dictionary<string, DynamicQuads> encQuads = new();
 
         void MakeEncounters(Transform actors)
@@ -46,7 +48,7 @@ namespace Chicago
         void EndEncounter()
         {
             if (enc == null) return;
-            foreach (var p in enc.Cast.Values) if (p.Down) stunned.Add(p); else p.Active = false;
+            foreach (var p in enc.Cast.Values) if (p.Down) { stunned.Add(p); encPeople.Remove(p); } else p.Active = false;
             enc = null;
         }
 
@@ -82,7 +84,11 @@ namespace Chicago
             int seed = Draw.Hash("enc", id, r.Night);
             Person Put(string role, string look, Vector2 at, Vector2 facing, int k = 0)
             {
-                var p = new Person(encActors, "enc:" + role, "characters/" + look, Appearances.Of("characters/" + look, seed + role.GetHashCode() + k), seed + k);
+                string dress = "characters/" + look, fig = Appearances.Of(dress, seed + role.GetHashCode() + k);
+                var p = encPeople.Find(x => x.Id == "enc:" + role && !x.Active && !x.Down && !stunned.Contains(x));
+                if (p == null) encPeople.Add(p = new Person(encActors, "enc:" + role, dress, fig, seed + k)); else p.Dress(dress, fig, seed + k, false);
+                p.Solid = true;
+                p.WalkSpeed = 108f;
                 p.Place(at, MapMath.Angle(facing - at));
                 p.OnPavement = e.Room == null;
                 p.Active = true;
@@ -129,8 +135,10 @@ namespace Chicago
                     (e.Lot, e.At, e.Place, e.Body, e.By) = (lot, lot.View.Pit, lot.Plot.Street, true, "");
                     foreach (var p in crew) if (!p.Down) p.Active = false;
                     if (foreman != null) foreman.Active = false;
-                    Put("older", "worker", e.At + new Vector2(0, 36f), e.At).Solid = false;
-                    Put("younger", "worker", Vector2.Lerp(lot.View.Mixer, e.At, .45f) + new Vector2(0, 30f), e.At, 3).Solid = false;
+                    Vector2 beside = e.At + new Vector2(0, 36f), by = Vector2.Lerp(lot.View.Mixer, e.At, .45f) + new Vector2(0, 30f);
+                    Vector2 one = lot.View.Stand(beside) ?? beside, two = lot.View.Stand(by, new[] { one }) ?? by;
+                    Put("older", "worker", one, e.At).Solid = false;
+                    Put("younger", "worker", two, e.At, 3).Solid = false;
                     break;
                 }
                 case "shopkeeper":

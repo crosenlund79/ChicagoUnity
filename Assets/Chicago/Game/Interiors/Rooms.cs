@@ -351,7 +351,7 @@ namespace Chicago
         public bool Follow(Vector2 p, bool onFoot, bool instantly = false)
         {
             if (instantly && onFoot)
-                foreach (var place in Places) if (place.Plan.level == LevelOf(place.Plan.building) && place.Plan.building_rect.Contains(p)) Whole(place);
+                foreach (var place in Places) if (!place.Razed && place.Plan.level == LevelOf(place.Plan.building) && place.Plan.building_rect.Contains(p)) Whole(place);
             var now = onFoot ? At(p) : null;
             // off the street's level there is nowhere else to be: in the thickness of a wall he is still where he was
             if (now == null && onFoot && Level != 0 && Current.Data.building_rect.Contains(p)) now = Current;

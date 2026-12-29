@@ -33,8 +33,8 @@ namespace Chicago
         readonly UnityEngine.UI.Image crosshairImage;
         readonly RectTransform top, promptPanel, carPanel, gunPanel, helpPanel, talkPanel, crosshair, bars;
         readonly Image cardBack, upperBar, lowerBar, dark;
-        readonly Button[] answers = new Button[5];
-        readonly Text[] answerTexts = new Text[5];
+        readonly Button[] answers = new Button[6];   // U015: Rourke can have six things to talk about, and the sixth was the goodbye
+        readonly Text[] answerTexts = new Text[6];
         readonly List<Bubble> bubbles = new();
         readonly RectTransform bubbleLayer;
         float noticeLeft, helpLeft, cardLeft, cardTime;

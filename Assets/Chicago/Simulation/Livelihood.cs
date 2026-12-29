@@ -52,7 +52,7 @@ namespace Chicago.Simulation
 
         public static readonly Gig[] Gigs =
         {
-            new() { From = "rourke", Kind = Protection, Pay = 500, Risk = .25f, To = new[] { "weil@tailor", "belka@belka", "greer@arcade", "zora@zora" }, Words = "\"Regular's collector has the mumps. At forty.\" Rourke writes on the back of a menu. \"{who}. They know what it's for. You bring it here, all of it, and {pay} of it's yours.\"" },
+            new() { From = "rourke", Kind = Protection, Pay = 500, Risk = .25f, To = new[] { "weil@tailor", "belka@belka", "fitz@arcade", "zora@zora" }, Words = "\"Regular's collector has the mumps. At forty.\" Rourke writes on the back of a menu. \"{who}. They know what it's for. You bring it here, all of it, and {pay} of it's yours.\"" },
             new() { From = "kaz", Kind = Protection, Pay = 600, Risk = .35f, To = new[] { "cantor@birds", "roth@exchange", "kasimir@marionettes", "lipska@lipski" }, Words = "\"My cousin does the Market round. My cousin is in love, he forgets doors.\" Kaz holds up fingers. \"{who}. Be polite, they're customers. {pay}, when it's on this table.\"" },
             new() { From = "prantl", Kind = Bootleg, Pay = 600, Risk = .35f, To = Bars, Words = "\"There is a case that isn't on the books,\" says Prantl to the vat. \"For {place}. It's awake, the yeast, so don't shake it. {pay}.\"" },
             new() { From = "sal", Kind = Bootleg, Pay = 450, Risk = .25f, To = Bars, Words = "\"I got a hatbox here,\" says Sal, \"that clinks. {place} is waiting for it. {pay}, and you never had a haircut.\"" },

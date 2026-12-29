@@ -3,6 +3,16 @@
 Reference: the Godot game (DudeThatsMyCar, `claude/chicago-good-night-build`, commit `4e0a402`), never changed.
 Faithful first, better second.
 
+## U015: The City Never Sleeps
+
+Life that goes on without Mercer, and none of it a quest (`Docs/LIVING_CITY_U015.md`, `Docs/PLAYTEST_U015.md`).
+
+- **Work** (`Simulation/Livelihood.cs`): nine kinds from twenty-odd people, asked for in talk, a line on the screen, pay that tires.
+- **Debts** (`Simulation/Debts.cs`): four lenders, their callers, twelve customers; a night at a time, with or without him.
+- **Encounters** (`Simulation/Encounters.cs`): eight things to come upon, rarely; what he saw can be sold, or told.
+- **Houses that change** (`Simulation/Properties.cs`, `World/LotView.cs`): six of them, from standing to rubble to something else.
+- **Tools**: a City Life section. `-smoke <folder> u015rules|u015lots|u015work|u015enc|u015look` checks it.
+
 ## U014: The Sound of Chicago
 
 The effects made anew, sounds that have a place, and the cheat menu for everybody (`Docs/AUDIO.md`, `Docs/PLAYTEST_U014.md`).

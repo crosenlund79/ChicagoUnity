@@ -75,7 +75,7 @@ namespace Chicago
         /// <summary>Behind the bollard on the north docks.</summary>
         static Vector2 ParcelAt => Corners["northdock"] + new Vector2(26f, 18f);
 
-        Vector2? WhereTo(Livelihood.Job j) => j.Ready ? j.From == "foreman" ? PlaceAt(j.Place) : WhereIs(j.From) : j.Kind == Livelihood.Smuggle && j.Step == "fetch" ? ParcelAt : PlaceAt(j.Place);
+        Vector2? WhereTo(Livelihood.Job j) => j.Ready ? j.From == "foreman" ? PlaceAt(j.Place) : WhereIs(j.From) ?? (j.From == "u_brody" ? BrodyAt : null) : j.Kind == Livelihood.Smuggle && j.Step == "fetch" ? ParcelAt : PlaceAt(j.Place);
 
         /// <summary>The compact line under whatever else Danny is about, and where it leads.</summary>
         (string line, Vector2? at, string place) WorkInHand()

@@ -49,12 +49,27 @@ namespace Chicago
             return $"{Properties.Words(s.Plot, to)}";
         }
 
+        /// <summary>The men on a site as they would be put there, and which of them stand in something: for the checks.</summary>
+        internal string DevCrewBadly(string id)
+        {
+            var s = SiteOf(id);
+            if (s?.View is not { Open: true } v) return "no site";
+            Muster(s);
+            crewAt = s;
+            Physics2D.SyncTransforms();
+            string bad = string.Join(" ", crew.Take(crewHere).Append(foreman).Where(p => Physics2D.OverlapPoint(Map.ToUnity(p.Pos), PhysicsLayers.WorldMask) != null).Select(p => p.Pos.ToString()));
+            return bad;
+        }
+
+        /// <summary>What stands there to be seen (not what the ledger says): for the checks.</summary>
+        internal string DevLotShown(string id) => SiteOf(id) is { } s ? s.View?.Stage ?? Properties.Standing : "no such house";
         internal string DevLots() { foreach (var s in lotSites) DevLotTo(s.Plot.Id, null); return "Every one of them moved on."; }
         internal string DevLotsDue() { int n = lotSites.Count(MoveOn); return $"{n} moved on; the others aren't due."; }
 
         internal string DevToLot(string id)
         {
             var s = SiteOf(id);
+            if (s == null) return "!There is no such house.";
             var d = data.buildings[s.Index];
             Vector2 at = s.View != null ? s.View.Outside : StreetDoorOf(id) ?? d.rect.center;
             return DevGo(at + d.front * 14f, null, $"{s.Plot.Street}, {s.Plot.Becomes}");

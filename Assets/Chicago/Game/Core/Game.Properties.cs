@@ -27,6 +27,7 @@ namespace Chicago
         readonly List<Person> crew = new();
         Person foreman;
         Site crewAt;
+        int crewHere;
         float lotsDue, siteNoise, mixerNoise;
 
         bool IsLot(int building) => lotSites.Exists(s => s.Index == building);
@@ -36,7 +37,7 @@ namespace Chicago
         {
             foreach (var plot in Properties.Plots)
             {
-                var plan = data.interiors.FirstOrDefault(i => i.id == plot.Id);
+                var plan = data.rooms.FirstOrDefault(r => r.id == plot.Id)?.plan;   // by its record: the plan's own id is another (bld/...)
                 if (plan == null) { Debug.LogWarning($"No house {plot.Id}: that lot stays as it is."); continue; }
                 lotSites.Add(new Site { Plot = plot, Index = plan.building });
             }
@@ -140,7 +141,7 @@ namespace Chicago
             if (crewAt == null) return;
             bool work = Clock.Hour is >= 7f and < 18f;
             bool dark = enc != null && enc.Lot == crewAt;
-            foreach (var p in crew)
+            foreach (var p in crew.Take(crewHere))
             {
                 if (p.Down) continue;
                 if (p.Active != work && !View.View.Contains(p.Pos)) p.Active = work;
@@ -171,18 +172,26 @@ namespace Chicago
             Vector2[] at = StageOf(s) == Properties.Building
                 ? new[] { v.Mixer - (v.Mixer - v.Yard).normalized * 40f, v.Pit + new Vector2(0, 34f), v.Corner }
                 : new[] { v.Yard, v.Corner, v.Gate + v.In * 30f };
-            for (int i = 0; i < 3; i++)
+            crewHere = 0;
+            Vector2 post = v.Gate + v.In * 8f + new Vector2(22f, 0);   // the foreman's
+            post = v.Stand(post) ?? post;
+            var stood = new List<Vector2> { post };
+            for (int i = 0, wanted = 0; wanted < 3; wanted++)
             {
+                if (v.Stand(at[wanted], stood) is not { } spot) continue;   // a small lot is a small crew
+                stood.Add(spot);
                 int seed = Draw.Hash("crew", s.Plot.Id, i);
                 if (crew.Count <= i) crew.Add(new Person(cityActors, "builder", "characters/worker", Appearances.Of("characters/worker", seed), seed));
                 var p = crew[i];
                 if (p.Down) { p = crew[i] = new Person(cityActors, "builder", "characters/worker", Appearances.Of("characters/worker", seed), seed); }
                 p.Dress("characters/worker", Appearances.Of("characters/worker", seed), seed, false);
-                p.Place(at[i], MapMath.Angle((i == 0 ? v.Mixer : v.Pit) - at[i] + new Vector2(.1f, .1f)));
+                p.Place(spot, MapMath.Angle((wanted == 0 ? v.Mixer : v.Pit) - spot + new Vector2(.1f, .1f)));
                 p.Active = Clock.Hour is >= 7f and < 18f;
+                i++;
+                crewHere = i;
             }
             if (foreman == null || foreman.Down) foreman = new Person(cityActors, "foreman", "characters/foreman", Appearances.Of("characters/foreman", 77), 77);
-            foreman.Place(v.Gate + v.In * 8f + new Vector2(22f, 0), MapMath.Angle(-v.In));
+            foreman.Place(post, MapMath.Angle(-v.In));
             foreman.Active = Clock.Hour is >= 7f and < 23f;
         }
 

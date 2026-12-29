@@ -45,8 +45,12 @@ namespace Chicago.Simulation
             if (who is "tierney" or "whisper" && L.Jobs.Exists(j => j.Kind == Livelihood.Courier && j.Step == "go")) more.Add(C("w15.peek", "What would this letter be worth, opened?"));
             if (more.Count == 0) return;
             if (more.Count > 1) { menu = more; more = new List<Choice> { C("w15.menu", more[0].Id == "w15.ask" ? "Any work going, or anything owing?" : more[0].Text.EndsWith("?") ? more[0].Text : "There's some business.") }; }
-            // the panel holds five: small talk makes room, nothing else does
-            if (p.Choices.Count >= 5) { int small = p.Choices.FindLastIndex(c => c.Id is "news" or "later" or "trade" or "talk" or "work" or "gossip" or "shelves" or "place" or "late" or "list" or "card" or "self"); if (small < 0) return; p.Choices.RemoveAt(small); }
+            // five answers are enough, and six are all the panel holds: small talk makes room, nothing else does
+            // (Rourke's "later" is a promise about his envelope: it only makes way for his own money)
+            bool Small(Choice c) => c.Id is "news" or "trade" or "talk" or "work" or "gossip" or "shelves" or "place" or "late" or "list" or "card" or "self" || c.Id == "later" && (who != "rourke" || L.Has(who) || L.Owes(who) > 0);
+            int over = p.Choices.Count - 4;
+            if (p.Choices.Count - p.Choices.Count(Small) > 5) return;
+            for (; over > 0 && p.Choices.Exists(Small); over--) p.Choices.RemoveAt(p.Choices.FindLastIndex(Small));
             Insert(p, more[0]);
         }
         List<Choice> menu = new();
@@ -341,7 +345,7 @@ namespace Chicago.Simulation
                         c.Add(C("w15.debtlean/" + id, "You'll find it. Now."));
                     }
                     if (r.Money >= Mathf.Min(d.Each, d.Owed)) c.Add(C("w15.debtpay/" + id, $"I'll see to this week's ({D(Mathf.Min(d.Each, d.Owed))})."));
-                    if (r.Money >= d.Owed && d.Owed > d.Each) c.Add(C("w15.debtall/" + id, $"I'll clear it. All of it ({D(d.Owed)})."));
+                    if (j == null && r.Money >= d.Owed && d.Owed > d.Each) c.Add(C("w15.debtall/" + id, $"I'll clear it. All of it ({D(d.Owed)})."));
                     if (j != null) c.Add(C("w15.debtwait/" + id, "Take a few days. I never found you."));
                     c.Add(C("bye", j != null ? "Think about it." : "I hope it comes right."));
                     return Tell(who, how, c.ToArray());

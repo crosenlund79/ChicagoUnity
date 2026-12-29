@@ -30,7 +30,7 @@ namespace Chicago
             var missing = new List<string>();
             foreach (var g in Livelihood.Gigs)
             {
-                if (g.From != "foreman" && !game.DevPeople().Any(p => p.Id == g.From)) missing.Add($"employer {g.From}");
+                if (g.From is not ("foreman" or "u_brody") && !game.DevPeople().Any(p => p.Id == g.From)) missing.Add($"employer {g.From}");
                 foreach (var to in g.To)
                 {
                     var (who, place) = Livelihood.Stop(to);
@@ -54,12 +54,13 @@ namespace Chicago
                 var place = game.Rooms.PlaceOf(p.Id);
                 if (place == null) { bad.Add(p.Id + " is no house"); continue; }
                 int b = place.Plan.building;
-                if (game.Rooms.Places.Any(o => o.Plan.building == b && !o.Plan.id.StartsWith(p.Id))) bad.Add(p.Id + " has somebody's room in it");
+                if (game.Rooms.Places.Any(o => o.Plan.building == b && o != place)) bad.Add(p.Id + " has somebody's room in it");
                 if (System.Text.RegularExpressions.Regex.IsMatch(text, @"\b" + p.Id + @"\b(?!\d)")) bad.Add(p.Id + " is in the script");
                 if (game.Rackets.Debts.Book.Any(d => d.Place == p.Id)) bad.Add(p.Id + " has a debtor in it");
                 if (game.Rackets.Orgs.Fronts.Any(f => f.Place == p.Id)) bad.Add(p.Id + " is a front");
                 if (game.Rooms.Places.Any(o => o.Plan.building == b && o.Plan.is_home)) bad.Add(p.Id + " is a home of the story's");
             }
+            Check("every house that changes is in the city, and stands as the ledger has it", Properties.Plots.All(p => game.DevLotShown(p.Id) == game.Rackets.Lots.Get(p.Id).Stage), string.Join(", ", Properties.Plots.Select(p => $"{p.Id} {game.DevLotShown(p.Id)}")));
             Check("no house that changes is one the city needs", bad.Count == 0, string.Join("; ", bad));
         }
 
@@ -145,7 +146,9 @@ namespace Chicago
                     catch (System.Exception e) { faults.Add($"{who} {string.Join(">", road)}: {e.GetType().Name} {e.Message}"); continue; }
                     if (p == null) { if (road[^1] != "bye") faults.Add($"{who} {string.Join(">", road)}: no page"); continue; }
                     pages++;
-                    if (p.Choices.Count is 0 or > 5) faults.Add($"{who} {string.Join(">", road)}: {p.Choices.Count} answers");
+                    if (p.Choices.Count is 0 or > 6) faults.Add($"{who} {string.Join(">", road)}: {p.Choices.Count} answers ({string.Join(", ", p.Choices.Select(c => c.Id))})");
+                    // money in his hand that is somebody's, and no way to give it back
+                    if (road.Count == 1 && r.Living.Of(who) is { Ready: true } && !p.Choices.Any(c => c.Id.StartsWith("w15."))) faults.Add($"{who}: no way to say it's done ({string.Join(", ", p.Choices.Select(c => c.Id))})");
                     if (p.Text.Contains("{") || p.Text.Trim() == "") faults.Add($"{who} {string.Join(">", road)}: \"{p.Text}\"");
                     foreach (var c in p.Choices)
                     {
@@ -200,6 +203,7 @@ namespace Chicago
                     bool open = Properties.Open(stage), solid = Physics2D.OverlapPoint(Map.ToUnity(Vector2.Lerp(r.center, game.LotGate(p.Id) ?? r.center, .97f)), PhysicsLayers.WorldMask) != null;
                     if (open == solid) trouble.Add($"{stage}: {(solid ? "solid at the gate" : "nothing solid")}");
                     if ((place.Boarded != null) != (stage != Properties.Standing)) trouble.Add($"{stage}: the door");
+                    if (open && game.DevCrewBadly(p.Id) is var badly && badly != "") trouble.Add($"{stage}: a man stands in something at {badly}");
                     if (open)
                     {
                         // in at the gate, on his own feet
@@ -213,8 +217,15 @@ namespace Chicago
                 }
                 Check($"{p.Becomes}: every stage stands, opens and shuts as it should", trouble.Count == 0, string.Join("; ", trouble));
             }
-            // moves on only out of sight
+            // a game saved in the yard: the house that stood there is not in the way when it is loaded
             var plot = Properties.Plots[0];
+            game.DevLotTo(plot.Id, Properties.Rubble); game.DevToLot(plot.Id); yield return Wait(.3f);
+            yield return OnStreet(game.LotGate(plot.Id).Value);
+            game.Save(3); yield return Wait(.3f);
+            game.DevGo(default, "home", "home"); yield return Wait(.5f);
+            game.Load(SaveGame.Read(3)); yield return Wait(1f);
+            Check("a game saved in the yard loads in the yard, and not in the flat that was there", game.Rooms.Current == null && game.LotGate(plot.Id) is { } g && (Danny.Pos - g).magnitude < 20f, $"{game.Rooms.Current?.Data.id ?? "out of doors"}, {Danny.Pos}");
+            // moves on only out of sight
             game.DevLotTo(plot.Id, Properties.Rubble);
             game.Rackets.Lots.Get(plot.Id).Since = -50;
             game.DevToLot(plot.Id);
@@ -381,7 +392,13 @@ namespace Chicago
             Check("rare: at the very most every second or third night", nights is > 3 and < 13, $"{nights} in thirty nights");
         }
 
-        IEnumerator OnOrIn(string id, Vector2 at) { if (id == "finger") yield return Stand("scalise", at + new Vector2(0, 30)); else { var q = game.OpenNear(at, 44f); yield return OnStreet(q ?? at); } }
+        IEnumerator OnOrIn(string id, Vector2 at) { if (id == "finger") yield return Stand("scalise", at + new Vector2(0, 30)); else
+            {
+                // (no lot counts as open ground: in at the gate, then, and up to the form)
+                var gate = id == "concrete" ? Properties.Plots.Select(p => game.LotGate(p.Id)).Where(g => g != null).OrderBy(g => (g.Value - at).sqrMagnitude).FirstOrDefault() : null;
+                yield return OnStreet(gate is { } g ? Vector2.MoveTowards(at, g, 60f) : game.OpenNear(at, 44f) ?? at);
+            }
+        }
 
         // ------------------------------------------------------------------ pictures, for whoever judges them
 

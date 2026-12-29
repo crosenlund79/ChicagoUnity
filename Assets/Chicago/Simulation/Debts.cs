@@ -69,9 +69,9 @@ namespace Chicago.Simulation
             yield return D("koss", "vi", "debtor:koss", "Wanda Koss", "riverside/21", 35, 4, .5f, "her sister's operation", "patron_woman", 1, 3);
             yield return D("lucey", "scalise", "debtor:lucey", "Tom Lucey", "riverside/2", 80, 10, .15f, "a sick kid, and then a poker game to pay for the sick kid", "worker", 2);
             yield return D("ryan", "toth", "debtor:ryan", "Ed Ryan", "riverside/64", 45, 6, .3f, "eating, since Harmon's let him go", "patron_man", 1);
-            yield return D("sokol", "toth", "debtor:sokol", "Jan Sokol", "halloran/33", 70, 9, .55f, "an oven that came without a chimney", "grocer", 0, 4);
+            yield return D("sokol", "toth", "debtor:sokol", "Jan Sokol", "halloran/8", 70, 9, .55f, "an oven that came without a chimney", "grocer", 0, 4);
             yield return D("burke", "toth", "debtor:burke", "Nora Burke", "halloran/5", 28, 4, .45f, "a headstone", "lady", 0, 3);
-            yield return D("feig", "krantz", "debtor:feig", "Morris Feig", "halloran/22", 95, 10, .4f, "a cigar stand in a building they then pulled down", "clerk", 1, 5);
+            yield return D("feig", "krantz", "debtor:feig", "Morris Feig", "halloran/11", 95, 10, .4f, "a cigar stand in a building they then pulled down", "clerk", 1, 5);
         }
 
         /// <summary>A new game, or a save from before there were debts: the book is opened as of tonight.</summary>

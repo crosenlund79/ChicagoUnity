@@ -141,6 +141,31 @@ namespace Chicago
             return v;
         }
 
+        /// <summary>The place nearest to this one where a man can stand: clear of the walls, of what lies about, and of whoever has a place already; null on a lot with no room left.</summary>
+        public Vector2? Stand(Vector2 want, IEnumerable<Vector2> taken = null)
+        {
+            bool Free(Vector2 q, float room)
+            {
+                if (!Map.Grow(Rect, -12f - room * .5f).Contains(q) || Shell != null && Map.Grow(Shell.rect, 4f + room).Contains(q)) return false;
+                foreach (var p in Pieces)
+                {
+                    Vector2 half = (p.Solid != Vector2.zero ? Vector2.Max(p.Solid, Art.Size(p.Kind)) : Art.Size(p.Kind) * .6f) * .5f, d = q - p.At;
+                    float c = Mathf.Cos(p.Rot), s = Mathf.Sin(p.Rot);
+                    if (Mathf.Abs(d.x * c + d.y * s) < half.x + room && Mathf.Abs(d.y * c - d.x * s) < half.y + room) return false;
+                }
+                return taken == null || taken.All(t => (t - q).sqrMagnitude > 22f * 22f);
+            }
+            // with elbow room, or on a small lot with less
+            foreach (float room in new[] { 8f, 3f })
+                for (float far = 0; far < 180f; far += 5f)
+                    for (int k = 0; k < (far == 0 ? 1 : 24); k++)
+                    {
+                        Vector2 q = want + MapMath.FromAngle(k * Mathf.PI / 12f) * far;
+                        if (Free(q, room)) return q;
+                    }
+            return null;
+        }
+
         static string SignOf(string id) => id switch
         {
             "riverside/32" => "signs/pruitt_arms", "halloran/24" => "signs/halloran_billiards", "yards/13" => "signs/foundry_garage", "market/31" => "signs/canal_cold", "terrace/8" => "signs/oak_apartments", "riverside/37" => "signs/pruitt_motors", _ => ""
