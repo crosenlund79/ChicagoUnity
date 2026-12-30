@@ -19,6 +19,24 @@ None. The next one waits for the owner.
 
 ## History
 
+### U015 - The City Never Sleeps
+- Status: Delivered (2026-12-30) as GitHub pre-release `u015`, branch `claude/chicago-unity-u015-city-never-sleeps` from the delivered U014 (`5b00817`).
+- Scope: life that goes on without Danny and is no quest: everyday work, lenders and debts, encounters, houses that change, a City Life
+  section in the Developer Tools (`Docs/LIVING_CITY_U015.md`).
+- Out of scope: new ElevenLabs audio before 2 January 2027 (the owner); the two sounds already made are kept.
+- Acceptance (owner tests): `Docs/PLAYTEST_U015.md`.
+- Build required: yes (Win64), GitHub pre-release `u015`, `Chicago1932-U015-Windows.zip`.
+- Put right after the first build (`dbd62cf`), in which much of this did not work: no house could change (they were looked up by the wrong
+  id), the three new lenders and their callers had nothing to say, two debtors lived behind doors that aren't there, Rourke's round led to a
+  man who isn't at the arcade, workmen stood in the concrete, a game saved in a yard loaded into the flat that had stood there, two places
+  had no line in the atlas, and Rourke's goodbye fell off the panel when he had six answers.
+- Verification, release build from `34c9d5c`, run without a display from the unzipped zip, started without `-dev`: compile and build
+  passed. `u015rules` 12, `u015lots` 10, `u015work` 19, `u015enc` 9; `u014screens` 25, `u014cars` 4, `u014space` 11, `u014people` 5,
+  `u013` 89, `u012` 44, `u011` 68, `u0105` 33, `u009` 92, `damage` 6: 427 checks, all passed. Checks with saves of older versions were
+  skipped: none are on this machine; a save with U015's fields taken out loads. The other parts were not run. EditMode tests not run: there are none.
+- Pictures were looked at; the game has not been seen in a window.
+- **No human has played this build.**
+
 ### U014 - The Sound of Chicago
 - Status: Delivered (2026-12-24) as GitHub pre-release `u014`, branch `claude/chicago-unity-u014-sound-of-chicago` from the delivered U013 (`d114336`).
 - Scope (the owner's brief of 2026-12-24): the cheat menu in Options and on F10 in every build, permanently; the journal says where a job

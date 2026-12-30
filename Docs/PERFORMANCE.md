@@ -1,3 +1,17 @@
+# U015: no slower than U014
+
+Measured 30 December on the Shadow PC with both released builds, turn about, twice each, **without a display** (`-batchmode`): compare only
+these two columns with each other. Another project's Unity Editor stood open and idle. Two runs of the same build differ by up to 0.4 ms, so
+what looks like a gain is noise.
+
+| Scene | median ms U014 | U015 | 99 % under, ms U014 | U015 | worst ms U014 | U015 | MB U014 | U015 |
+|---|---|---|---|---|---|---|---|---|
+| normal night rain | 0.83 | 0.78 | 3.67 | 3.72 | 9.61 | 9.00 | 417 | 420 |
+| normal noon | 0.80 | 0.69 | 3.39 | 3.74 | 6.87 | 6.26 | 411 | 415 |
+| normal drive | 0.96 | 0.82 | 3.90 | 3.70 | 9.47 | 10.69 | 412 | 417 |
+| cars 50 | 0.96 | 0.86 | 2.93 | 3.90 | 7.27 | 9.30 | 414 | 418 |
+| people 250 gunfire | 1.60 | 1.35 | 5.72 | 5.18 | 15.10 | 15.18 | 417 | 421 |
+
 # U014: 0.1 ms a frame more than U013, for the sound
 
 Measured 24 December on the Shadow PC with both released builds, one after the other, twice each, nothing else of ours running. The screen

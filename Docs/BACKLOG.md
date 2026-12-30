@@ -71,3 +71,7 @@ Findings recorded during approved work. An entry here is never permission to imp
 | 2026-12-24 | Nobody has listened to the U014 effects. Weakest by measurement: `vehicles/scrape_car` (dips in its loop), `six_pull`, the pass-bys, `ui/journal_open`, `ui/page`, `ui/move`, `harbor/buoy_bell`, `harbor/winch`, `works/hydrant`; only one `vehicles/struck`. New takes need credits: 1,618 are left until about 2 January 2027. | U014 audio |
 | 2026-12-24 | Made in U014 but not played anywhere yet: `street/squeak`, `street/wings`, `places/cleaver`, `gaming/chips_stack`, `house/telephone`, `phone/ring`. | U014 audio |
 | 2026-12-24 | The smoke check "the coroner's men come for a body that was found" (`u012`) fails when run without a display, on the released U013 as well. Not looked into. | U012 bodies |
+| 2026-12-30 | From 2 January 2027, with new credits: `python Tools/audio/u015_sounds.py` (about 600) and `python Tools/voices/u015_voices.py --credits 3000` (35 lines). Until then older sounds stand in and the new people are text only. Not before the owner says so. | U015 audio |
+| 2026-12-30 | The finished houses can't be entered. | U015 houses |
+| 2026-12-30 | The empty yards don't count as open ground (`CityView.IsOpenGround`), so nobody is ever sent into one: no prowler, no thief, no passer-by. | U015 houses |
+| 2026-12-30 | The check of the coroner's men (2026-12-24, above) passed in both U015 runs. Why it failed before is not known; it may come and go. | U012 bodies |
