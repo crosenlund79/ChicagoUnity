@@ -51,7 +51,7 @@ namespace Chicago
             "bar" or "dance" or "hotel" or "glove" or "note" or "star" or "mask" or "dice" or "chess" or "tea" or "radio" or "club" => "Night",
             "civic" or "press" or "chapel" or "police" or "coffin" or "law" or "bank" or "vote" or "book" or "phone" or "morgue" => "City",
             "freight" or "union" or "gear" or "doll" or "fuel" or "beer" or "crate" => "Work",
-            "home" or "contact" or "eye" or "heart" or "cradle" or "key" or "soup" or "shake" => "People",
+            "home" or "contact" or "eye" or "heart" or "cradle" or "key" or "soup" or "shake" or "coin" => "People",   // U015: and those who lend and collect: "Trade" was full
             _ => "Trade"
         };
 

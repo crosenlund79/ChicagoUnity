@@ -1675,7 +1675,7 @@
 # ################################################################ U015: the lenders (their work and their books are in LivingTalk)
 
 = vi | Aunt Vi | "Not on the carpet, dear. Put it in your pocket and I'll fetch the cake."
-* hello // | "Sit down, dear, you're letting the warm out." She has a cup in front of you before you've said who you are. "Now. Is it a little trouble, or a big one?" // "I knew your mother to nod to," says Vi. "She never borrowed. I always thought that was rather proud of her."
+* hello | "Sit down, dear, you're letting the warm out." She has a cup in front of you before you've said who you are. "Now. Is it a little trouble, or a big one?" // "I knew your mother to nod to," says Vi. "She never borrowed. I always thought that was rather proud of her."
 + who | Who comes to you?
 + ferdy | What does your nephew do?
 + bye | Only passing.
@@ -1683,7 +1683,7 @@
 * ferdy | "He sees people home." She looks at Ferdy fondly. Ferdy looks at his knuckles. "He's got his uncle's hands. I say to them, dear, do pay, I can't be answerable for Ferdy."
 
 = ferdy | Ferdy Amory | "Aunt Vi doesn't like those in the house," says Ferdy, quite worried for you.
-* hello // | "You're not on the list," says Ferdy. He's looked. "That's nice. Mostly they're on the list." // "She gives me a dollar and a bun," says Ferdy. "And I like the walk. You see all sorts of doors."
+* hello | "You're not on the list," says Ferdy. He's looked. "That's nice. Mostly they're on the list." // "She gives me a dollar and a bun," says Ferdy. "And I like the walk. You see all sorts of doors."
 + door | What happens at the doors?
 + bye | Mind how you go.
 * door | He thinks. "I say Aunt Vi's worried about them. And then I stand there. Usually it's just the standing." He seems to be hoping you won't ask about the other times.
@@ -1692,7 +1692,7 @@
 * hello | Forty or so, on a string, though it's nowhere near Christmas. "With grateful thanks." "Until Friday, truly." "To dear Mrs. Amory, please do not send him again." That one has a robin on it.
 
 = toth | Gaspar Toth | "Friend! Friend. We're friends. Look, both my hands."
-* hello // | "Come in, come in, friend!" He shakes your hand with both of his, and you find you've counted your fingers. "The bank says no? I never say no. No is a terrible word." // "Friend!" says Toth. "Look at you. You've got the face of a man who's going to need me."
+* hello | "Come in, come in, friend!" He shakes your hand with both of his, and you find you've counted your fingers. "The bank says no? I never say no. No is a terrible word." // "Friend!" says Toth. "Look at you. You've got the face of a man who's going to need me."
 + rate | What do you charge?
 + wrobel | What does Wrobel think of you?
 + bye | Not today, friend.
@@ -1700,7 +1700,7 @@
 * wrobel | The smile stays where it is and everything else goes out from behind it. "Mr. Wrobel is my landlord. I've got a lot of friends, but I've only got one landlord."
 
 = imre | Imre | "Uncle! He's got a gun, Uncle! Do I hit him?"
-* hello // | "Uncle's friendly," says Imre. "I'm what comes after friendly." You can tell it's been said to him, and that he liked it. // Imre's got a cut lip. "Woman with a rolling pin," he says. "Halloran Street. She paid, though. After."
+* hello | "Uncle's friendly," says Imre. "I'm what comes after friendly." You can tell it's been said to him, and that he liked it. // Imre's got a cut lip. "Woman with a rolling pin," he says. "Halloran Street. She paid, though. After."
 + like | You like this work?
 + bye | Watch that lip.
 * like | "I wanted to be a baker," says Imre. "But you've got to get up."
@@ -1709,7 +1709,7 @@
 * hello | Toth with a priest. Toth with a boxer. Toth with a small girl holding an enormous goose. In every one of them he has hold of somebody's hand, and in every one of them they're looking down at it.
 
 = scalise | Nick Scalise | "If you're going to use it, use it. If not, you're dripping on my floor."
-* hello // | He's got a set of teeth in his palm, uppers, and he's cleaning between them with thread. "You brush," says Scalise. "Good. Most of them don't. They come to me with no money and terrible gums." // "They call me the Dentist," says Scalise. "It's two years I did, at the college. I left over money." He closes the box. "Everything's over money."
+* hello | He's got a set of teeth in his palm, uppers, and he's cleaning between them with thread. "You brush," says Scalise. "Good. Most of them don't. They come to me with no money and terrible gums." // "They call me the Dentist," says Scalise. "It's two years I did, at the college. I left over money." He closes the box. "Everything's over money."
 + ox | What's in the back?
 + terms | What if somebody can't pay?
 + bye | Just looking at the teeth.
@@ -1717,7 +1717,7 @@
 * terms | "Then they've borrowed from the wrong man. I say so. I say it before I count it out. Go to the old lady, I say, go to Krantz, go to the handshaker." He holds the teeth up to the lamp. "They've always been."
 
 = ox | Ox Bielski | "That's all right," says Ox. "I've been shot. It's mostly noise."
-* hello // | "I'm not supposed to talk," says Ox. "He says I put people off." He considers it. "I'm supposed to put people off." // Ox is sweeping. It's a clean floor. He's going over one bit of it again.
+* hello | "I'm not supposed to talk," says Ox. "He says I put people off." He considers it. "I'm supposed to put people off." // Ox is sweeping. It's a clean floor. He's going over one bit of it again.
 + piano | Is it true about the pianos?
 + bye | Carry on.
 * piano | "Eleven years. Up four flights, some of them. You never drop a piano." He looks at his hands. "People think it's strength. It's just not letting go."

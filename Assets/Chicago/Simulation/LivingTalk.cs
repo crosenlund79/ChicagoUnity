@@ -45,12 +45,19 @@ namespace Chicago.Simulation
             if (who is "tierney" or "whisper" && L.Jobs.Exists(j => j.Kind == Livelihood.Courier && j.Step == "go")) more.Add(C("w15.peek", "What would this letter be worth, opened?"));
             if (more.Count == 0) return;
             if (more.Count > 1) { menu = more; more = new List<Choice> { C("w15.menu", more[0].Id == "w15.ask" ? "Any work going, or anything owing?" : more[0].Text.EndsWith("?") ? more[0].Text : "There's some business.") }; }
-            // five answers are enough, and six are all the panel holds: small talk makes room, nothing else does
+            // four answers, as everywhere: small talk makes room, then what has been asked before. What is in his hands and
+            // belongs to them is said in any case (six is what the panel holds); "any work?" waits while there is a quest to talk of
             // (Rourke's "later" is a promise about his envelope: it only makes way for his own money)
-            bool Small(Choice c) => c.Id is "news" or "trade" or "talk" or "work" or "gossip" or "shelves" or "place" or "late" or "list" or "card" or "self" || c.Id == "later" && (who != "rourke" || L.Has(who) || L.Owes(who) > 0);
-            int over = p.Choices.Count - 4;
-            if (p.Choices.Count - p.Choices.Count(Small) > 5) return;
-            for (; over > 0 && p.Choices.Exists(Small); over--) p.Choices.RemoveAt(p.Choices.FindLastIndex(Small));
+            bool theirs = L.Has(who) || L.Owes(who) > 0 || L.Jobs.Exists(j => j.Step == "go" && (j.To == who || j.Stops.Exists(s => Livelihood.Stop(s).who == who)));
+            bool Small(Choice c) => c.Id is "news" or "trade" or "talk" or "work" or "gossip" or "shelves" or "place" or "late" or "list" or "card" or "self" || c.Id == "later" && (who != "rourke" || theirs);
+            var own = Affairs.Script.People.TryGetValue(who, out var known) && !known.Guest ? known.Nodes : null;
+            bool Asked(Choice c) => c.Id != "bye" && (c.Id.StartsWith("u11.") || own != null && own.Exists(n => n.Id == c.Id));
+            var kept = p.Choices.ToList();
+            while (kept.Count > 3 && kept.Exists(Small)) kept.RemoveAt(kept.FindLastIndex(Small));
+            while (kept.Count > 3 && kept.Exists(Asked)) kept.RemoveAt(kept.FindLastIndex(Asked));
+            if (kept.Count > (theirs ? 5 : kept.Exists(c => c.Id.StartsWith("q.")) ? 3 : 4)) return;
+            p.Choices.Clear();
+            p.Choices.AddRange(kept);
             Insert(p, more[0]);
         }
         List<Choice> menu = new();
